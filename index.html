@@ -59,7 +59,7 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   partner: [0.5, 0.75], // chance that a lottery offers the missing partner of an active you have: [any, a must-have of your monster]
   pair: [3, 2],        // cards that fit a pair come up more often: [a new active whose partner you have, upgrades when you have both]
   slots: 5,            // active slots, and also passive slots
-  maxRank: 5,
+  maxRank: 8,          // both halves of a pair need this for the super version
   upgrades: 3,         // on level-up cards, skills you own come up this many times as often as new ones
   strong: 1.3,         // a shared skill that suits your monster
   weak: 0.75,          // a shared skill that doesn't
@@ -151,43 +151,48 @@ const SOLIDS = { tree: 15, rock: 25, home: 44 }; // how wide they are (radius). 
 /* kind: A = active, P = passive. button = you press it yourself. of = only this monster can learn it. No "of" = shared by all.
    fit = which monsters a shared skill suits well (strong) or badly (weak).
    say(r) is the text on the lottery card for rank r. */
+const many = r => r - Math.floor(Math.max(0, r - 4) / 2); // things you count, like babies and skeletons: after rank 5, one more only at rank 7
+const soft = r => r > 5 ? 5 + (r - 5) / 2 : r;            // some passives would get out of hand: after rank 5 they grow half as fast
+const noteTime = r => 0.4 * Math.min(r, 5) + 0.1 * Math.max(0, r - 5); // Lab Notes. Any more, and four buttons would keep each other ready forever
+const steps = r => r > 2 && r % 2 ? (r - 1) / 2 : 0;      // 1, 2, 3 at ranks 3, 5, 7: when many skills get something extra
+const extra = r => Math.floor((Math.min(r, 7) - 1) / 2);  // how many of those you have
 const SKILLS = {
-  breath:  { kind: "A", of: "dragon", name: "Fire Breath", say: r => r < 2 ? "Breathes fire at the nearest foes" : r === 3 || r === 5 ? "Hotter and wider flames" : "Hotter and longer flames" },
+  breath:  { kind: "A", of: "dragon", name: "Fire Breath", say: r => r < 2 ? "Breathes fire at the nearest foes" : steps(r) ? "Hotter and wider flames" : r > 6 ? "Hotter flames" : "Hotter and longer flames" },
   tail:    { kind: "A", of: "dragon", name: "Tail Sweep", say: r => r < 2 ? "Swats whatever is behind you" : "Hits harder and reaches further" },
-  egg:     { kind: "A", of: "dragon", name: "Lay Egg", button: true, first: true, say: r => r < 2 ? "Hatches into a baby dragon that fights for you. Guard the egg!" : `Up to ${r} babies at once, and tougher ones` },
+  egg:     { kind: "A", of: "dragon", name: "Lay Egg", button: true, first: true, say: r => r < 2 ? "Hatches into a baby dragon that fights for you. Guard the egg!" : `Up to ${many(r)} babies at once, and tougher ones` },
   buffet:  { kind: "A", of: "dragon", name: "Wing Buffet", button: true, say: r => r < 2 ? "Blows back everything around you" : "Stronger, wider and ready sooner" },
-  boom:    { kind: "A", name: "Boomerang", fit: { necro: TUNE.strong, sci: TUNE.strong, dwarf: TUNE.weak }, say: r => r < 2 ? "Flies out and back all by itself" : r === 3 || r === 5 ? "One more boomerang" : "Hits harder" },
+  boom:    { kind: "A", name: "Boomerang", fit: { necro: TUNE.strong, sci: TUNE.strong, dwarf: TUNE.weak }, say: r => r < 2 ? "Flies out and back all by itself" : steps(r) ? "One more boomerang" : "Hits harder" },
   balls:   { kind: "A", name: "Fireballs", fit: { dragon: TUNE.strong, ogre: TUNE.weak, necro: TUNE.weak }, say: r => r < 2 ? "Shoot out from you in all directions" : r === 4 ? "1 more, and they fly through a foe" : "1 more fireball, and all hit harder" },
-  axe:     { kind: "A", name: "Spinning Axe", fit: { ogre: TUNE.strong, sci: TUNE.weak }, say: r => r < 2 ? "Axes circle around you for a while" : r === 3 || r === 5 ? "One more axe" : "Hits harder" },
-  wall:    { kind: "A", builds: true, name: "Barricade", fit: { dwarf: TUNE.strong, dragon: TUNE.weak }, say: r => r < 2 ? "Builds a wall between you and the crowd" : r === 3 ? "The wall becomes a tower that shoots back" : r === 5 ? "One more wall, and all are tougher" : "Tougher and built sooner" },
+  axe:     { kind: "A", name: "Spinning Axe", fit: { ogre: TUNE.strong, sci: TUNE.weak }, say: r => r < 2 ? "Axes circle around you for a while" : steps(r) ? "One more axe" : "Hits harder" },
+  wall:    { kind: "A", builds: true, name: "Barricade", fit: { dwarf: TUNE.strong, dragon: TUNE.weak }, say: r => r < 2 ? "Builds a wall between you and the crowd" : r === 3 ? "The wall becomes a tower that shoots back" : r === 5 || r === 7 ? "One more wall, and all are tougher" : "Tougher and built sooner" },
   catapult:{ kind: "A", builds: true, name: "Catapult", fit: { dwarf: TUNE.strong, ogre: TUNE.strong, necro: TUNE.weak }, say: r => r < 2 ? "Builds a catapult that lobs rocks at the biggest crowd" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger and built sooner" },
   nest:    { kind: "A", of: "dragon", name: "Fire Nest", button: true, builds: true, say: r => r < 2 ? "Burns foes that come close. Everyone near it hits harder" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
   crypt:   { kind: "A", of: "necro", name: "Bone Crypt", button: true, builds: true, say: r => r < 2 ? "Skeletons climb out of it. Heals everyone near it, and buildings too" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
   coil:    { kind: "A", of: "sci", name: "Tesla Coil", button: true, builds: true, say: r => r < 2 ? "Zaps foes. Near it, all skills and towers are ready sooner" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
   drum:    { kind: "A", of: "ogre", name: "War Drum", button: true, builds: true, say: r => r < 2 ? "Its beat stuns foes. Hits hurt everyone near it less" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
-  sword:   { kind: "A", of: "necro", name: "Rusty Sword", first: true, say: r => r < 2 ? "A quick slash at the nearest foe" : r === 3 || r === 5 ? "Hits harder and reaches further" : "Hits harder" },
+  sword:   { kind: "A", of: "necro", name: "Rusty Sword", first: true, say: r => r < 2 ? "A quick slash at the nearest foe" : steps(r) ? "Hits harder and reaches further" : "Hits harder" },
   mark:    { kind: "A", of: "necro", name: "Death Mark", say: r => `The toughest foe takes ${30 + r * 10}% more damage, and minions go for it` },
-  grasp:   { kind: "A", of: "necro", name: "Grave Hands", say: r => r < 2 ? "Hands burst from the ground and hold foes" : r === 4 ? "Hands in two places at once" : "Hold longer and grab more foes" },
-  skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 3 at once" : `Up to ${r + 2} skeletons, and tougher ones` },
+  grasp:   { kind: "A", of: "necro", name: "Grave Hands", say: r => r < 2 ? "Hands burst from the ground and hold foes" : r === 4 || r === 7 ? "Hands in one more place at once" : "Hold longer and grab more foes" },
+  skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 3 at once" : `Up to ${many(r) + 2} skeletons, and tougher ones` },
   bones:   { kind: "A", of: "necro", name: "Bone Shield", button: true, say: r => r < 2 ? "A wall of bones. You walk through it, foes have to break it" : "Longer, tougher and ready sooner" },
   golem:   { kind: "A", of: "necro", name: "Summon Golem", button: true, say: r => r < 2 ? "One slow, tough golem that foes can't ignore" : "Tougher, stronger and ready sooner" },
   pick:    { kind: "A", of: "dwarf", name: "Sparking Pickaxe", first: true, say: r => r < 2 ? "A small swing that also repairs what you built" : "Hits harder and repairs more" },
   rivet:   { kind: "A", of: "dwarf", name: "Rivet Gun", say: r => r < 2 ? "Fast shots at foes close by" : r === 4 ? "Rivets fly through a foe" : "Hits harder" },
-  mole:    { kind: "A", of: "dwarf", name: "Clockwork Mole", say: r => r < 2 ? "Digs around and pops up under foes" : r === 3 || r === 5 ? "One more mole" : "Hits harder" },
-  tower:   { kind: "A", of: "dwarf", name: "Bolt Tower", button: true, builds: true, say: r => r < 2 ? "Builds a tower with a long reach, up to 2 at once" : `Up to ${2 + Math.floor(r / 2)} stronger towers. Build next to one to improve it` },
+  mole:    { kind: "A", of: "dwarf", name: "Clockwork Mole", say: r => r < 2 ? "Digs around and pops up under foes" : steps(r) ? "One more mole" : "Hits harder" },
+  tower:   { kind: "A", of: "dwarf", name: "Bolt Tower", button: true, builds: true, say: r => r < 2 ? "Builds a tower with a long reach, up to 2 at once" : `Up to ${2 + Math.floor(Math.min(r, 5) / 2)} stronger towers. Build next to one to improve it` },
   traps:   { kind: "A", of: "dwarf", name: "Trap Kit", button: true, say: r => r < 2 ? "Lays spikes where you stand" : r === 3 ? "Snares: foes get stuck when they step in" : r === 5 ? "Tar: foes can only crawl through" : "Sharper spikes over more ground" },
   pack:    { kind: "A", of: "dwarf", name: "Pack Up", button: true, say: r => r < 2 ? "Pulls everything you built to you" : "Repairs more, and is ready sooner" },
-  aura:    { kind: "A", of: "sci", name: "Toxic Cloud", say: r => r < 2 ? "Hurts everything close to you" : r === 3 || r === 5 ? "Stronger and wider" : "Stronger" },
-  storm:   { kind: "A", of: "sci", name: "Storm Machine", say: r => r < 2 ? "Lightning strikes a foe near you" : r === 2 || r === 4 ? "One more lightning strike" : "Hits harder" },
+  aura:    { kind: "A", of: "sci", name: "Toxic Cloud", say: r => r < 2 ? "Hurts everything close to you" : steps(r) ? "Stronger and wider" : "Stronger" },
+  storm:   { kind: "A", of: "sci", name: "Storm Machine", say: r => r < 2 ? "Lightning strikes a foe near you" : r === 2 || r === 4 || r === 6 ? "One more lightning strike" : "Hits harder" },
   igor:    { kind: "A", of: "sci", name: "Igor", say: r => r < 2 ? "Your assistant fetches gems and coins from far away" : "Igor runs faster and grabs more" },
   dyna:    { kind: "A", of: "sci", name: "Dynamite", button: true, first: true, say: r => r < 2 ? "One huge explosion at the nearest foes" : "Bigger, stronger and ready sooner" },
   creature:{ kind: "A", of: "sci", name: "The Creature", button: true, say: r => r < 2 ? "It fights for you. When it falls, wait, then build it again" : "Tougher, stronger and rebuilt sooner" },
   overload:{ kind: "A", of: "sci", name: "Overload", button: true, say: r => r < 2 ? "Lightning jumps from foe to foe. Your cloud stops for 3 seconds" : "Stronger, and jumps to 2 more foes" },
-  club:    { kind: "A", of: "ogre", name: "Club", say: r => r < 2 ? "A slow, wide smash that sends foes flying" : r === 3 || r === 5 ? "Hits harder and reaches further" : "Hits harder" },
+  club:    { kind: "A", of: "ogre", name: "Club", say: r => r < 2 ? "A slow, wide smash that sends foes flying" : steps(r) ? "Hits harder and reaches further" : "Hits harder" },
   boulder: { kind: "A", of: "ogre", name: "Boulder Toss", say: r => r < 2 ? "Hurls a rock at the farthest foe" : "Heavier rocks with a bigger crash" },
   stomp:   { kind: "A", of: "ogre", name: "Ground Stomp", button: true, first: true, say: r => r < 2 ? "Stuns every foe around you" : "Stuns longer, wider and ready sooner" },
   roar:    { kind: "A", of: "ogre", name: "Roar", button: true, say: r => r < 2 ? "Foes come for you, and hits hurt you 40% less for a while" : "Lasts longer, and hits hurt even less" },
-  hook:    { kind: "A", of: "ogre", name: "Spiked Chain", say: r => r < 2 ? "Drags a line of foes to you, ready to be smashed" : r === 3 || r === 5 ? "One more chain" : "Hits harder and stuns longer" },
+  hook:    { kind: "A", of: "ogre", name: "Spiked Chain", say: r => r < 2 ? "Drags a line of foes to you, ready to be smashed" : steps(r) ? "One more chain" : "Hits harder and stuns longer" },
   rush:    { kind: "A", of: "ogre", name: "Bull Rush", button: true, say: r => r < 2 ? "Charge! Nothing can hurt you while you trample them" : "Longer, harder and ready sooner" },
   health:  { kind: "P", name: "Health", say: () => "+10% max health" },
   regen:   { kind: "P", name: "Regen", say: r => `Heal ${(r * 0.1).toFixed(1)} health every second` },
@@ -200,23 +205,23 @@ const SKILLS = {
   hide:    { kind: "P", of: "ogre", name: "Thick Hide", say: r => `Every hit hurts ${r} less` },
   temper:  { kind: "P", of: "ogre", name: "Bad Temper", say: r => `Hurt ogres hit harder: up to +${r * 12}% damage` },
   hands:   { kind: "P", of: "ogre", name: "Big Hands", say: () => "Club and axes are 8% bigger" },
-  crusher: { kind: "P", of: "ogre", name: "Bone Crusher", say: r => `Ogre hits finish foes below ${10 + r * 6}% health, and that heals you a bit` },
+  crusher: { kind: "P", of: "ogre", name: "Bone Crusher", say: r => `Ogre hits finish foes below ${10 + soft(r) * 6}% health, and that heals you a bit` },
   momentum:{ kind: "P", of: "ogre", name: "Momentum", say: r => `Walk to build up power: your next big hit is up to ${r * 20}% harder` },
   archers: { kind: "P", of: "necro", name: "Bone Archers", needs: ["skel", "crypt"], say: r => `${15 + r * 10}% of your skeletons rise with a bow` },
-  harvest: { kind: "P", of: "necro", name: "Soul Harvest", needs: ["skel", "golem", "crypt"], say: r => `Each foe your minions beat makes your buttons ready ${(r * 0.15).toFixed(2)} s sooner` },
+  harvest: { kind: "P", of: "necro", name: "Soul Harvest", needs: ["skel", "golem", "crypt"], say: r => `Each foe your minions beat makes your buttons ready ${(soft(r) * 0.15).toFixed(2)} s sooner` },
   burst:   { kind: "P", of: "necro", name: "Corpse Burst", needs: ["skel", "golem", "crypt"], say: r => r < 2 ? "Fallen minions explode" : "Bigger, stronger explosions" },
-  legion:  { kind: "P", of: "necro", name: "Undying Legion", needs: "skel", say: r => `${r} more skeletons, and ${r * 8}% get up again when they fall` },
-  pact:    { kind: "P", of: "necro", name: "Dark Pact", needs: ["skel", "golem", "crypt"], say: r => `A minion takes ${r * 8}% of every hit meant for you` },
+  legion:  { kind: "P", of: "necro", name: "Undying Legion", needs: "skel", say: r => `${many(r)} more skeletons, and ${soft(r) * 8}% get up again when they fall` },
+  pact:    { kind: "P", of: "necro", name: "Dark Pact", needs: ["skel", "golem", "crypt"], say: r => `A minion takes ${soft(r) * 8}% of every hit meant for you` },
   flak:    { kind: "P", of: "dwarf", name: "Flak Tower", needs: "tower", say: r => r < 2 ? "Every third tower fires shells that burst" : "Bigger, stronger bursts" },
   forge:   { kind: "P", of: "dwarf", name: "Forge Fire", needs: ["tower", "wall", "catapult"], say: r => `Things you built close together shoot ${r * 8}% faster` },
   over:    { kind: "P", of: "dwarf", name: "Overbuilt", needs: ["tower", "wall", "catapult"], say: r => `What you build has ${r * 15}% more health, and explodes when it breaks` },
-  builder: { kind: "P", of: "dwarf", name: "Master Builder", needs: "tower", say: r => r % 2 ? "One more tower at once, and all are built 8% sooner" : "Towers are ready 8% sooner" },
-  turf:    { kind: "P", of: "dwarf", name: "Home Turf", needs: ["tower", "wall", "catapult", "traps"], say: r => `Hits hurt ${r * 6}% less near things you built and traps` },
+  builder: { kind: "P", of: "dwarf", name: "Master Builder", needs: "tower", say: r => r > 5 ? "Towers are ready 4% sooner" : r % 2 ? "One more tower at once, and all are built 8% sooner" : "Towers are ready 8% sooner" },
+  turf:    { kind: "P", of: "dwarf", name: "Home Turf", needs: ["tower", "wall", "catapult", "traps"], say: r => `Hits hurt ${soft(r) * 6}% less near things you built and traps` },
   mutagen: { kind: "P", of: "sci", name: "Mutagen", say: r => `${3 + r * 3}% of foes beaten in your cloud turn into mutants on your side` },
-  unstable:{ kind: "P", of: "sci", name: "Unstable Formula", needs: ["dyna", "overload"], say: r => `Your buttons have a ${r * 8}% chance to work twice` },
+  unstable:{ kind: "P", of: "sci", name: "Unstable Formula", needs: ["dyna", "overload"], say: r => `Your buttons have a ${soft(r) * 8}% chance to work twice` },
   bang:    { kind: "P", of: "sci", name: "Bigger Bang", needs: "dyna", say: () => "Dynamite covers 8% more" },
-  static:  { kind: "P", of: "sci", name: "Static Charge", needs: ["storm", "overload"], say: r => `Lightning stuns for ${(r * 0.2).toFixed(1)} s and jumps to one more foe` },
-  notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: "dyna", say: r => `Each button you use makes the others ready ${(r * 0.4).toFixed(1)} s sooner` }
+  static:  { kind: "P", of: "sci", name: "Static Charge", needs: ["storm", "overload"], say: r => `Lightning stuns for ${(soft(r) * 0.2).toFixed(1)} s and jumps to one more foe` },
+  notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: "dyna", say: r => `Each button you use makes the others ready ${noteTime(r).toFixed(1)} s sooner` }
 };
 
 const CORE = { // what each monster is all about. These cards come up more often
@@ -510,7 +515,7 @@ function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
     if (lucky && G.rand() < 0.03 * lucky) { hit *= 2 + 0.15 * up(G, "cruel"); if (hit > 6) G.fx.push(["crit", f.x, f.y]); }
     if (G.mark && G.mark.id === f.id && G.t < G.mark.t) hit *= 1.3 + 0.1 * rank(G, "mark");
     if (k.block && f.stun <= 0 && (kx || ky) && (kx * Math.cos(f.dir) + ky * Math.sin(f.dir)) / Math.hypot(kx, ky) < -0.4) { hit *= k.block; kx *= 0.4; ky *= 0.4; if (G.t > f.clang) { f.clang = G.t + 0.5; G.fx.push(["clang", f.x + Math.cos(f.dir) * 14, f.y]); } }
-    if (G.heavy && rank(G, "crusher") && !f.elite && f.hp > hit && f.hp - hit < f.max * (0.1 + 0.06 * rank(G, "crusher"))) { hit = f.hp; if (!G.p.down) G.p.hp = Math.min(G.p.max, G.p.hp + 0.3); G.fx.push(["crunch", f.x, f.y]); } // Bone Crusher
+    if (G.heavy && rank(G, "crusher") && !f.elite && f.hp > hit && f.hp - hit < f.max * (0.1 + 0.06 * soft(rank(G, "crusher")))) { hit = f.hp; if (!G.p.down) G.p.hp = Math.min(G.p.max, G.p.hp + 0.3); G.fx.push(["crunch", f.x, f.y]); } // Bone Crusher
     kx *= push; ky *= push; stun *= last(G) * (f.elite ? 0.8 - 0.25 * f.elite : 1);
   }
   f.hp -= hit; f.flash = 0.1; f.kx += kx; f.ky += ky; if (stun > f.stun) f.stun = stun;
@@ -523,7 +528,7 @@ function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
   if (G.by !== "friend") { // your own doing
     if (G.smash > 0 && !f.elite && (kx || ky)) { G.smash--; shoot(G, { kind: "body", x: f.x, y: f.y, a: Math.atan2(ky, kx), t: 0, life: 0.6, r: 17, through: 2, tx: FOE_KINDS.indexOf(f.kind), hit: 9 * damage(G) }); } // bowling: it flies into the others
     if (sup(G, "mark") && G.mark && G.mark.id === f.id && G.t < G.mark.t) { G.mark = null; G.skills.mark.cd = 0; blast(G, f.x, f.y, 110 * area(G), 34 * damage(G)); }
-    const h = rank(G, "harvest"), m = rank(G, "mutagen");
+    const h = soft(rank(G, "harvest")), m = rank(G, "mutagen");
     if (h && G.by === "kin") for (const id of buttons(G)) G.skills[id].cd -= 0.15 * h;
     if (m && G.cloud && Math.hypot(f.x - G.p.x, f.y - G.p.y) < G.cloud + f.r && G.rand() < 0.03 + 0.03 * m && count(G, "mutant") < 2 + m) { addKin(G, "mutant", f.x, f.y, { hp: KIN.mutant.hp * ranks(m, 0.2) }); show(G, "hatch", f.x, f.y); }
   }
@@ -553,9 +558,9 @@ function hurtMe(G, hit, close) {
   const p = G.p; if (p.safe > 0 || p.down || G.over) return;
   hit *= 1 - (G.base.drum || 0);
   hit *= close ? 1 - 0.05 * up(G, "tough") : 1 - 0.04 * up(G, "deflect");
-  if (rank(G, "turf") && G.brood.some(b => KIN[b.type].struct && Math.hypot(b.x - p.x, b.y - p.y) < 150) || rank(G, "turf") && G.flames.some(f => f.kind === "trap" && !f.show && Math.hypot(f.x - p.x, f.y - p.y) < f.r + 60)) hit *= 1 - 0.06 * rank(G, "turf");
-  if (rank(G, "pact")) { const b = G.brood.find(b => KIN[b.type].speed); if (b) { const part = hit * 0.08 * rank(G, "pact"); hit -= part; b.hp -= part; b.flash = 0.12; } }
-  if (p.brave > 0) hit *= 0.65 - 0.05 * rank(G, "roar");
+  if (rank(G, "turf") && G.brood.some(b => KIN[b.type].struct && Math.hypot(b.x - p.x, b.y - p.y) < 150) || rank(G, "turf") && G.flames.some(f => f.kind === "trap" && !f.show && Math.hypot(f.x - p.x, f.y - p.y) < f.r + 60)) hit *= 1 - 0.06 * soft(rank(G, "turf"));
+  if (rank(G, "pact")) { const b = G.brood.find(b => KIN[b.type].speed); if (b) { const part = hit * 0.08 * soft(rank(G, "pact")); hit -= part; b.hp -= part; b.flash = 0.12; } }
+  if (p.brave > 0) hit *= 0.65 - 0.05 * soft(rank(G, "roar"));
   hit = Math.max(1, hit - rank(G, "hide"));
   p.hp -= hit; p.safe = TUNE.safeTime; G.fx.push(["ouch", p.x, p.y, hit]);
   if (p.hp > 0) return;
@@ -651,7 +656,7 @@ const ranks = (r, more) => 1 + more * (r - 1);
 const AUTO = {
   breath(G, r) {
     const p = G.p, far = breathReach(G, r), f = closest(G, p.x, p.y, far * 1.05); if (!f) return 0;
-    G.breath = { t: 0.7, tick: 0, a: Math.atan2(f.y - p.y, f.x - p.x), far, wide: r >= 5 ? 0.75 : r >= 3 ? 0.62 : 0.48 }; if (sup(G, "breath")) Object.assign(G.breath, { t: 1.1, wide: 0.95, blue: 1 });
+    G.breath = { t: 0.7, tick: 0, a: Math.atan2(f.y - p.y, f.x - p.x), far, wide: 0.48 + 0.135 * Math.min(extra(r), 2) + (r >= 7 ? 0.08 : 0) }; if (sup(G, "breath")) Object.assign(G.breath, { t: 1.1, wide: 0.95, blue: 1 });
     G.fx.push(["breath", p.x, p.y]); if (G.role !== ALONE) G.tell.push(["breath", G.me, R2(G.breath.a), R0(far), G.breath.wide, G.breath.blue || 0]); return 1.75;
   },
   tail(G, r) {
@@ -662,7 +667,7 @@ const AUTO = {
     show(G, "tail", p.x, p.y, back, far); if (S) show(G, "spin", p.x, p.y, far); return S ? 1.5 : 2.3;
   },
   boom(G, r) {
-    const p = G.p, S = sup(G, "boom"), n = S ? 5 : r >= 5 ? 3 : r >= 3 ? 2 : 1, f = closest(G, p.x, p.y, 420); if (!f) return 0;
+    const p = G.p, S = sup(G, "boom"), n = S ? 5 : 1 + extra(r), f = closest(G, p.x, p.y, 420); if (!f) return 0;
     const a = Math.atan2(f.y - p.y, f.x - p.x);
     for (let i = 0; i < n; i++) { const q = a + i * 6.283 / n; shoot(G, { kind: "boom", x: p.x, y: p.y, a: q, t: 0, r: (S ? 24 : 15) * area(G), hit: (S ? 9 : 7.5) * ranks(r, 0.25) * damage(G) * fit(G, "boom") }); }
     show(G, "whoosh", p.x, p.y); return 2.7;
@@ -674,12 +679,12 @@ const AUTO = {
     show(G, "balls", p.x, p.y); return 3;
   },
   axe(G, r) { // 3 seconds of axes, then a rest
-    const p = G.p, S = sup(G, "axe"), n = S ? 5 : r >= 5 ? 3 : r >= 3 ? 2 : 1; if (!closest(G, p.x, p.y, 260)) return 0;
+    const p = G.p, S = sup(G, "axe"), n = S ? 5 : 1 + extra(r); if (!closest(G, p.x, p.y, 260)) return 0;
     for (let i = 0; i < n; i++) shoot(G, { kind: "axe", x: p.x, y: p.y, a: i * 6.283 / n, t: 0, life: 3.2 * last(G), r: (S ? 27 : 17) * area(G) * heavy(G), hit: (S ? 9 : 5.5) * ranks(r, 0.25) * damage(G) * fit(G, "axe") });
     show(G, "whoosh", p.x, p.y); return S ? 3.2 * last(G) / wait(G) : 5; // super: the next ones start when these end
   },
   club(G, r) {
-    const p = G.p, S = sup(G, "club"), far = ((S ? 88 : 74) + (r >= 5 ? 26 : r >= 3 ? 13 : 0)) * area(G) * heavy(G), f = closest(G, p.x, p.y, far + 12); if (!f) return 0;
+    const p = G.p, S = sup(G, "club"), far = ((S ? 88 : 74) + (extra(r) * 13)) * area(G) * heavy(G), f = closest(G, p.x, p.y, far + 12); if (!f) return 0;
     const a = Math.atan2(f.y - p.y, f.x - p.x); p.face = Math.cos(a) >= 0 ? 1 : -1; p.swing = 0.3;
     if (S) { big(G, 1, () => near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, 6.5 * ranks(r, 0.3) * damage(G) * mastery(G), dx / d * 90, dy / d * 90); })); show(G, "spin", p.x, p.y, far); return 0.3; }
     const k = spend(G); big(G, 3, () => near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; if (d < 26 || Math.abs(angleGap(Math.atan2(dy, dx), a)) < 1.25) hurtFoe(G, f, 18 * ranks(r, 0.3) * damage(G) * mastery(G) * k, dx / d * 330, dy / d * 330); }));
@@ -695,7 +700,7 @@ const AUTO = {
     const p = G.p, S = sup(G, "hook"), far = (S ? 250 : 210 + r * 8) * area(G), some = G.foes.filter(f => { const d = Math.hypot(f.x - p.x, f.y - p.y); return f.hp > 0 && d < far && d > 70; }); if (!some.length) return 0;
     const k = spend(G), drag = f => { const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, v = Math.max(0, d - 48) * 7; hurtFoe(G, f, (S ? 13 : 9) * ranks(r, 0.3) * damage(G) * k, dx / d * v, dy / d * v, 0.4 + r * 0.1); };
     if (S) { big(G, 0, () => near(G, p.x, p.y, far, drag)); const turn = G.rand() * 6.283; for (let i = 0; i < 6; i++) show(G, "lash", p.x, p.y, turn + i * 1.047, far); return 3; }
-    for (let i = r >= 5 ? 3 : r >= 3 ? 2 : 1; i--;) { // where the longest line of foes is
+    for (let i = 1 + extra(r); i--;) { // where the longest line of foes is
       let best = null, most = 0; for (let j = 0; j < 8; j++) { const f = some[Math.floor(G.rand() * some.length)], a = Math.atan2(f.y - p.y, f.x - p.x); let n = 0; for (const o of some) if (onLine(o, p, a, far)) n++; if (n > most) { most = n; best = a; } } if (best === null) break;
       big(G, 0, () => { for (const f of some) if (onLine(f, p, best, far)) drag(f); }); for (let j = some.length; j--;) if (onLine(some[j], p, best, far)) some.splice(j, 1); show(G, "lash", p.x, p.y, best, far); if (!some.length) break;
     }
@@ -704,14 +709,14 @@ const AUTO = {
   wall(G, r) { // between you and the nearest foe
     const p = G.p, S = sup(G, "wall"), f = closest(G, p.x, p.y, 230); if (!f) return 0;
     const a = Math.atan2(f.y - p.y, f.x - p.x);
-    return place(G, "wall", p.x + Math.cos(a) * 62, p.y + Math.sin(a) * 62, { a: a + 1.571, half: S ? 58 : 40, hp: KIN.wall.hp * (S ? 2 : 1) * ranks(r, 0.3) * fit(G, "wall"), shoots: r >= 3 }) && (S ? 4.5 : 10 - r * 0.6);
+    return place(G, "wall", p.x + Math.cos(a) * 62, p.y + Math.sin(a) * 62, { a: a + 1.571, half: S ? 58 : 40, hp: KIN.wall.hp * (S ? 2 : 1) * ranks(r, 0.3) * fit(G, "wall"), shoots: r >= 3 }) && (S ? 4 : 10 - r * 0.6);
   },
   catapult(G, r) {
     const p = G.p, S = sup(G, "catapult"); if (!closest(G, p.x, p.y, 300)) return 0;
-    return place(G, "catapult", p.x, p.y + 6, { hp: KIN.catapult.hp * (S ? 1.5 : 1) * ranks(r, 0.25) * fit(G, "catapult") }) && (S ? 6 : 12 - r * 0.8);
+    return place(G, "catapult", p.x, p.y + 6, { hp: KIN.catapult.hp * (S ? 1.5 : 1) * ranks(r, 0.25) * fit(G, "catapult") }) && (S ? 5 : 12 - r * 0.8);
   },
   sword(G, r) {
-    const p = G.p, S = sup(G, "sword"), far = (84 + (S ? 38 : r >= 5 ? 24 : r >= 3 ? 12 : 0)) * area(G), f = closest(G, p.x, p.y, far + 10); if (!f) return 0;
+    const p = G.p, S = sup(G, "sword"), far = (84 + (S ? 42 : extra(r) * 12)) * area(G), f = closest(G, p.x, p.y, far + 10); if (!f) return 0;
     const n = slash(G, far, Math.atan2(f.y - p.y, f.x - p.x), S ? 4 : 1.25, (S ? 19 : 14) * ranks(r, 0.3) * damage(G) * mastery(G), 200);
     if (S && n) { show(G, "spin", p.x, p.y, far); p.hp = Math.min(p.max, p.hp + Math.min(2, n * 0.4)); } return 0.85;
   },
@@ -722,7 +727,7 @@ const AUTO = {
   grasp(G, r) {
     const p = G.p, S = sup(G, "grasp"), far = (52 + r * 7) * area(G) * (S ? 1.15 : 1); let from = p;
     if (!closest(G, p.x, p.y, 300)) return 0;
-    for (let i = S ? 5 : r >= 4 ? 2 : 1; i--;) { const some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 300 && (from === p || Math.hypot(f.x - from.x, f.y - from.y) > far)), f = from === p ? closest(G, p.x, p.y, 300) : some[Math.floor(G.rand() * some.length)]; if (!f) break; from = { x: f.x, y: f.y };
+    for (let i = S ? 5 : r >= 7 ? 3 : r >= 4 ? 2 : 1; i--;) { const some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 300 && (from === p || Math.hypot(f.x - from.x, f.y - from.y) > far)), f = from === p ? closest(G, p.x, p.y, 300) : some[Math.floor(G.rand() * some.length)]; if (!f) break; from = { x: f.x, y: f.y };
       near(G, f.x, f.y, far, o => hurtFoe(G, o, (S ? 12 : 7) * ranks(r, 0.3) * damage(G), 0, 0, 1.1 + r * 0.2 + (S ? 0.8 : 0))); show(G, "grasp", f.x, f.y, far); }
     return 5;
   },
@@ -739,17 +744,17 @@ const AUTO = {
   },
   mole(G, r) {
     const p = G.p, some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 270); if (!some.length) return 0;
-    const S = sup(G, "mole"); for (let i = S ? 6 : r >= 5 ? 3 : r >= 3 ? 2 : 1; i--;) { const f = some[Math.floor(G.rand() * some.length)], far = (S ? 60 : 46) * area(G); near(G, f.x, f.y, far, (o, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, o, 11 * ranks(r, 0.25) * damage(G), dx / d * 150, dy / d * 150, S ? 0.8 : 0.4); }); show(G, "mole", f.x, f.y, far); }
+    const S = sup(G, "mole"); for (let i = S ? 6 : 1 + extra(r); i--;) { const f = some[Math.floor(G.rand() * some.length)], far = (S ? 60 : 46) * area(G); near(G, f.x, f.y, far, (o, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, o, 11 * ranks(r, 0.25) * damage(G), dx / d * 150, dy / d * 150, S ? 0.8 : 0.4); }); show(G, "mole", f.x, f.y, far); }
     return 3;
   },
   aura(G, r) { // always on, except just after an overload
     if (G.noCloud > 0) { G.cloud = 0; return 0; }
-    const S = sup(G, "aura"); G.cloud = (82 + (S ? 62 : r >= 5 ? 26 : r >= 3 ? 13 : 0)) * area(G);
+    const S = sup(G, "aura"); G.cloud = (82 + (S ? 62 : extra(r) * 13)) * area(G);
     near(G, G.p.x, G.p.y, G.cloud, f => hurtFoe(G, f, (S ? 4.5 : 3) * ranks(r, 0.27) * damage(G) * mastery(G))); return 0.25;
   },
   storm(G, r) {
     const p = G.p, some = G.foes.filter(f => f.hp > 0 && Math.abs(f.x - p.x) < 420 && Math.abs(f.y - p.y) < 290); if (!some.length) return 0;
-    const S = sup(G, "storm"); for (let i = S ? 7 : (r >= 4 ? 3 : r >= 2 ? 2 : 1) + (rank(G, "static") ? 1 : 0); i--;) { const f = some[Math.floor(G.rand() * some.length)]; near(G, f.x, f.y, (S ? 52 : 34) * area(G), o => hurtFoe(G, o, 13 * ranks(r, 0.2) * damage(G), 0, 0, 0.2 * rank(G, "static"))); show(G, "zap", f.x, f.y); }
+    const S = sup(G, "storm"); for (let i = S ? 7 : (r >= 6 ? 4 : r >= 4 ? 3 : r >= 2 ? 2 : 1) + (rank(G, "static") ? 1 : 0); i--;) { const f = some[Math.floor(G.rand() * some.length)]; near(G, f.x, f.y, (S ? 52 : 34) * area(G), o => hurtFoe(G, o, 13 * ranks(r, 0.2) * damage(G), 0, 0, 0.2 * soft(rank(G, "static")))); show(G, "zap", f.x, f.y); }
     return 2.6;
   },
   igor(G) { if (!count(G, "igor")) addKin(G, "igor", G.p.x - 30, G.p.y, {}); return 2; }
@@ -766,7 +771,7 @@ function chain(G, f, n, jump, hit, stun) { // lightning, from one foe to the nex
   while (f && n--) { seen.add(f.id); path.push(f.x, f.y); const at = f; hurtFoe(G, f, hit, 0, 0, stun); let d = jump; f = null; near(G, at.x, at.y, jump, (o, dx, dy) => { const q = Math.hypot(dx, dy); if (!seen.has(o.id) && q < d) { d = q; f = o; } }); }
   return path;
 }
-const breathReach = (G, r) => (132 + Math.floor(r / 2) * 22) * area(G) * (sup(G, "breath") ? 1.25 : 1);
+const breathReach = (G, r) => (132 + Math.floor(Math.min(r, 6) / 2) * 22) * area(G) * (sup(G, "breath") ? 1.25 : 1);
 const PRESS = { // skills with a button. They say how long until the next use, or 0 if you can't use them now
   egg(G, r) {
     if (!eggRoom(G)) return 0;
@@ -776,7 +781,7 @@ const PRESS = { // skills with a button. They say how long until the next use, o
   buffet(G, r) {
     const p = G.p, S = sup(G, "buffet"), far = (125 + r * 13) * area(G) * (S ? 1.45 : 1);
     near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1, k = 720 + r * 60; hurtFoe(G, f, (S ? 22 : 5) * ranks(r, 0.35) * damage(G), dx / d * k, dy / d * k, 0.5 + r * 0.1); });
-    blowAway(G, p.x, p.y, far); show(G, "buffet", p.x, p.y, far); return S ? 5 : 10 - r * 0.6;
+    blowAway(G, p.x, p.y, far); show(G, "buffet", p.x, p.y, far); return S ? 4.5 : 10 - r * 0.6;
   },
   stomp(G, r) {
     const p = G.p, S = sup(G, "stomp"), far = (130 + r * 12) * area(G) * (S ? 1.5 : 1);
@@ -805,10 +810,10 @@ const PRESS = { // skills with a button. They say how long until the next use, o
     addKin(G, "golem", p.x + p.face * 46, p.y, giant(G, "golem", KIN.golem.hp * ranks(r, 0.3))); show(G, "raise", p.x + p.face * 46, p.y); return 34 - r * 2;
   },
   tower(G, r) {
-    const p = G.p, k = toImprove(G, "tower") ? "tower" : rank(G, "flak") && ++G.towers % 3 === 0 ? "flak" : "tower", n = place(G, k, p.x, p.y + 6, { hp: KIN[k].hp * ranks(r, 0.2), shoots: true }); return n * 6.5 * (1 - 0.08 * rank(G, "builder"));
+    const p = G.p, k = toImprove(G, "tower") ? "tower" : rank(G, "flak") && ++G.towers % 3 === 0 ? "flak" : "tower", n = place(G, k, p.x, p.y + 6, { hp: KIN[k].hp * ranks(r, 0.2), shoots: true }); return n * 6.5 * (1 - 0.08 * soft(rank(G, "builder")));
   },
   traps(G, r) {
-    const p = G.p, S = sup(G, "traps"), far = (50 + (r > 1 ? 12 : 0) + (r > 3 ? 12 : 0)) * area(G);
+    const p = G.p, S = sup(G, "traps"), far = (50 + (r > 1 ? 12 : 0) + (r > 3 ? 12 : 0) + (r > 5 ? 12 : 0)) * area(G);
     for (let i = S ? 5 : 1; i--;) lay(G, "trap", p.x + (i ? Math.cos(i * 1.571) * far * 1.5 : 0), p.y + 8 + (i ? Math.sin(i * 1.571) * far * 1.3 : 0), far, (S ? 18 : 14) * last(G), 9 * ranks(r, 0.3) * damage(G), r >= 5 ? 2 : r >= 3 ? 1 : 0); show(G, "build", p.x, p.y); return 8;
   },
   pack(G, r) {
@@ -828,7 +833,7 @@ const PRESS = { // skills with a button. They say how long until the next use, o
   },
   overload(G, r) {
     const p = G.p, S = sup(G, "overload"), f = closest(G, p.x, p.y, 320); if (!f) return 0;
-    const path = chain(G, f, 6 + r * 2 + rank(G, "static") + (S ? 12 : 0), 150, 19 * ranks(r, 0.25) * damage(G), 0.25 + 0.2 * rank(G, "static"));
+    const path = chain(G, f, 6 + r * 2 + rank(G, "static") + (S ? 12 : 0), 150, 19 * ranks(r, 0.25) * damage(G), 0.25 + 0.2 * soft(rank(G, "static")));
     if (!S) { G.noCloud = 3; G.cloud = 0; } show(G, "chain", p.x, p.y, ...path); return 13;
   }
 };
@@ -836,8 +841,8 @@ const MANY = { skel: r => 3 + (r >= 3 ? 1 : 0) + (r >= 5 ? 1 : 0), tower: () => 
 
 /* ---- helpers and buildings. They live in G.brood, together with the eggs and babies ---- */
 const count = (G, type) => G.brood.reduce((n, b) => n + (b.type === type ? 1 : 0), 0);
-const towerRoom = G => 2 + Math.floor(rank(G, "tower") / 2) + Math.ceil(rank(G, "builder") / 2);
-const skelRoom = G => 2 + rank(G, "skel") + rank(G, "legion") + (sup(G, "skel") ? 5 : 0) + (sup(G, "crypt") ? 4 : 0);
+const towerRoom = G => 2 + Math.floor(Math.min(rank(G, "tower"), 5) / 2) + Math.ceil(Math.min(rank(G, "builder"), 5) / 2);
+const skelRoom = G => 2 + many(rank(G, "skel")) + many(rank(G, "legion")) + (sup(G, "skel") ? 5 : 0) + (sup(G, "crypt") ? 4 : 0);
 const isFull = (G, id) => KIN[id] && KIN[id].struct ? !!toImprove(G, id) && isBest(toImprove(G, id)) : id === "egg" ? !eggRoom(G) : id === "skel" ? count(G, "skel") + count(G, "archer") >= skelRoom(G) : id === "golem" || id === "creature" ? count(G, id) > 0 : false;
 const giant = (G, id, hp) => sup(G, id) ? { size: GIANT[id][0], r: KIN[id].r * GIANT[id][0], hp: hp * GIANT[id][1] } : { hp };
 function addKin(G, type, x, y, o) {
@@ -848,7 +853,7 @@ function raise(G, x, y, part) { const b = addKin(G, G.rand() < 0.1 * rank(G, "ar
 function build(G, type, x, y, o) { addKin(G, type, x, y, { ...o, hp: o.hp * sturdy(G, o.lv) }); show(G, "build", x, y); }
 const sturdy = (G, lv) => (1 + 0.15 * rank(G, "over")) * (1 + 0.1 * rank(G, "mason")) * (1 + TUNE.better.hp * (lv - 1));
 const sortOf = b => b.type === "flak" ? "tower" : b.type;
-const roomFor = (G, id) => id === "tower" ? towerRoom(G) : id === "wall" ? sup(G, "wall") ? 5 : rank(G, "wall") >= 5 ? 3 : 2 : id === "catapult" && sup(G, id) ? 3 : rank(G, id) >= 3 ? 2 : 1;
+const roomFor = (G, id) => id === "tower" ? towerRoom(G) : id === "wall" ? sup(G, "wall") ? 5 : rank(G, "wall") >= 7 ? 4 : rank(G, "wall") >= 5 ? 3 : 2 : id === "catapult" && sup(G, id) ? 3 : rank(G, id) >= 3 ? 2 : 1;
 function toImprove(G, id) { // do you have them all? Then building again improves the lowest one close to you
   if (!KIN[id] || !KIN[id].struct) return null; const p = G.p, mine = G.brood.filter(b => sortOf(b) === id); if (mine.length < roomFor(G, id)) return null;
   const far = b => Math.hypot(b.x - p.x, b.y - p.y); return mine.filter(b => far(b) < TUNE.workNear).sort((a, b) => a.lv - b.lv || far(a) - far(b))[0] || null;
@@ -893,8 +898,8 @@ function mend(G, b, dt) { // stand next to a building to repair it. Anybody can
   b.hp = Math.min(b.max, b.hp + ((near ? TUNE.mend[1] * b.max : 0) + TUNE.fortMend * b.fort * b.max + helped(G, "crypt", b) * 4) * dt);
   if (b.hp > was && G.t > (b.told || 0)) { b.told = G.t + 1.2; G.fx.push(["mend", b.x, b.y]); }
 }
-function workBase(G, b) { // what these buildings do by themselves. The super version counts as rank 6
-  if (sup(G, b.type)) b.rank = 6; const r = b.rank, S = r > TUNE.maxRank;
+function workBase(G, b) { // what these buildings do by themselves. The super version counts as one rank above the top
+  if (sup(G, b.type)) b.rank = TUNE.maxRank + 1; const r = b.rank, S = r > TUNE.maxRank;
   if (b.age < 0.8 || b.cd > 0) return; b.cd = 0.2; const hit = hard(G, b), again = soon(G, b);
   if (b.type === "nest") {
     const far = (S ? 125 : 88) * wide(G, b); if (!closest(G, b.x, b.y, far)) return;
@@ -917,11 +922,11 @@ function fallen(G, b) { // one of your helpers or buildings is gone
   if (b.type === "egg" || b.type === "baby") return show(G, b.egg ? "crack" : "lost", b.x, b.y);
   if (burst) blast(G, b.x, b.y, (52 + burst * 7) * area(G), 10 * ranks(burst, 0.35) * kinHit(G)); else if (over) blast(G, b.x, b.y, (60 + over * 6) * area(G), 13 * ranks(over, 0.35) * kinHit(G)); else show(G, "fall", b.x, b.y);
   if (b.type === "creature" && G.skills.creature) { const s = G.skills.creature; s.cd = s.full = (27 - s.rank * 2) * wait(G); }
-  if ((b.type === "skel" || b.type === "archer") && G.rand() < 0.08 * rank(G, "legion")) G.risen = [...(G.risen || []), { x: b.x, y: b.y }];
+  if ((b.type === "skel" || b.type === "archer") && G.rand() < 0.08 * soft(rank(G, "legion"))) G.risen = [...(G.risen || []), { x: b.x, y: b.y }];
 }
 function blowAway(G, x, y, far) { G.stones = G.stones.filter(s => Math.hypot(s.x - x, s.y - y) > far); } // rocks and magic
 function roared(G, [, slot, far, secs]) { const p = playerAt(G, slot); if (p) for (const f of G.foes) if (Math.hypot(f.x - p.x, f.y - p.y) < far) { f.who = slot; f.roar = G.t + secs; } }
-const eggRoom = G => count(G, "egg") + count(G, "baby") < rank(G, "egg");
+const eggRoom = G => count(G, "egg") + count(G, "baby") < many(rank(G, "egg"));
 function flame(G, x, y, r) {
   const k = rank(G, "ground"); if (!k) return;
   lay(G, "fire", x, y, r * area(G), (1.8 + k * 0.35) * last(G), (2.2 + k * 1.3) * damage(G), 0);
@@ -940,8 +945,8 @@ function useSkills(G, press, dt) {
     const next = go(G, s.rank); if (!next) { if (i < 0) s.cd = 0.1; continue; } // nobody near: look again soon
     if (most) { s.gap = 0.35; s.full = next * wait(G); if (s.n-- === most) s.cd = s.full; } else s.cd = s.full = next * wait(G);
     if (i < 0) continue; // a button was used
-    if (rank(G, "notes")) for (const o of list) if (o !== id) G.skills[o].cd -= 0.4 * rank(G, "notes");
-    if (rank(G, "unstable") && id !== "creature" && id !== "coil" && G.rand() < 0.08 * rank(G, "unstable")) G.again = { id, t: 0.3 };
+    if (rank(G, "notes")) for (const o of list) if (o !== id) G.skills[o].cd -= noteTime(rank(G, "notes"));
+    if (rank(G, "unstable") && id !== "creature" && id !== "coil" && G.rand() < 0.08 * soft(rank(G, "unstable"))) G.again = { id, t: 0.3 };
   }
   if (G.again && (G.again.t -= dt) <= 0) { const { id } = G.again; G.again = null; PRESS[id](G, rank(G, id)); G.fx.push(["twice", p.x, p.y]); }
   const b = G.breath;
@@ -1270,7 +1275,7 @@ const bank = (() => {
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 13; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 14; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1643,7 +1648,7 @@ function drawBuilt(o) { // a better building is bigger, stands on stones and has
 }
 function baseGround(o) { // a dashed ring shows how far a building helps. It lights up when it does something
   const c = BASE_GLOW[o.type], r = TUNE.baseReach; g.save(); g.strokeStyle = `rgba(${c},.4)`; g.lineWidth = 2; g.setLineDash([9, 13]); g.beginPath(); g.arc(o.x, o.y, r, 0, 6.3); g.stroke();
-  if (o.puff > 0 && (o.type === "nest" || o.type === "drum")) { g.setLineDash([]); g.fillStyle = `rgba(${c},.22)`; g.beginPath(); g.arc(o.x, o.y, (o.type === "nest" ? o.rank > 5 ? 125 : 88 : o.rank > 5 ? 165 : 115) * (1.05 - o.puff), 0, 6.3); g.fill(); } g.restore();
+  if (o.puff > 0 && (o.type === "nest" || o.type === "drum")) { g.setLineDash([]); g.fillStyle = `rgba(${c},.22)`; g.beginPath(); g.arc(o.x, o.y, (o.type === "nest" ? o.rank > TUNE.maxRank ? 125 : 88 : o.rank > TUNE.maxRank ? 165 : 115) * (1.05 - o.puff), 0, 6.3); g.fill(); } g.restore();
 }
 function drawKin(o) { // helpers and buildings
   const hot = o.flash > 0 ? 1 : 0, leg = o.on ? Math.sin(o.step) > 0 ? 1 : -1 : 0.4, k = o.type;
@@ -2036,7 +2041,7 @@ function drawTop() {
   g.globalAlpha = 0.62; g.fillStyle = PAPER; g.fillRect(6, 20, 206, 134); g.fillRect(VW / 2 - 74, 20, 148, 56); g.fillRect(VW - 174, 20, 168, 64); g.globalAlpha = 1;
   write("Level " + G.level, 14, 42, 20, { align: "left", bold: true });
   box(14, 52, 190, 17, { w: 2.4, seed: 141, amp: 1 }); g.fillStyle = p.hp < p.max * 0.3 ? RED : "#7fb556"; g.fillRect(17, 55, 184 * p.hp / p.max, 11); write(`${Math.ceil(p.hp)} / ${Math.round(p.max)}`, 109, 66, 12, { bold: true });
-  const slots = (list, y, r) => { for (let i = 0; i < TUNE.slots; i++) { const x = 30 + i * 38, id = list[i], gold = id && (r ? G.actives.some(a => PAIRS[a][0] === id && isSup(a)) : isSup(id)); g.globalAlpha = id ? 0.95 : 0.45; stamp(picture("slot" + r + (gold ? "g" : ""), 40, 40, () => box(-16, -16, 32, 32, { w: gold ? 3 : 2, seed: 142, amp: 1.4, fill: gold ? "#ffdf7a" : r ? "#f0f4e6" : PAPER })), x, y); if (id) { icon(id, x, y - 2, 0.62); for (let k = 0; k < Rules.rank(G, id) - hidden(id); k++) { g.fillStyle = GOLD; g.fillRect(x - 13 + k * 5.4, y + 10, 4, 4); } } } g.globalAlpha = 1; };
+  const slots = (list, y, r) => { for (let i = 0; i < TUNE.slots; i++) { const x = 30 + i * 38, id = list[i], gold = id && (r ? G.actives.some(a => PAIRS[a][0] === id && isSup(a)) : isSup(id)); g.globalAlpha = id ? 0.95 : 0.45; stamp(picture("slot" + r + (gold ? "g" : ""), 40, 40, () => box(-16, -16, 32, 32, { w: gold ? 3 : 2, seed: 142, amp: 1.4, fill: gold ? "#ffdf7a" : r ? "#f0f4e6" : PAPER })), x, y); if (id) { icon(id, x, y - 2, 0.62); for (let k = 0; k < Rules.rank(G, id) - hidden(id); k++) { g.fillStyle = GOLD; g.fillRect(x - 14 + k * 3.6, y + 10, 2.7, 4); } } } g.globalAlpha = 1; };
   slots(G.actives, 94, 0); slots(G.passives, 132, 1);
   write(clock(G.t), VW / 2, 50, 30, { bold: true }); write(ERAS[G.era].name, VW / 2, 70, 14, { col: Rules.waveOn(G) ? RED : SOFT, bold: true });
   if (Rules.waveOn(G) && Math.floor(time * 3) % 2) write("BIG WAVE!", VW / 2, loot ? -50 : 98, 22, { col: RED, bold: true });
@@ -2223,7 +2228,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 6; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 7; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored

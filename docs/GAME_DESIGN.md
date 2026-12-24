@@ -93,7 +93,7 @@ You can only fill half of what's available, so two Dragons in two runs can play 
 On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[You]**.
 
 - A new skill takes up a slot for the rest of the run **[You]**
-- A skill you already own can appear again. Picking it raises its rank, up to 5, and uses no extra slot.
+- A skill you already own can appear again. Picking it raises its rank, up to 8 **[You]**, and uses no extra slot.
 - Upgrades to skills you own come up 3 times as often as new skills **[You]**. Early on there is little to upgrade, so the first few level-ups still show more new skills.
 - A new building comes up 3 times as often as any other new skill **[You]**. Until you own one, every other lottery has a building for sure.
 - Each monster's must-haves come up 3 times as often when new, and twice as often as upgrades **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
@@ -112,8 +112,9 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 
 - Each level gives back 15% of your max health, and adds 3% of your starting max health and 3% damage **[You, numbers proposed]**
 - About 7 levels in the first 3.5 minutes, and about 35 in a full run
-- Ten full slots at rank 5 would take 49 picks. Even a winning run can't max everything.
-- Every active is **paired** with one passive. When both reach rank 5, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold.
+- Ten full slots at rank 8 would take 79 picks. Even a winning run can't max everything.
+- Ranks 6 to 8 go on like the ones before, and skills that get one more of something at ranks 3 and 5 get another at 7. Exceptions, so nothing gets out of hand: babies and skeletons get only one more after rank 5, towers none, and passives such as Undying Legion, Dark Pact, Master Builder and Lab Notes grow at half speed or less.
+- Every active is **paired** with one passive. When both reach rank 8, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold.
 
 | Monster | Active | Passive | Super version | What it does |
 |---|---|---|---|---|
@@ -186,12 +187,12 @@ Barricade counts as a structure, so the Dwarf's structure passives improve it to
 
 Everybody can build, not just the Dwarf **[You]**. Each other monster has one building of its own. It works by itself, and it also helps every monster and building within its dashed ring, whoever owns them. **[Proposed]**
 
-| Building | Whose | What it does | What it gives the base (rank 1 to 5) |
+| Building | Whose | What it does | What it gives the base (rank 1 to 8) |
 |---|---|---|---|
-| Fire Nest | Dragon | Burns foes that come close | Hit 7% to 15% harder |
-| Bone Crypt | Necromancer | Skeletons climb out of it, within his normal limit | Heal 0.2 to 0.6 a second. Buildings mend 4 times as fast as that |
-| Tesla Coil | Scientist | Zaps a foe and jumps to others | Skills, towers and buildings ready 6% to 14% sooner |
-| War Drum | Ogre | Its beat stuns and pushes foes | Hits hurt 9% to 21% less |
+| Fire Nest | Dragon | Burns foes that come close | Hit 7% to 21% harder |
+| Bone Crypt | Necromancer | Skeletons climb out of it, within his normal limit | Heal 0.2 to 0.9 a second. Buildings mend 4 times as fast as that |
+| Tesla Coil | Scientist | Zaps a foe and jumps to others | Skills, towers and buildings ready 6% to 20% sooner |
+| War Drum | Ogre | Its beat stuns and pushes foes | Hits hurt 9% to 30% less |
 
 - You can have 1 at a time, and 2 from rank 3.
 - **Improving:** once you have as many as you can, building again next to one makes it better, up to level 4, and repairs part of it. Each level adds 20% health, 10% damage, 6% reach and 12% more help for the base. The button then says "Improve" and a golden ring shows which one. Towers take longer for each next level. Barricades and Catapults improve by themselves while you stay close.
@@ -309,7 +310,7 @@ The tables below list each monster's own 11 skills, without its building from th
 |---|---|---|
 | ★ Club | Auto | Slow, wide smash. Beaten foes fly off and knock over others **[You]** |
 | Boulder Toss | Auto | Hurls a rock at the farthest foe. Hits air. |
-| Spiked Chain | Auto | Drags the longest line of foes to you, stunned and ready to be smashed. More chains at ranks 3 and 5 |
+| Spiked Chain | Auto | Drags the longest line of foes to you, stunned and ready to be smashed. More chains at ranks 3, 5 and 7 |
 | ☆ Ground Stomp | Button | Stuns nearby foes |
 | Roar | Button | Foes target you, and you take less damage |
 | Bull Rush | Button | Charge that tramples a line. Nothing can hurt you meanwhile, and you can steer a little |
