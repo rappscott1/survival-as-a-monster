@@ -56,6 +56,8 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   fortMagnet: [0, 70, 120, 180], // and gems fly to you from this much further while you stand in it
   building: 3,         // a new building comes up this many times as often as any other new skill
   core: [3, 2],        // and so do the must-haves of each monster (CORE): [new ones, upgrades]
+  partner: [0.5, 0.75], // chance that a lottery offers the missing partner of an active you have: [any, a must-have of your monster]
+  pair: [3, 2],        // cards that fit a pair come up more often: [a new active whose partner you have, upgrades when you have both]
   slots: 5,            // active slots, and also passive slots
   maxRank: 5,
   upgrades: 3,         // on level-up cards, skills you own come up this many times as often as new ones
@@ -164,7 +166,7 @@ const SKILLS = {
   coil:    { kind: "A", of: "sci", name: "Tesla Coil", button: true, builds: true, say: r => r < 2 ? "Zaps foes. Near it, all skills and towers are ready sooner" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
   drum:    { kind: "A", of: "ogre", name: "War Drum", button: true, builds: true, say: r => r < 2 ? "Its beat stuns foes. Hits hurt everyone near it less" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
   sword:   { kind: "A", of: "necro", name: "Rusty Sword", first: true, say: r => r < 2 ? "A quick slash at the nearest foe" : r === 3 || r === 5 ? "Hits harder and reaches further" : "Hits harder" },
-  mark:    { kind: "A", of: "necro", name: "Death Mark", say: r => `Marks the toughest foe near you. It takes ${30 + r * 10}% more damage, and your minions go for it` },
+  mark:    { kind: "A", of: "necro", name: "Death Mark", say: r => `The toughest foe takes ${30 + r * 10}% more damage, and minions go for it` },
   grasp:   { kind: "A", of: "necro", name: "Grave Hands", say: r => r < 2 ? "Hands burst from the ground and hold foes" : r === 4 ? "Hands in two places at once" : "Hold longer and grab more foes" },
   skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 3 at once" : `Up to ${r + 2} skeletons, and tougher ones` },
   bones:   { kind: "A", of: "necro", name: "Bone Shield", button: true, say: r => r < 2 ? "A wall of bones. You walk through it, foes have to break it" : "Longer, tougher and ready sooner" },
@@ -172,7 +174,7 @@ const SKILLS = {
   pick:    { kind: "A", of: "dwarf", name: "Sparking Pickaxe", first: true, say: r => r < 2 ? "A small swing that also repairs what you built" : "Hits harder and repairs more" },
   rivet:   { kind: "A", of: "dwarf", name: "Rivet Gun", say: r => r < 2 ? "Fast shots at foes close by" : r === 4 ? "Rivets fly through a foe" : "Hits harder" },
   mole:    { kind: "A", of: "dwarf", name: "Clockwork Mole", say: r => r < 2 ? "Digs around and pops up under foes" : r === 3 || r === 5 ? "One more mole" : "Hits harder" },
-  tower:   { kind: "A", of: "dwarf", name: "Bolt Tower", button: true, builds: true, say: r => r < 2 ? "Builds a tower with a long reach, up to 2 at once" : `Up to ${2 + Math.floor(r / 2)} towers, and stronger ones. Press next to them to improve them` },
+  tower:   { kind: "A", of: "dwarf", name: "Bolt Tower", button: true, builds: true, say: r => r < 2 ? "Builds a tower with a long reach, up to 2 at once" : `Up to ${2 + Math.floor(r / 2)} stronger towers. Build next to one to improve it` },
   traps:   { kind: "A", of: "dwarf", name: "Trap Kit", button: true, say: r => r < 2 ? "Lays spikes where you stand" : r === 3 ? "Snares: foes get stuck when they step in" : r === 5 ? "Tar: foes can only crawl through" : "Sharper spikes over more ground" },
   pack:    { kind: "A", of: "dwarf", name: "Pack Up", button: true, say: r => r < 2 ? "Pulls everything you built to you" : "Repairs more, and is ready sooner" },
   aura:    { kind: "A", of: "sci", name: "Toxic Cloud", say: r => r < 2 ? "Hurts everything close to you" : r === 3 || r === 5 ? "Stronger and wider" : "Stronger" },
@@ -394,17 +396,24 @@ function canLearn(G) {
     return !s.needs || [].concat(s.needs).some(q => rank(G, q) > 0);
   });
 }
+const missing = (G, id) => SKILLS[id].kind === "P" && !rank(G, id) && G.actives.some(a => PAIRS[a][0] === id); // the partner of an active you have, but you don't have it yet
+function often(G, id) { // how often a card comes up, compared with an ordinary one
+  const own = rank(G, id) ? 1 : 0, pair = own ? G.actives.some(a => !sup(G, a) && rank(G, PAIRS[a][0]) && (a === id || PAIRS[a][0] === id)) : PAIRS[id] && rank(G, PAIRS[id][0]);
+  return Math.max(1, CORE[G.kind].includes(id) ? TUNE.core[own] : 1, pair ? TUNE.pair[own] : 1, SKILLS[id].builds && !own ? TUNE.building : 1);
+}
 function deal(G, not = []) { // 3 mixed cards, with at least one active and one passive when possible
   let pool = canLearn(G); const cards = []; if (pool.length >= 3 + not.length) pool = pool.filter(id => !not.includes(id));
   const take = test => { // first decide: an upgrade or something new? Then any skill of that sort, or whatever is left
-    let some = pool.filter(id => !cards.includes(id) && test(SKILLS[id])); const own = G.rand() * (TUNE.upgrades + 1) < TUNE.upgrades, sort = some.filter(id => rank(G, id) > 0 === own); if (sort.length) some = sort;
-    if (!some.length) return; const often = id => { const own = rank(G, id) ? 1 : 0; return CORE[G.kind].includes(id) ? TUNE.core[own] : SKILLS[id].builds && !own ? TUNE.building : 1; }; let n = G.rand() * some.reduce((q, id) => q + often(id), 0); // buildings and must-haves come up more
-    cards.push(some.find(id => (n -= often(id)) < 0) || some[0]);
+    let some = pool.filter(id => !cards.includes(id) && test(SKILLS[id], id)); const own = G.rand() * (TUNE.upgrades + 1) < TUNE.upgrades, sort = some.filter(id => rank(G, id) > 0 === own); if (sort.length) some = sort;
+    if (!some.length) return; let n = G.rand() * some.reduce((q, id) => q + often(G, id), 0);
+    cards.push(some.find(id => (n -= often(G, id)) < 0) || some[0]);
   };
   if (!G.lotteries) take(s => s.first); // the egg, the stomp or the sword is always in your first lottery
   if (G.lotteries % 2 && !G.actives.some(id => SKILLS[id].builds)) take(s => s.builds && s.kind === "A"); // nothing to build yet? Then every other lottery has a building
   if (!cards.some(id => SKILLS[id].kind === "A")) take(s => s.kind === "A");
-  take(s => s.kind === "P");
+  const core = id => CORE[G.kind].includes(id), luck = G.rand(); // a missing partner: first the must-haves, like Brood Bond once you have the egg
+  if (luck < TUNE.partner[1] && pool.some(id => core(id) && missing(G, id))) take((s, id) => core(id) && missing(G, id)); else if (luck < TUNE.partner[0]) take((s, id) => missing(G, id));
+  if (!cards.some(id => SKILLS[id].kind === "P")) take(s => s.kind === "P");
   while (cards.length < 3 && cards.length < pool.length) take(() => true);
   if (!cards.length) cards.push("rage"); // everything is learned
   for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(G.rand() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
@@ -1261,7 +1270,7 @@ const bank = (() => {
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 12; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 13; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -2122,10 +2131,10 @@ function drawCards() {
     icon(id, x, y - 72, 1.7); write(s.name, x, y - 8, 23, { bold: true, max: w - 20 });
     write(r ? `Rank ${r + 1} of ${TUNE.maxRank}` : "NEW! Takes a slot", x, y + 16, 15, { bold: true, col: r ? "#6d8f45" : RED }); if (id === "rage") return;
     wrap(s.say(r + 1), x, y + 46, 16, w - 28);
-    const q = SKILLS[id] ? Rules.fit(G, id) : 1; if (q !== 1) write(`${q > 1 ? "Strong" : "Weak"} for the ${MONSTERS[G.kind].name}${q > 1 ? "!" : ""}`, x, y + 132, 14, { bold: true, col: q > 1 ? "#a87408" : SOFT });
-    const all = partners(id), best = all[0]; if (!best) return; if (best.own) { g.fillStyle = "#ffe9a8"; g.fillRect(x - w / 2 + 6, y + 84, w - 12, 34); }
-    if (A || best.own) { icon(best.id, x - w / 2 + 26, y + 100, 0.55); write(`+ ${SKILLS[best.id].name} = ${best.name}`, x + 16, y + 105, 13, { bold: !!best.own, max: w - 58, col: best.own ? INK : SOFT }); }
-    else { write("Pairs with", x - w / 2 + 14, y + 105, 13, { align: "left", col: SOFT }); all.slice(0, 5).forEach((o, k) => icon(o.id, x - w / 2 + 104 + k * 26, y + 100, 0.45)); }
+    const q = SKILLS[id] ? Rules.fit(G, id) : 1; if (q !== 1) write(`${q > 1 ? "Strong" : "Weak"} for the ${MONSTERS[G.kind].name}${q > 1 ? "!" : ""}`, x, y + 146, 14, { bold: true, col: q > 1 ? "#a87408" : SOFT });
+    const all = partners(id), best = all[0]; if (!best) return; if (best.own) { g.fillStyle = "#ffe9a8"; g.fillRect(x - w / 2 + 6, y + 96, w - 12, 34); }
+    if (A || best.own) { icon(best.id, x - w / 2 + 26, y + 112, 0.55); write(`+ ${SKILLS[best.id].name} = ${best.name}`, x + 16, y + 117, 13, { bold: !!best.own, max: w - 58, col: best.own ? INK : SOFT }); }
+    else { write("Pairs with", x - w / 2 + 14, y + 117, 13, { align: "left", col: SOFT }); all.slice(0, 5).forEach((o, k) => icon(o.id, x - w / 2 + 104 + k * 26, y + 112, 0.45)); }
   });
   g.globalAlpha = 1;
   const used = (l) => `${l.length} of ${TUNE.slots}`; write(`Active slots used: ${used(G.actives)}      Passive slots used: ${used(G.passives)}`, mid, 520, 16, { col: SOFT });

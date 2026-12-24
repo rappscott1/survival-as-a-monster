@@ -97,6 +97,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 - Upgrades to skills you own come up 3 times as often as new skills **[You]**. Early on there is little to upgrade, so the first few level-ups still show more new skills.
 - A new building comes up 3 times as often as any other new skill **[You]**. Until you own one, every other lottery has a building for sure.
 - Each monster's must-haves come up 3 times as often when new, and twice as often as upgrades **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
+- **Partners come up a lot [You]:** while you have an active but not its partner, half of all lotteries offer a missing partner. For a must-have like Brood Bond, Undying Legion, Flak Tower, Bigger Bang or Big Hands it is 3 out of 4. It also works the other way: a new active comes up 3 times as often when you already have its partner. Once you have both halves, their upgrades come up twice as often, until the super version is there. The numbers are `partner` and `pair` in `TUNE`.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
 **Fairness rules [Proposed]:**
