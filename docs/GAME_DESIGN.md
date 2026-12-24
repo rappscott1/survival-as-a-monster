@@ -1,0 +1,490 @@
+# Survival as a Monster: Game Design (draft 6)
+
+Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
+
+## 1. The game in brief
+
+You are the monster. Villagers pour in to kill you, and the longer you survive, the further their technology advances, from cavemen with clubs to flying saucers. You will die. You spend your coins, come back stronger, and see a little more of history each time.
+
+- 1 to 5 players, designed around 5, fully playable solo **[You]**
+- Five monsters, each with its own skills plus a shared set anyone can pick **[You]**
+- Long game with slow upgrades **[You]**
+- A full run is 30 minutes: 10 eras of 3 minutes each **[Proposed]**
+
+### Rules for later decisions
+
+1. **Eras are the reward.** Reaching a new era should be the most exciting thing in a run, so each one changes how you play as well as how foes look.
+2. **Shared skills never replace identity.** Anyone can swing an axe, but the Ogre does it best. A monster's own skills belong to it alone.
+3. **The early wall is honest.** Players die at 3 to 4 minutes because foes outscale them, never because of a scripted kill.
+4. **Every monster works alone.** Team play makes a monster better. It is never required to make it function.
+
+## 2. Core loop
+
+**Within a run:** move, kill, collect gems, level up, pick 1 of 3 from the lottery, face the next era.
+
+**Between runs:** die, bank coins, buy store upgrades, try again.
+
+| | Gems | Coins |
+|---|---|---|
+| Source | Every foe **[You]** | Rare drops, about 1 every 20 s early on **[You]** |
+| Use | Level up during the run **[You]** | Permanent store upgrades **[You]** |
+| Kept after death | No | Yes, including on a loss |
+| In co-op **[Proposed]** | Shared: each gem counts for everyone, divided by the number of foes each player adds | Shared: everyone gets full value |
+
+Gems are divided because a group meets more foes: 1.75 times as many for two players, 4 times for five. Without that, a group would level far faster than someone alone.
+
+Sharing both currencies means nobody races a teammate for pickups, and the Dwarf isn't punished for standing near his towers.
+
+### Things to find [You]
+
+These lie in the world. Foes never drop them.
+
+| Find | What it does | How common |
+|---|---|---|
+| Coin | 1 coin | Half of all finds |
+| Heart | Gives back 20% of your max health. It stays put if you're at full health. | 3 in 10 |
+| Magnet | Pulls in every gem lying around, but not coins | 2 in 10 |
+
+**[Proposed]** A new one appears every 13 to 21 seconds, just off the screen in a random direction, with at most 4 waiting at once. A small sign at the edge of the screen points to each. You have to walk right up to it, so each one is a choice: is it worth crossing the crowd?
+
+### Things in the way [You]
+
+Trees, rocks, and caves or huts block players, foes and baby dragons. Shots and flames pass over them. **[Proposed]**
+
+- The world is made of squares with at most one solid thing in each, always with a gap that everyone fits through. Nobody can be trapped.
+- Walking into one slides you around it. Foes do the same.
+- Some areas are open and some are woods. Every run has a different map.
+- Things that block have a dark outline. Pale, flat things on the ground don't block.
+- Something you're standing behind turns see-through.
+- Caves become huts when the village era begins, in the same places.
+
+### Controls [You]
+
+| | Computer | Tablet or phone |
+|---|---|---|
+| Move | WASD | Joystick under the left thumb |
+| Button skills | Click the on-screen buttons | Tap the same buttons |
+
+- The screen is the same everywhere: up to **three large skill buttons** at the bottom right, with every slot shown in a small strip
+- There is no aiming. Skills pick the nearest foes, and things you build or lay appear where you stand. **[Proposed]**
+- Button skills use cooldowns or charges, shown on the button. There is no mana. **[Proposed]**
+- Keys 1, 2 and 3 also press the buttons, as an optional shortcut on computers. In a group, keys 4, 5 and 6 pick a lottery card. **[Proposed]**
+
+### Slots [You]
+
+| | Slots in a run | Skills available per monster | Made up of |
+|---|---|---|---|
+| **Actives** | 5 | 10 | 4 shared + 6 of its own |
+| **Passives** | 5 | 10 | 5 shared + 5 of its own |
+
+An **active** does something in the world. There are two kinds:
+
+- **Auto:** works by itself, like the boomerang or fire breath
+- **Button:** you press it, like laying an egg
+
+Each monster has exactly 3 button skills, so there are never more than three buttons. All shared actives are auto. **[Proposed]**
+
+A **passive** improves you or your actives.
+
+You can only fill half of what's available, so two Dragons in two runs can play very differently.
+
+### The lottery
+
+On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[You]**.
+
+- A new skill takes up a slot for the rest of the run **[You]**
+- A skill you already own can appear again. Picking it raises its rank, up to 5, and uses no extra slot.
+- Once your active slots are full, new actives stop appearing. The same goes for passives.
+
+**Fairness rules [Proposed]:**
+
+1. You start with your ★ skill already in an active slot, leaving 4 actives and 5 passives to choose.
+2. Your ☆ skill is always one of the cards in your first lottery. You may refuse it.
+3. The three cards always include at least one active and one passive, while both are still possible.
+4. A passive that needs a certain skill appears only once you own that skill. Brood Bond needs Lay Egg, for example.
+5. If nothing you own hits air as era 7 approaches, a card that does will appear. If your actives are full by then, an existing skill gains weak anti-air instead.
+
+### Levelling [Proposed]
+
+- About 7 levels in the first 3.5 minutes, and about 35 in a full run
+- Ten full slots at rank 5 would take 49 picks. Even a winning run can't max everything.
+- An **evolution** unlocks when a certain active reaches rank 5 and you own its matching passive. One per monster to begin with.
+- Solo: the game pauses while you choose. Co-op: no pause. The cards wait at the bottom of the screen until you click or tap one.
+
+## 3. Skills and monsters
+
+★ = owned from the start. ☆ = guaranteed in the first lottery.
+
+### Shared actives
+
+Anyone can pick these, but they work better for some monsters **[You]**.
+
+| Skill | What it does | Strong | Weak |
+|---|---|---|---|
+| Boomerang | Flies out and back by itself, hitting everything on the way. Hits air. **[You]** | Necromancer, Scientist | Dwarf |
+| Spinning Axe | Axe that circles you **[You]** | Ogre | Scientist |
+| Fireballs | Shoot out from you in several directions. Hits air. **[You]** | Dragon | Necromancer, Ogre |
+| Barricade | Builds a wall by itself between you and the nearest crowd. At rank 3 it becomes a tower that fights back. **[You]** | Dwarf | Dragon |
+
+**[Proposed]** Strong means 30% better, weak means 25% worse, and everyone else is normal. For the Barricade, this covers its health as well as its damage. The card shows a thumbs up or down so players learn the matches.
+
+Each monster also gets its own look for these: the Necromancer throws a bone, the Scientist a humming gadget.
+
+Barricade counts as a structure, so the Dwarf's structure passives improve it too. Teammates can walk around walls but never get trapped by them.
+
+### Shared passives
+
+| Skill | Per rank |
+|---|---|
+| Health **[You]** | +10% max health |
+| Regen **[You]** | +0.1 health per second |
+| Walk Speed **[You]** | +5% move speed |
+| Power | +8% damage |
+| Quick Recharge | −5% cooldowns |
+
+These last for one run and add to the permanent store upgrades. Everyone still starts with no regeneration. The balance bot must confirm that picking Regen alone doesn't break the 3 to 4 minute wall.
+
+### The five monsters
+
+| Monster | Role | Health | Speed | Strength | Weakness |
+|---|---|---|---|---|---|
+| Dragon | Area damage, growing brood | 100 | Fast | Clears crowds in a cone | Eggs need protecting |
+| Necromancer | Summoner, blocker | 80 | Medium | Many bodies between him and foes | Weak when the army is down |
+| Evil Dwarf | Builder | 110 | Slow | Strongest in a prepared spot | Being forced to move |
+| Evil Scientist | Burst and close-range aura | 70 | Medium | Huge single moments | Fragile, long cooldowns |
+| Ogre | Front-line fighter | 120 | Medium | Takes the most damage **[You]** | Short reach |
+
+The Ogre was planned at 180 health. The bot showed that this lasted well past the 3 to 4 minute wall, so he has 120, and his Roar and Thick Hide make him tougher during a run.
+
+The tables below list only each monster's own 11 skills. Add the 9 shared ones for its full pool of 20.
+
+### Dragon
+
+| Skill | Kind | What it does |
+|---|---|---|
+| ★ Fire Breath | Auto | Cone of flame at the nearest foes. Hits air. |
+| Tail Sweep | Auto | Swats whatever is behind you |
+| Shriek | Auto | Pulse that slows foes and knocks flyers down |
+| ☆ Lay Egg | Button | Hatches in 6 s into a baby dragon that fights until killed. Foes attack eggs. Cap of 1, rising to 5. |
+| Wing Buffet | Button | Knocks back everything around you |
+| Take Flight | Button | 2 s of flight over foes and obstacles |
+| Burning Ground | Passive | Fire skills leave flames behind |
+| Brood Bond | Passive | Babies grow larger the longer they live |
+| Molten Scales | Passive | Foes that touch you catch fire |
+| Hoard | Passive | Each 100 gems collected adds a little damage for the run |
+| Hot Blood | Passive | Burning foes take more damage from everything |
+
+**Evolution, Dragonfire:** Fire Breath + Burning Ground. Blue flame that pierces everything.
+
+### Necromancer
+
+| Skill | Kind | What it does |
+|---|---|---|
+| ★ Rusty Sword | Auto | Short slash at the nearest foe **[You]** |
+| Death Mark | Auto | Marks the toughest foe nearby. Minions focus it. |
+| Grave Hands | Auto | Hands burst from the ground and hold foes in place |
+| ☆ Raise Skeleton | Button | Summons a skeleton fighter. Holds several charges. **[You]** |
+| Bone Shield | Button | Stationary wall. Monsters walk around it, foes stop to destroy it, and it breaks quickly. **[You]** |
+| Summon Golem | Button | One slow, tough golem on a long cooldown **[You]** |
+| Bone Archers | Passive | Some skeletons rise with bows. Hits air. |
+| Soul Harvest | Passive | Foes killed by minions shorten summon cooldowns |
+| Corpse Burst | Passive | Fallen minions explode |
+| Undying Legion | Passive | Raises the skeleton cap, and some rise again after falling |
+| Dark Pact | Passive | Minions take part of the damage meant for you |
+
+**Evolution, Bone Colossus:** Summon Golem + Corpse Burst. The golem absorbs dead skeletons and grows.
+
+### Evil Dwarf
+
+| Skill | Kind | What it does |
+|---|---|---|
+| ★ Sparking Pickaxe | Auto | Weak melee swing that also repairs structures |
+| Rivet Gun | Auto | Fast, short-range shots. Hits air. |
+| Clockwork Mole | Auto | Digs around you and pops up under foes |
+| ☆ Bolt Tower | Button | Long-range tower. Hits air at reduced damage. Cap of 2, rising to 6. **[You]** |
+| Trap Kit | Button | Lays spikes. Higher ranks add snares, then tar. **[You]** |
+| Pack Up | Button | Pulls all your structures to your position |
+| Flak Tower | Passive | Every third tower built is a flak tower, strong against air |
+| Forge Fire | Passive | Structures close together attack faster |
+| Overbuilt | Passive | Structures gain health and explode when destroyed |
+| Master Builder | Passive | More structures at once, built faster |
+| Home Turf | Passive | You take less damage near your structures |
+
+**Evolution, Walking Fortress:** Pack Up + Forge Fire. Towers grow legs and follow you.
+
+*Pack Up exists because a pure builder is miserable in a game about moving. It lets him relocate a base instead of abandoning it.*
+
+### Evil Scientist
+
+| Skill | Kind | What it does |
+|---|---|---|
+| ★ Toxic Aura | Auto | Damages everything close by **[You]** |
+| Storm Machine | Auto | Lightning strikes random foes, favouring flyers |
+| Igor | Auto | Assistant who fetches distant gems and coins |
+| ☆ Dynamite | Button | Single big blast, then a cooldown **[You]** |
+| Frankenstein's Creature | Button | One powerful creature. Reassembles some time after falling. **[You]** |
+| Overload | Button | Chain lightning burst. Your aura switches off for 3 s afterward. |
+| Mutagen | Passive | Foes that die in your aura may turn into short-lived mutants on your side |
+| Unstable Formula | Passive | Button skills sometimes trigger twice |
+| Bigger Bang | Passive | Explosions cover more ground |
+| Static Charge | Passive | Lightning stuns, and jumps to one more foe |
+| Lab Notes | Passive | Using one button skill shortens the others' cooldowns |
+
+**Evolution, It's Alive!:** Frankenstein's Creature + Static Charge. Lightning strikes heal and enrage the creature.
+
+### Ogre
+
+| Skill | Kind | What it does |
+|---|---|---|
+| ★ Club | Auto | Slow, wide smash **[You]** |
+| Boulder Toss | Auto | Hurls a rock at the farthest foe. Hits air. |
+| Spiked Chain | Auto | Long lash that drags foes toward you |
+| ☆ Ground Stomp | Button | Stuns nearby foes |
+| Roar | Button | Foes target you, and you take less damage |
+| Bull Rush | Button | Charge that tramples a line |
+| Thick Hide | Passive | Reduces damage from each hit |
+| Bad Temper | Passive | Lower health means more damage |
+| Big Hands | Passive | Melee weapons are larger |
+| Bone Crusher | Passive | Heavy hits finish off badly hurt foes |
+| Momentum | Passive | Moving builds up power for your next hit |
+
+**Evolution, Whirlwind:** Club + Big Hands. The club never stops spinning.
+
+### Two checks on every monster
+
+- **Hits air by era 7**, when the biplanes arrive. Boomerang and Fireballs give everyone an option, and lottery rule 5 covers bad luck.
+- **Answers ranged foes by era 4.** Archers punish anyone standing still, which hurts the Dwarf most.
+
+## 4. The eras
+
+Your technology order is kept, spread over 10 eras.
+
+| # | Minutes | Era | New foes | What changes for players | Boss idea |
+|---|---|---|---|---|---|
+| 1 | 0–3 | Stone Age | Clubmen, rock throwers | Learn to move | Mammoth rider |
+| 2 | 3–6 | Village | Pitchfork mobs, dogs, wizards | Dense crowds, first magic to dodge | Archwizard |
+| 3 | 6–9 | Knights | Swordsmen, shield bearers | Shields block from the front | Black Knight |
+| 4 | 9–12 | Cavalry | Mounted knights, archers | Fast charges, arrow volleys | Warlord on horseback |
+| 5 | 12–15 | Gunpowder | Musketeers, cannons | Long-range lines you must break up | Siege cannon |
+| 6 | 15–18 | Rapid Fire | Machine gunners, trucks | Sustained fire, use cover | Armoured train |
+| 7 | 18–21 | Biplanes | Biplanes, paratroopers | First flyers, foes land behind you | Zeppelin |
+| 8 | 21–24 | Helicopters | Helicopters, tanks | Flyers that hover and follow | Gunship |
+| 9 | 24–27 | Drones | Drone swarms, shield drones | Small, fast, everywhere | Drone carrier |
+| 10 | 27–30 | Saucers | Flying saucers, teleporting troops | Walls and distance stop working | Mothership |
+
+- Older foes thin out as new ones arrive, and a few linger for comedy.
+- The map ages too: caves become a village, then a castle, a factory and a neon city.
+- **Beating the Mothership wins the run [You].** An endless mode can come later.
+- **The Mothership is the only boss we have to build.** The bosses for eras 1 to 9 are ideas we may layer in later **[You]**. Until then, each of those eras ends with a larger wave of its own foes. **[Proposed]**
+
+### Look [You]
+
+Hand-drawn, like the platformer. **[Proposed]** A cartoonish dark comedy with no gore: defeated foes pop, tumble or run away.
+
+## 5. The early wall
+
+**Target [You]:** without store upgrades, even the best players fail at about 3 to 4 minutes.
+
+That puts a new player's first death right as era 2 begins. They see pitchforks and wizards, then die wanting to see more.
+
+How it works **[Proposed]:**
+
+- No health regeneration at the start **[You]**, so every hit in a run is permanent
+- Foe health and numbers grow faster than in-run levels alone can match
+- Store upgrades multiply with in-run levels, so each purchase extends the run
+
+**How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between 3 and 4 minutes, and no run should pass 5. We re-run it after every balance change.
+
+**First results, solo Dragon:** with an empty store, 95% of 40 bot runs ended between 3 and 4 minutes, typically at 3:24, and none passed 5. Choosing lottery cards at random gave almost the same answer. With all 8 current upgrades at level 5, a typical run reached about 6 minutes. Adding things to find and things in the way left this unchanged: 91% of 32 runs ended between 3 and 4 minutes, typically at 3:23, and none passed 5. A first run now earns about 12 coins. A bot is only a stand-in for a good player, so real playtests decide.
+
+**With the Ogre and groups (step 2), empty store:**
+
+| Who | Bot runs | Typical | Range | Between 3 and 4 min |
+|---|---|---|---|---|
+| Dragon alone | 20 | 3:37 | 2:49–4:11 | 80% |
+| Ogre alone | 20 | 3:52 | 3:24–4:13 | 75% |
+| Ogre, random cards | 10 | 3:54 | 3:00–4:30 | 70% |
+| Dragon + Ogre | 10 | 3:15 | 2:40–3:46 | 70% |
+| Five players (monsters used twice) | 6 | 3:01 | 1:50–3:20 | 50% |
+
+None passed 5 minutes. With all 8 current upgrades at level 3, both monsters typically last about 6 minutes. Groups run a little shorter because the bots seldom rescue each other. The five-player numbers are only a first look until there are five monsters.
+
+## 6. The store
+
+26 upgrades with 5 levels each, 130 purchases in total. Upgrades apply to **all** monsters except the five masteries, so trying a new monster never means starting over.
+
+Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
+
+**Basic, base price 5 coins (8)**
+
+| Upgrade | Per level |
+|---|---|
+| Vitality | +15% max health |
+| Might | +10% damage |
+| Swiftness | +3% move speed |
+| Tough Skin | −5% melee damage taken |
+| Reach | +5% area size |
+| Haste | −4% cooldowns |
+| Magnet | +15% pickup range |
+| Shove | +8% knockback |
+
+**Advanced, base price 10 coins (10)**
+
+| Upgrade | Per level |
+|---|---|
+| Regeneration | +0.3 health per second (starts at 0) **[You]** |
+| Growth | +4% gem value |
+| Greed | +5% coin drops |
+| Precision | +3% critical chance |
+| Cruelty | +15% critical damage |
+| Minion Vigor | +10% health for summons and structures |
+| Minion Fury | +8% damage for summons and structures |
+| Lasting Power | +8% effect duration |
+| Deflection | −4% ranged damage taken |
+| Giant Killer | +8% damage to bosses. Added along with the earlier bosses, since one boss at minute 27 doesn't justify it. |
+
+**Rare, base price 20 coins (8)**
+
+| Upgrade | Per level |
+|---|---|
+| Second Wind | Revive once per run at 10% health, +10% per level |
+| Second Thoughts | +1 reroll of level-up choices per run |
+| Head Start | Begin each run with +1 level |
+| Five masteries, one per monster | Improves that monster's starting skills |
+
+Minion Vigor and Minion Fury do little for the Ogre, so his mastery should be a bit stronger.
+
+### Does the economy work?
+
+"Scarce coins" and "a vast store" pull against each other, so I modelled them. Coins start at your rate of 3 per minute and rise by era:
+
+| Era | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Coins per minute | 3 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 15 | 18 |
+
+A first run earns about 12 coins, enough for 2 basic upgrades. A full 30-minute run earns about 250. The whole store costs 7,800.
+
+| Run | Typical survival | Upgrades owned |
+|---|---|---|
+| 1 | 3.5 min | 0 |
+| 5 | 5.7 min | 9 |
+| 10 | 7.8 min | 19 |
+| 20 | 12 min | 39 |
+| 30 | 17 min | 61 |
+| about 45 (11 hours in) | **First win** | 100 |
+| about 63 (20 hours in) | Win | 130, store complete |
+
+**This is a rough model.** It assumes players can win after spending about 40% of the store's total cost, and that they always buy the cheapest upgrade. It ignores Greed, skill differences and quitting early. Under other assumptions the first win ranged from 7.5 to 17 hours. We start with this pace and adjust it after playtesting **[You]**. If coins stayed at 3 per minute throughout, a full run would earn only 90, so the rise by era matters.
+
+## 7. Co-op
+
+### Rooms, same as `stick-figure-platformer` [You]
+
+- One player taps **Start a group** and gets a 2-digit code. The others type it in. Up to 5 players.
+- No server of our own. PeerJS introduces the devices, then they talk directly to the host.
+- Friends can join at any time, including mid-run
+- Someone who drops out reconnects by themselves and gets the same monster back
+- The host can remove a player, and an out-of-date page is refused
+- The host can start alone and let friends join later
+- If the host leaves, the run ends for everyone
+- We use our own room prefix, so our codes never clash with the platformer's
+
+### New for this game [Proposed]
+
+- **One of each monster per group [You].** You pick a monster in the lobby, in place of the platformer's automatic colours. Late joiners pick from what's left.
+- **Late joiners arrive at the team's average level** and pick their skills quickly, beside a teammate.
+- **Each player has their own camera.**
+- **Going down:** a fallen monster leaves a grave. A teammate standing on it for 5 s revives them at half health. Each later fall takes 3 s longer. The run ends when everyone is down.
+- **Scaling:** each extra player adds 75% more foes, the same rate as the platformer, so 5 players face 4 times as many. Past 400 live foes, the rest becomes extra health.
+- **No pausing:** the pause button opens a small menu with the code and the players while the game goes on.
+- **Splitting up:** foes spawn around every player, so a scattered team is naturally in more danger.
+
+Team combinations to encourage: the Ogre's Roar pulls foes into the Scientist's aura, Bone Shield protects Dragon eggs, and Dwarf towers cover a teammate reviving someone.
+
+### Everyone brings their own upgrades [You]
+
+- Each player uses and keeps their own store upgrades. There is one save for both solo and group play.
+- This differs from the platformer, where guests get a copy of the host's coins and upgrades.
+- Every coin picked up counts in full for every player and is saved right away, so a lost connection never costs anyone their earnings.
+- Each device applies its own upgrades to its own monster, minions and structures. The host only needs the resulting damage.
+- Growth and Greed affect only their owner's gems and coins. Because Growth differs between players, **each player has their own level**. Late joiners start at the team's average.
+
+**Side effect to watch:** a new player carried through a full run by veterans earns about 250 coins, against about 12 from a first solo run. That buys around 22 upgrades at once. **[Proposed]** Allow it, as a way for friends to catch up, and revisit it if it spoils the slow climb.
+
+## 8. Technology
+
+**HTML5, client-authoritative, no server [You].** Following the platformer: one `index.html`, plain JavaScript on a canvas, PeerJS included in the file, nothing to build, and saves kept in the browser.
+
+### Who decides what
+
+| Thing | Decided by |
+|---|---|
+| Your movement, health, cooldowns, level, skill picks, upgrades, saved coins | Your device |
+| Whether a foe or shot hit you | Your device |
+| Your eggs, minions, towers, walls and traps | Your device |
+| Whether your attack hit a foe | Your device. It reports the damage to the host. |
+| Foes: spawning, targets, health, death | Host |
+| Which things to find appear, and who picked them up | Host |
+| Which gems and coins drop and get picked up, era clock, bosses | Host |
+
+This is the platformer's split, extended to cover minions and structures. Your own actions always feel instant. It trusts players not to cheat, which is fine among friends.
+
+### What has to differ from the platformer
+
+The platformer handles a modest number of monsters per level. Here there may be 400, all moving at once.
+
+1. **Smaller foe updates.** The platformer sends each changed monster as text 20 times a second. With 400 moving foes and 4 guests, I estimate the host would upload about **10 Mbit/s**, too much for many home connections. Packing each foe into 8 bytes and refreshing it 4 times a second needs about **0.4 Mbit/s**. Foes walk by simple rules, so every device can fill in the movement between updates.
+2. **Two channels.** Important events (deaths, gems, level-ups) stay on the platformer's reliable, in-order channel. Positions get a second, unordered channel, so one late message doesn't freeze the horde. PeerJS's `reliable: false` only turns off ordering and still resends lost data, so messages need a number that lets old ones be ignored.
+3. **Damage sent in batches.** Fire breath and auras hit dozens of foes continuously. Each device adds up its damage and sends one combined message 10 times a second, instead of one message per hit.
+4. **Foes drawn from stored pictures.** Drawing 400 hand-sketched figures line by line every frame would be slow, so each pose is drawn once and reused.
+5. **A quick way to find neighbours.** Foes are sorted into a grid, so each attack checks only those nearby.
+
+Trees, rocks and homes need no syncing. The host sends one number at the start, and every device builds the same map from it.
+
+**Measured in step 2:** with 400 foes, the host sends each guest about 65 kbit/s in a group of two and about 110 kbit/s in a group of five, so under half a Mbit/s in total. Foes on a guest's screen are typically 4 units from where the host has them, less than half a foe's width. On the development computer, 394 foes ran at a steady 60 frames a second, with 3 ms of drawing per frame. A tablet has not been tried yet.
+
+### Trying a group on one computer
+
+Open `index.html?twins` in several tabs or windows. In this test mode up to 5 can play, the same monster may be used twice, and it has its own save, so your real coins are safe. Keep the host's window visible, since browsers pause hidden tabs.
+
+### Known limits
+
+- The host's device does the most work, so the fastest computer should host. The lobby should say so.
+- Browsers pause hidden tabs, so everyone waits if the host switches away. The others see "Waiting for the host", as in the platformer.
+- Moving the run to a new host when the first one leaves would be a good later addition, since runs are long.
+
+### One rule for the code
+
+Even in one file, the game rules never touch drawing or sound. That lets the balance bot from section 5 play hundreds of runs at high speed.
+
+## 9. Build order [Proposed]
+
+**Status:** steps 1 and 2 are built in `index.html`, with the bot in `tools/balance-bot.js`. The Ogre has Club, Boulder Toss, Ground Stomp, Roar, Thick Hide, Bad Temper and Big Hands so far, plus the shared skills. Until more monsters exist, a group holds 2 players, one of each. Still to check for step 2: a real tablet, and real people on different connections. The run stays in the Village era after 6 minutes until more eras exist.
+
+| Step | What we build | What it proves |
+|---|---|---|
+| 1 | Solo Dragon with 6 actives (2 shared) and 7 passives (5 shared), the lottery, eras 1–2, gems, coins, 8 store upgrades, rough hand-drawn sketches, balance bot | Is it fun, and does the wall land at 3–4 min? |
+| 2 | Rooms from the platformer, plus the Ogre | Do 400 foes and 5 devices stay smooth, including a tablet? |
+| 3 | Necromancer, Dwarf, Scientist, eras 3–5, full store | Do the monsters feel different? |
+| 4 | Eras 6–10, the Mothership and the ending, evolutions | Is a full run worth 30 minutes? |
+| 5 | Final art, sound, balance | Is it finished? |
+| Later | Bosses for eras 1–9, endless mode | Do they add enough to be worth it? |
+
+The Dragon goes first because it exercises an auto skill, a button skill and helper creatures all at once. In step 2 the room code itself is low risk because it already works. The horde syncing is the new part.
+
+## 10. Decisions
+
+Nothing is open that blocks building.
+
+**Settled:**
+
+- Online play in platformer-style rooms, HTML5, client-authoritative
+- Everyone keeps their own upgrades, in one save for solo and group
+- WASD or joystick, with on-screen skill buttons
+- 5 active and 5 passive slots, filled by lottery
+- About 10 to 12 hours to a first win, to be adjusted after playtesting
+- No two players can be the same monster
+- Hand-drawn style
+- The run has an ending: beating the Mothership
+
+**Maybe later:** bosses in the earlier eras, endless mode, moving a run to a new host.
