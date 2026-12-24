@@ -53,7 +53,10 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   findAway: [700, 1000], // how far away it appears, just off the screen
   findMost: 4,         // no more than this many lying around
   finds: { coin: 0.5, heart: 0.3, magnet: 0.2 }, // how common each kind is
-  heart: 0.2,          // part of your max health that a heart gives back
+  heart: 0.4,          // part of your max health that a heart gives back
+  levelHeal: 0.15,     // part of your max health that each new level gives back
+  levelHealth: 0.03,   // each level adds this much of your starting max health
+  levelDamage: 0.03,   // and this much damage
   spawn: m => 1.1 + Math.min(m, 4) * 0.95 + Math.max(0, m - 4) * 0.2,      // foes per second after m minutes
   foeHealth: m => 1.1 + Math.min(m, 4) * 0.3 + Math.max(0, m - 4) * 0.1,     // foe health after m minutes
   foeDamage: m => 1.1 + Math.min(m, 4) * 0.1 + Math.max(0, m - 4) * 0.04,
@@ -258,14 +261,14 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
   };
   G.rand = dice(G.land + me * 7919); G.nextCoin = coinWait(G); G.nextFind = findWait(G); G.here = [G.p];
   learn(G, MONSTERS[kind].start);
-  G.p.max = maxHealth(G); G.p.hp = G.p.max; G.rerolls = up(G, "thoughts"); G.wind = up(G, "wind");
   G.level += up(G, "head"); G.waiting = up(G, "head");
+  G.p.max = maxHealth(G); G.p.hp = G.p.max; G.rerolls = up(G, "thoughts"); G.wind = up(G, "wind");
   return G;
 }
 const coinWait = G => (TUNE.coinGap[0] + G.rand() * (TUNE.coinGap[1] - TUNE.coinGap[0])) / TUNE.coinEra[G.era || 0];
 const findWait = G => TUNE.findGap[0] + G.rand() * (TUNE.findGap[1] - TUNE.findGap[0]);
-const maxHealth = G => MONSTERS[G.kind].health * (1 + 0.15 * up(G, "vitality")) * (1 + 0.10 * rank(G, "health"));
-const damage = G => (1 + 0.1 * up(G, "might")) * (1 + 0.08 * rank(G, "power")) * (1 + 0.02 * G.rage) * (1 + 0.12 * rank(G, "temper") * (1 - G.p.hp / G.p.max));
+const maxHealth = G => MONSTERS[G.kind].health * (1 + 0.15 * up(G, "vitality")) * (1 + 0.10 * rank(G, "health")) * (1 + TUNE.levelHealth * (G.level - 1));
+const damage = G => (1 + TUNE.levelDamage * (G.level - 1)) * (1 + 0.1 * up(G, "might")) * (1 + 0.08 * rank(G, "power")) * (1 + 0.02 * G.rage) * (1 + 0.12 * rank(G, "temper") * (1 - G.p.hp / G.p.max));
 const MASTERY = { dragon: 0.2, necro: 0.1, dwarf: 0.08, sci: 0.16, ogre: 0.16 };
 const mastery = G => 1 + MASTERY[G.kind] * up(G, "m_" + G.kind); // for your two starting skills
 const kinHit = G => damage(G) * (1 + 0.08 * up(G, "fury")), kinHealth = G => 1 + 0.1 * up(G, "vigor");
@@ -823,8 +826,12 @@ function collect(G, dt) { // whoever gets a gem or a coin gets it for everybody.
   }
   tellTook(G, took);
   G.drops = G.drops.filter(d => !d.gone);
-  while (G.gems >= TUNE.need(G.level)) { G.gems -= TUNE.need(G.level); G.level++; G.waiting++; }
+  while (G.gems >= TUNE.need(G.level)) { G.gems -= TUNE.need(G.level); G.level++; G.waiting++; levelUp(G); }
   if (G.waiting > 0 && !G.choices && !G.over) deal(G);
+}
+function levelUp(G) { // a bit stronger, and a bit of healing unless you are down
+  const p = G.p, was = p.hp, grew = maxHealth(G) - p.max; p.max += grew; if (p.down || p.hp <= 0) return;
+  p.hp = Math.min(p.max, p.hp + grew + p.max * TUNE.levelHeal); if (p.hp - was >= 1) G.fx.push(["heal", p.x, p.y, p.hp - was]);
 }
 function tellTook(G, ids) { if (ids.length && G.role !== ALONE) G.tell.push(["took", G.me, ids]); }
 
@@ -970,7 +977,7 @@ function catchUp(G, w) { // take over the host's foes, gems and things to find. 
 }
 function joinRun(w, o) { // a new guest. Late? Then you get the group's average level, and a moment to choose your skills
   const G = newRun({ ...o, role: GUEST, seed: w.seed }); catchUp(G, w);
-  if (w.t > 3) { G.p.x += w.at[0]; G.p.y += w.at[1]; walk(G, G.p, 0, 0, 13); G.level = Math.max(w.level, G.level); G.waiting = G.level - 1; G.p.safe = 8; }
+  if (w.t > 3) { G.p.x += w.at[0]; G.p.y += w.at[1]; walk(G, G.p, 0, 0, 13); G.level = Math.max(w.level, G.level); G.waiting = G.level - 1; G.p.max = maxHealth(G); G.p.hp = G.p.max; G.p.safe = 8; }
   return G;
 }
 

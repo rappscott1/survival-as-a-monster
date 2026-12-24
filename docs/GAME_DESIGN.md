@@ -1,4 +1,4 @@
-# Survival as a Monster: Game Design (draft 7)
+# Survival as a Monster: Game Design (draft 8)
 
 Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
 
@@ -42,7 +42,7 @@ These lie in the world. Foes never drop them.
 | Find | What it does | How common |
 |---|---|---|
 | Coin | 1 coin | Half of all finds |
-| Heart | Gives back 20% of your max health. It stays put if you're at full health. | 3 in 10 |
+| Heart | Gives back 40% of your max health. It stays put if you're at full health. | 3 in 10 |
 | Magnet | Pulls in every gem lying around, but not coins | 2 in 10 |
 
 **[Proposed]** A new one appears every 13 to 21 seconds, just off the screen in a random direction, with at most 4 waiting at once. A small sign at the edge of the screen points to each. You have to walk right up to it, so each one is a choice: is it worth crossing the crowd?
@@ -106,6 +106,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 
 ### Levelling [Proposed]
 
+- Each level gives back 15% of your max health, and adds 3% of your starting max health and 3% damage **[You, numbers proposed]**
 - About 7 levels in the first 3.5 minutes, and about 35 in a full run
 - Ten full slots at rank 5 would take 49 picks. Even a winning run can't max everything.
 - An **evolution** unlocks when a certain active reaches rank 5 and you own its matching passive. One per monster to begin with.
@@ -283,7 +284,7 @@ Hand-drawn, like the platformer. **[Proposed]** A cartoonish dark comedy with no
 
 ## 5. The early wall
 
-**Target [You]:** without store upgrades, even the best players fail at about 3 to 4 minutes.
+**Target [You]:** without store upgrades, even the best players fail early. This was 3 to 4 minutes at first. After playtesting you asked for it to be a bit easier, so a typical bot run now ends at about 3:30 to 4:30.
 
 That puts a new player's first death right as era 2 begins. They see pitchforks and wizards, then die wanting to see more.
 
@@ -293,7 +294,9 @@ How it works **[Proposed]:**
 - Foe health and numbers grow faster than in-run levels alone can match
 - Store upgrades multiply with in-run levels, so each purchase extends the run
 
-**How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between 3 and 4 minutes, and no run should pass 5. We re-run it after every balance change.
+**How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
+
+**Now, empty store (10 runs each):** Dragon 3:50, Necromancer 4:22, Dwarf 4:09, Scientist 3:32, Ogre 4:24, longest 5:18. A group of five 4:36 (4 runs). The results below are from before the game was made easier.
 
 **First results, solo Dragon:** with an empty store, 95% of 40 bot runs ended between 3 and 4 minutes, typically at 3:24, and none passed 5. Choosing lottery cards at random gave almost the same answer. With all 8 current upgrades at level 5, a typical run reached about 6 minutes. Adding things to find and things in the way left this unchanged: 91% of 32 runs ended between 3 and 4 minutes, typically at 3:23, and none passed 5. A first run now earns about 12 coins. A bot is only a stand-in for a good player, so real playtests decide.
 
@@ -469,7 +472,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 - Masteries differ per level: Dragon 20%, Ogre and Scientist 16%, Necromancer 10%, Dwarf 8%.
 - The Dwarf saves up 2 towers at a time and the Necromancer 3 to 5 skeletons.
 
-**Bot results, typical run:** empty store Dragon 3:36, Necromancer 3:35, Dwarf 3:29, Scientist 3:10, Ogre 3:50, none past 5 minutes. A group of five 3:11. With every upgrade bought (2 or 3 runs each): Dragon 10:39, Scientist 11:58, Ogre 12:19, Dwarf 15:12, Necromancer past 16:00. The Dwarf and Necromancer may still be too strong late on.
+**Bot results before the game was made easier, typical run:** empty store Dragon 3:36, Necromancer 3:35, Dwarf 3:29, Scientist 3:10, Ogre 3:50, none past 5 minutes. A group of five 3:11. With every upgrade bought (2 or 3 runs each): Dragon 10:39, Scientist 11:58, Ogre 12:19, Dwarf 15:12, Necromancer past 16:00. The Dwarf and Necromancer may still be too strong late on.
 
 **Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood; Ogre's Spiked Chain, Bull Rush, Bone Crusher and Momentum; Giant Killer in the store, which waits for bosses.
 
