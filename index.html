@@ -33,7 +33,7 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   dt: 1 / 60,          // seconds per step of the game
   safeTime: 0.3,       // seconds you can't be hurt again after a hit
   magnet: 62,          // how close a gem must be to fly to you
-  hatch: 6,            // seconds until an egg hatches
+  hatch: 5,            // seconds until an egg hatches
   eggHealth: 150,
   eggSeen: 50,         // foes this close to an egg attack it
   babyHealth: 150,
@@ -70,7 +70,7 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
 };
 
 const MONSTERS = { // the monsters you can be. start = the skill you always have, auto = what works by itself
-  dragon: { name: "Dragon", health: 100, speed: 160, start: "breath", auto: "fire", say: "Burns whole crowds and raises babies" },
+  dragon: { name: "Dragon", health: 112, speed: 160, start: "breath", auto: "fire", say: "Burns whole crowds and raises babies" },
   necro: { name: "Necromancer", health: 80, speed: 150, start: "sword", auto: "sword", say: "Weak alone, but never alone: raises the dead" },
   dwarf: { name: "Evil Dwarf", health: 110, speed: 134, start: "pick", auto: "pickaxe", say: "Builds towers and traps, then dares them to come" },
   sci: { name: "Evil Scientist", health: 85, speed: 152, start: "aura", auto: "toxic cloud", say: "Fragile, with a toxic cloud and huge explosions" },
@@ -506,7 +506,7 @@ const ranks = (r, more) => 1 + more * (r - 1);
 const AUTO = {
   breath(G, r) {
     const p = G.p, far = breathReach(G, r), f = closest(G, p.x, p.y, far * 1.05); if (!f) return 0;
-    G.breath = { t: 0.7, tick: 0, a: Math.atan2(f.y - p.y, f.x - p.x), far, wide: r >= 5 ? 0.62 : r >= 3 ? 0.52 : 0.42 };
+    G.breath = { t: 0.7, tick: 0, a: Math.atan2(f.y - p.y, f.x - p.x), far, wide: r >= 5 ? 0.75 : r >= 3 ? 0.62 : 0.48 };
     G.fx.push(["breath", p.x, p.y]); if (G.role !== ALONE) G.tell.push(["breath", G.me, R2(G.breath.a), R0(far), G.breath.wide]); return 1.75;
   },
   tail(G, r) {
@@ -715,7 +715,7 @@ function useSkills(G, press, dt) {
   if (b) {
     b.t -= dt; b.tick -= dt;
     const f = closest(G, p.x, p.y, b.far * 1.1); if (f) { const d = angleGap(Math.atan2(f.y - p.y, f.x - p.x), b.a); b.a += Math.max(-3.2 * dt, Math.min(3.2 * dt, d)); }
-    if (b.tick <= 0) { b.tick += 0.1; const hit = 1.7 * ranks(rank(G, "breath"), 0.25) * damage(G) * mastery(G);
+    if (b.tick <= 0) { b.tick += 0.1; const hit = 1.8 * ranks(rank(G, "breath"), 0.44) * damage(G) * mastery(G);
       near(G, p.x, p.y, b.far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; if (d < 24 || Math.abs(angleGap(Math.atan2(dy, dx), b.a)) < b.wide + f.r / d * 0.6) hurtFoe(G, f, hit, dx / d * 14, dy / d * 14); }); }
     if (b.t <= 0) { flame(G, p.x + Math.cos(b.a) * b.far * 0.6, p.y + Math.sin(b.a) * b.far * 0.6, 34); G.breath = null; }
   }
@@ -806,7 +806,7 @@ function moveBrood(G, dt) {
     if (Math.abs(dx) > 4) b.face = dx > 0 ? 1 : -1;
     if (f && b.cd <= 0 && Math.hypot(f.x - b.x, f.y - b.y) < 85 * size) { // a little puff of fire
       b.cd = 1 * wait(G); const q = Math.atan2(f.y - b.y, f.x - b.x), reach = 80 * size * area(G); b.puff = 0.25; b.a = q;
-      near(G, b.x, b.y, reach, (o, ox, oy) => { if (Math.abs(angleGap(Math.atan2(oy, ox), q)) < 0.5) hurtFoe(G, o, 6 * size * ranks(r, 0.2) * kinHit(G) * mastery(G)); });
+      near(G, b.x, b.y, reach, (o, ox, oy) => { if (Math.abs(angleGap(Math.atan2(oy, ox), q)) < 0.6) hurtFoe(G, o, 6 * size * ranks(r, 0.2) * kinHit(G) * mastery(G)); });
     }
     b.puff = (b.puff || 0) - dt;
   });
