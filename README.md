@@ -19,3 +19,10 @@ Progress is saved in the browser.
 ## Change the game
 
 Everything is in `index.html`. The design is in `docs/GAME_DESIGN.md`. `node tools/balance-bot.js` plays the game by itself to check how hard it is.
+
+## Put a change live
+
+- `node tools/publish.js "What changed"` raises the release number, commits, pushes, and waits until the website really has it.
+- `node tools/publish.js --check` tells you if this folder, GitHub and the website differ.
+
+Open pages look for a new release when they are opened, when you come back to them, and every 5 minutes outside a run. An idle first screen updates by itself; otherwise a yellow button appears. If the messages between devices change, also raise `GROUP_VER` in `index.html`.

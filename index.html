@@ -1145,6 +1145,29 @@ const bank = (() => {
 })();
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
+/* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
+const RELEASE = 9; // tools/publish.js raises this by itself: don't change it by hand
+const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
+const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
+async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
+  const stop = new AbortController(), slow = setTimeout(() => stop.abort(), 12000);
+  try {
+    const a = await fetch(location.href.split("#")[0], { cache: "no-cache", signal: stop.signal }); if (!a.ok) return false;
+    const m = /^const RELEASE = (\d+);/m.exec(await a.text()); if (!m) return false; fresh.newer = +m[1] > RELEASE ? +m[1] : 0; return true;
+  } catch (e) { return false; } finally { clearTimeout(slow); }
+}
+function reload(then) { if (then !== undefined) note.set("monsterThen", then); save(); location.reload(); } // then = what to do after it: a group's code to join, or "group" for the group screen
+async function refresh(then) { // the button. Without internet it stays on this page, because a reload would leave you with an empty one
+  if (fresh.busy) return; fresh.busy = true; const ok = await lookForNew(); fresh.busy = false; if (ok) return reload(then); fresh.say = "Couldn't reach the website. Check the Wi-Fi"; fresh.sayT = 5; return false;
+}
+async function freshTick(dt) {
+  fresh.sayT -= dt; fresh.wait -= dt; if (fresh.wait > 0 || fresh.busy || state === "play" || state === "pause" || net) return; fresh.wait = 300; await lookForNew();
+  if (fresh.newer && state === "title" && !net && performance.now() - fresh.touched > 3000 && note.get("monsterTried") !== String(fresh.newer)) { note.set("monsterTried", String(fresh.newer)); reload(); } // nobody is busy: update by itself, once
+}
+for (const n of ["pointerdown", "touchstart", "keydown"]) addEventListener(n, () => { fresh.touched = performance.now(); }, { capture: true, passive: true });
+for (const n of ["visibilitychange", "pageshow", "online"]) (n === "visibilitychange" ? document : window).addEventListener(n, () => { if (!document.hidden) fresh.wait = 0; }); // back from another app
+function drawUpdate() { if (fresh.newer) button(fresh.busy ? "UPDATING..." : "NEW VERSION! TAP TO UPDATE", VW / 2, 38, 390, 50, () => refresh(), { size: 21, fill: "#f6c945" }); }
+
 /* ---- 2b. SCREEN ---- */
 const cv = document.getElementById("c"), main = cv.getContext("2d");
 let g = main; // what the pencil draws on (the screen, or a stored picture)
@@ -1800,6 +1823,8 @@ function drawTitle() {
   button("PLAY", mid - 235, 480, 215, 74, () => { state = "pick"; }, { size: 34 }); button("GROUP", mid, 480, 215, 74, () => { state = "group"; groupMsg = typed = ""; }, { size: 30 }); button("STORE", mid + 235, 480, 215, 74, () => openStore("title"), { size: 30 });
   stamp(coinPicture(), mid - 30, 556); write(String(bank.coins), mid - 8, 564, 22, { bold: true, align: "left" });
   write(bank.best ? `Longest run: ${clock(bank.best)}` : "Pick a monster and see how long you last", mid, 602, 17, { col: SOFT });
+  if (fresh.newer) drawUpdate(); else { button(fresh.busy ? "..." : "REFRESH", VW - 76, 34, 124, 42, () => refresh(), { size: 18 }); write(`Version ${RELEASE}`, VW - 150, 40, 14, { col: SOFT, align: "right" }); }
+  if (fresh.sayT > 0) write(fresh.say, mid, 178, 19, { bold: true, col: RED });
 }
 let storeBack = "title", storePage = 0;
 function openStore(from) { storeBack = from; state = "store"; }
@@ -1871,7 +1896,7 @@ function drawOver() {
   [["You lasted", clock(lasted())], ["Villagers beaten", G.kills], ["Level", G.level], ["Coins found", G.coins]].forEach(([a, b], i) => { write(a, mid - 20, 226 + i * 38, 22, { align: "right" }); write(String(b), mid + 20, 226 + i * 38, 24, { align: "left", bold: true }); });
   const can = Object.keys(STORE).some(id => { const c = Rules.priceOf(id, bank.up[id] || 0); return c !== null && c <= bank.coins; });
   if (can) write(`You have ${bank.coins} coins. Come back stronger!`, mid, 402, 19, { bold: true, col: "#a87408" });
-  g.globalAlpha = guard > 0 ? 0.5 : 1; button("STORE", mid - 125, 466, 220, 70, () => openStore("over")); if (net) button("GROUP", mid + 125, 466, 220, 70, () => { state = "group"; }); else { button("AGAIN", mid + 125, 466, 220, 70, () => start()); button("Other monster", mid, 540, 220, 46, () => { state = "pick"; }, { size: 18 }); } g.globalAlpha = 1;
+  if (!net) drawUpdate(); g.globalAlpha = guard > 0 ? 0.5 : 1; button("STORE", mid - 125, 466, 220, 70, () => openStore("over")); if (net) button("GROUP", mid + 125, 466, 220, 70, () => { state = "group"; }); else { button("AGAIN", mid + 125, 466, 220, 70, () => start()); button("Other monster", mid, 540, 220, 46, () => { state = "pick"; }, { size: 18 }); } g.globalAlpha = 1;
 }
 
 /* ---- 2k. CONTROLS ---- */
@@ -1992,13 +2017,17 @@ function joinGroup(code, left = 6) {
     f.on("data", m => { if (mine === netTry && net && net.fast === f) try { heardFast(m); } catch (e) { console.error(e); } });
     c.on("data", m => {
       if (mine !== netTry || !net || !(m = unpack(c, m))) return; net.quiet = 0;
-      if (m.t === "no") { done = true; clearTimeout(slow); return leaveGroup({ full: "That group is full", old: "Reload the page on every device, then try again", out: "The host took you out of the group" }[m.why] || "You can't join that group"); }
+      if (m.t === "no") { done = true; clearTimeout(slow); if (m.why === "old") return otherVersion(+m.v || 0, code); return leaveGroup({ full: "That group is full", out: "The host took you out of the group" }[m.why] || "You can't join that group"); }
       if (m.t === "yes") { done = true; clearTimeout(slow); net.link = c; net.fast = f; net.lost = false; net.me = m.me; net.last = -1; sound("learn"); return; }
       if (net.link === c) try { fromHost(m); } catch (e) { console.error(e); }
     });
     const closed = () => { if (mine !== netTry || !net) return; if (net.link === c) dropped(); else fail(); };
     c.on("close", closed); f.on("close", closed);
   });
+}
+async function otherVersion(v, code) { // the host's page talks differently: is it ours that's old, or theirs?
+  if (v < GROUP_VER) return leaveGroup("The host has an older version. The host should tap REFRESH on the first screen"); leaveGroup("Getting the new version...");
+  const mine = netTry; await lookForNew(); if (mine !== netTry || net || state !== "group") return; if (fresh.newer && note.get("monsterTried") !== "join" + fresh.newer) { note.set("monsterTried", "join" + fresh.newer); reload(code); } else groupMsg = "Your version is too old. Go back and tap REFRESH, then try again";
 }
 function dropped() { // the line to the host broke: try to get back in
   if (net.lost) return; if (state !== "play") return leaveGroup("The group was closed");
@@ -2015,7 +2044,7 @@ function greet(c) { // somebody wants to join
   c.on("data", m => {
     if (!net) return; try { m = unpack(c, m); } catch (e) { return; } if (!m) return;
     if (m.t === "hi" && !q) {
-      const key = String(m.key || "").slice(0, 40), no = why => { post(c, { t: "no", why }); setTimeout(() => c.close(), 400); };
+      const key = String(m.key || "").slice(0, 40), no = why => { post(c, { t: "no", why, v: GROUP_VER }); setTimeout(() => c.close(), 400); };
       if (m.v !== GROUP_VER) return no("old"); if (!key || net.banned.includes(key)) return no("out");
       const places = net.players.slice(0, PLACES); let i = places.findIndex((o, k) => k && o && o.key === key), was = i > 0 ? places[i] : null; // coming back? Same monster as before
       if (was && was.on && was.link !== c) try { was.link.close(); } catch (e) { /* gone */ }
@@ -2099,7 +2128,7 @@ function drawGroup() {
   g.fillStyle = GROUND[0]; g.fillRect(0, 0, VW, VH); const mid = VW / 2;
   if (!net) { // start or join
     write("PLAY AS A GROUP", mid, 66, 42, { bold: true }); const a = VW * 0.26, b = VW * 0.72;
-    write("One of you starts it", a, 150, 24, { bold: true }); write("and tells the others the code.", a, 180, 18); write("The fastest device should do this.", a, 206, 16, { col: SOFT }); button("START A GROUP", a, 280, 300, 88, () => startGroup(), { size: 28 });
+    write("One of you starts it", a, 150, 24, { bold: true }); write("and tells the others the code.", a, 180, 18); write("The fastest device should do this.", a, 206, 16, { col: SOFT }); button("START A GROUP", a, 280, 300, 88, () => { if (fresh.newer) refresh("group"); else startGroup(); }, { size: 28 });
     Object.keys(MONSTERS).forEach((k, i, l) => monster(k, a + (i - (l.length - 1) / 2) * 78, 420, i > 2 ? -1 : 1, { size: 0.95 })); write(`Up to ${PLACES} players, one of each monster`, a, 488, 17, { col: SOFT });
     pencil([[mid - 6, 110], [mid - 4, 500]], { col: SOFT, w: 2, seed: 190 });
     write("Everybody else types the code", b, 134, 24, { bold: true, max: 400 }); write("You can join while they're playing", b, 160, 17, { col: SOFT });
@@ -2135,7 +2164,7 @@ function groupHud() { // how your friends are doing, your cards, and what's goin
 /* ---- 2m. THE LOOP ---- */
 let last = 0, behind = 0, slowFrames = 0;
 function update(dt) {
-  time += dt; guard -= dt; shake -= dt; redFlash -= dt; if (net) groupTick(dt);
+  time += dt; guard -= dt; shake -= dt; redFlash -= dt; freshTick(dt); if (net) groupTick(dt);
   if (state === "play" && !hostAway()) {
     behind = Math.min(behind + dt, 0.1);
     while (behind >= TUNE.dt && state === "play") {
@@ -2159,6 +2188,7 @@ function frame(now) {
   if (playing()) { slowFrames = Math.max(0, slowFrames + (dt > 0.028 ? 1 : -0.5)); if (slowFrames > 90 && sharp > 1) { sharp = Math.max(1, sharp - 0.5); slowFrames = 0; resize(); } } // a tablet that struggles gets fewer pixels
   requestAnimationFrame(frame);
 }
+{ const then = note.get("monsterThen"); note.set("monsterThen", null); if (then) { state = "group"; if (/^\d\d$/.test(then)) joinGroup(then); } } // we just updated: go on where we were
 requestAnimationFrame(frame);
 </script>
 </body>
