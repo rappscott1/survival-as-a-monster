@@ -1,4 +1,4 @@
-# Survival as a Monster: Game Design (draft 8)
+# Survival as a Monster: Game Design (draft 9)
 
 Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
 
@@ -94,6 +94,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 
 - A new skill takes up a slot for the rest of the run **[You]**
 - A skill you already own can appear again. Picking it raises its rank, up to 5, and uses no extra slot.
+- Upgrades to skills you own come up 3 times as often as new skills **[You]**. Early on there is little to upgrade, so the first few level-ups still show more new skills.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
 **Fairness rules [Proposed]:**
@@ -202,7 +203,7 @@ The tables below list only each monster's own 11 skills. Add the 9 shared ones f
 | ★ Sparking Pickaxe | Auto | Weak melee swing that also repairs structures |
 | Rivet Gun | Auto | Fast, short-range shots. Hits air. |
 | Clockwork Mole | Auto | Digs around you and pops up under foes |
-| ☆ Bolt Tower | Button | Long-range tower. Hits air at reduced damage. Cap of 2, rising to 6. **[You]** |
+| ☆ Bolt Tower | Button | Long-range tower. Hits air at reduced damage. Cap of 2, rising to 4 (6 made the Dwarf far too strong once upgrades came up more often). **[You]** |
 | Trap Kit | Button | Lays spikes. Higher ranks add snares, then tar. **[You]** |
 | Pack Up | Button | Pulls all your structures to your position |
 | Flak Tower | Passive | Every third tower built is a flak tower, strong against air |
@@ -296,7 +297,7 @@ How it works **[Proposed]:**
 
 **How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
 
-**Now, empty store (10 runs each):** Dragon 3:50, Necromancer 4:22, Dwarf 4:09, Scientist 3:32, Ogre 4:24, longest 5:18. A group of five 4:36 (4 runs). The results below are from before the game was made easier.
+**Now, empty store (10 runs each, Dwarf 20):** Dragon 3:39, Necromancer 4:19, Dwarf 4:02, Scientist 4:21, Ogre 4:10, longest 5:46. A group of five 4:24 (4 runs). The results below are from before the game was made easier.
 
 **First results, solo Dragon:** with an empty store, 95% of 40 bot runs ended between 3 and 4 minutes, typically at 3:24, and none passed 5. Choosing lottery cards at random gave almost the same answer. With all 8 current upgrades at level 5, a typical run reached about 6 minutes. Adding things to find and things in the way left this unchanged: 91% of 32 runs ended between 3 and 4 minutes, typically at 3:23, and none passed 5. A first run now earns about 12 coins. A bot is only a stand-in for a good player, so real playtests decide.
 
