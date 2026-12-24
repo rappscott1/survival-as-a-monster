@@ -38,6 +38,8 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   eggSeen: 50,         // foes this close to an egg attack it
   babyHealth: 150,
   babySeen: 90,
+  ageLevel: [1, 8, 14, 18, 21], // a run that starts in a later age starts at this level: about what a group has by then
+  calm: 2,             // and no foes come for this many seconds per level, so everybody can pick their skills
   baseReach: 170,      // buildings help everybody this close
   mend: [75, 0.015],   // a monster this close to a building repairs this part of its health every second
   slots: 5,            // active slots, and also passive slots
@@ -260,7 +262,7 @@ function walk(G, o, mx, my, r) { // move, but go around anything solid
 function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me (your place in the group, 0 to 4), role
   const kind = MONSTERS[o.kind] ? o.kind : "dragon", me = o.me || 0, role = o.role || ALONE, a = me * 1.257;
   const G = {
-    t: 0, era: 0, up: { ...o.up }, rand: null, kind, me, role,
+    t: 0, era: 0, from: 0, calm: 0, up: { ...o.up }, rand: null, kind, me, role,
     land: (o.seed ?? Math.random() * 4294967296) >>> 0, solids: new Map(), // the same land number always makes the same map
     p: { slot: me, kind, x: role === ALONE ? 0 : R0(Math.cos(a) * 60), y: role === ALONE ? 0 : R0(Math.sin(a) * 60), hp: 0, max: 0, safe: 0, face: 1, look: 0, moving: false, down: false, rev: 0, falls: 0, brave: 0, swing: 0, step: 0 },
     mates: [], here: [], tell: [], hits: new Map(), // the group: your friends, who is still standing, and what to tell the others
@@ -274,7 +276,11 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
   };
   G.rand = dice(G.land + me * 7919); G.nextCoin = coinWait(G); G.nextFind = findWait(G); G.here = [G.p];
   learn(G, MONSTERS[kind].start);
-  G.level += up(G, "head"); G.waiting = up(G, "head");
+  if (o.age > 0) { // the host chose to start in a later age
+    G.era = Math.min(ERAS.length - 1, o.age); G.t = G.from = G.era * TUNE.eraTime; G.level = TUNE.ageLevel[G.era]; G.calm = G.t + TUNE.calm * G.level;
+    G.nextMob = G.calm + TUNE.mobGap; G.nextCoin = G.t + coinWait(G); G.nextFind += G.t;
+  }
+  G.level += up(G, "head"); G.waiting = G.level - 1;
   G.p.max = maxHealth(G); G.p.hp = G.p.max; G.rerolls = up(G, "thoughts"); G.wind = up(G, "wind");
   return G;
 }
@@ -385,6 +391,7 @@ function pickKind(G) {
   return list[0][0];
 }
 function spawn(G, dt) {
+  if (G.t < G.calm) return;
   const m = G.t / 60;
   const side = p => p.moving && G.rand() < 0.5 ? p.look + (G.rand() - 0.5) * 2 : G.rand() * 6.283; // half of them cut you off, so running away forever doesn't work
   const at = (p, a, d) => [p.x + Math.cos(a) * d, p.y + Math.sin(a) * d];
@@ -1017,11 +1024,11 @@ function readFoes(G, buf) {
 function setClock(G, t) { const d = t - G.t; if (Math.abs(d) > 1) G.t = t; else G.t += d * 0.1; }
 function whole(G) { // the whole game, for somebody who joins or comes back
   const near = anyPlayer(G);
-  return { seed: G.land, t: R2(G.t), kills: G.kills, at: [R0(near.x), R0(near.y)], level: Math.max(1, R0([G.level, ...G.mates.filter(q => q.seen).map(q => q.level)].reduce((a, b, i, l) => a + b / l.length, 0))),
+  return { seed: G.land, from: G.from, t: R2(G.t), kills: G.kills, at: [R0(near.x), R0(near.y)], level: Math.max(1, R0([G.level, ...G.mates.filter(q => q.seen).map(q => q.level)].reduce((a, b, i, l) => a + b / l.length, 0))),
     foes: G.foes.filter(f => f.hp > 0).map(f => [f.id, f.kind, R0(f.x), R0(f.y), R2(f.max), f.quick, f.who, R2(f.hp)]), drops: G.drops.filter(d => !d.fly).map(d => [d.id, d.kind, R0(d.x), R0(d.y), d.n]), finds: G.finds.map(f => [f.id, f.kind, f.x, f.y]) };
 }
 function catchUp(G, w) { // take over the host's foes, gems and things to find. You keep your own health, level and skills
-  G.t = w.t; G.kills = w.kills; G.era = Math.min(ERAS.length - 1, Math.floor(G.t / TUNE.eraTime)); G.foes = []; G.byId.clear(); G.drops = []; G.finds = []; G.stones = []; G.hits.clear(); G.tell = [];
+  G.t = w.t; G.from = w.from || 0; G.kills = w.kills; G.era = Math.min(ERAS.length - 1, Math.floor(G.t / TUNE.eraTime)); G.foes = []; G.byId.clear(); G.drops = []; G.finds = []; G.stones = []; G.hits.clear(); G.tell = [];
   for (const f of w.foes) { putFoe(G, ...f.slice(0, 7)); G.byId.get(f[0]).hp = f[7]; } for (const d of w.drops) putDrop(G, ...d); for (const f of w.finds) putFind(G, ...f);
 }
 function joinRun(w, o) { // a new guest. Late? Then you get the group's average level, and a moment to choose your skills
@@ -1489,7 +1496,8 @@ function drawGround(era, cx, cy) {
 let bits = [], banner = null, shake = 0, redFlash = 0;
 const bit = o => { if (bits.length < 260) bits.push({ t: 0, vx: 0, vy: 0, ...o }); };
 const farAway = (x, y) => Math.abs(x - eye.x) > VW / 2 + 200 || Math.abs(y - eye.y) > VH / 2 + 200; // something a friend does, out of sight
-function bankRun() { bank.runs++; newBest = G.t > bank.best; if (newBest) bank.best = G.t; save(); }
+const lasted = () => G.t - G.from; // skipped ages don't count
+function bankRun() { bank.runs++; newBest = lasted() > bank.best; if (newBest) bank.best = lasted(); save(); }
 function happen(e) { // the rules tell us what happened
   const [k, x, y, a, b] = e; if (["down", "coin", "era", "over"].includes(k) || !farAway(x, y)) sound(k);
   if (k === "ko") { bit({ k: "pop", x, y, life: 0.28 }); bit({ k: "hat", x, y: y - 14, vx: rnd(x + time) * 160, vy: -120, life: 0.6, col: COAT[a] }); }
@@ -1664,7 +1672,7 @@ function button(t, x, y, w, h, go, o = {}) { // middle at x, y
   hot.push({ x, y, w, h, go });
 }
 const shade = () => { g.fillStyle = "rgba(239,230,210,.78)"; g.fillRect(0, 0, VW, VH); };
-function begin(run) { G = run; state = "play"; bits = []; eye.x = G.p.x; eye.y = G.p.y; eye.free = 0; banner = { t: 0, say: ERAS[0].name, sub: "Survive as long as you can" }; fingers.clear(); stick = null; shake = redFlash = 0; behind = 0; save(); }
+function begin(run) { G = run; state = "play"; bits = []; eye.x = G.p.x; eye.y = G.p.y; eye.free = 0; banner = { t: 0, say: ERAS[G.era].name, sub: G.waiting > 2 ? "Quick, pick your skills!" : "Survive as long as you can" }; fingers.clear(); stick = null; shake = redFlash = 0; behind = 0; save(); }
 function start(kind = bank.kind) { if (net) return; bank.kind = kind; begin(Rules.newRun({ up: bank.up, kind })); }
 function drawPick() { // alone: which monster do you want to be?
   drawGround(0, 900 + time * 14, 300); const mid = VW / 2; write("CHOOSE YOUR MONSTER", mid, 84, 42, { bold: true });
@@ -1737,7 +1745,7 @@ function pick(i) { // 9 = deal other cards
 function drawPause() { shade(); write("PAUSED", VW / 2, 190, 48, { bold: true }); button("KEEP GOING", VW / 2, 280, 280, 64, () => { state = "play"; behind = 0; }); button(muted ? "SOUND: OFF" : "SOUND: ON", VW / 2, 360, 280, 64, () => { muted = !muted; }); button("GIVE UP", VW / 2, 440, 280, 64, () => { G.over = true; happen(["over", 0, 0]); }); }
 function drawOver() {
   shade(); const mid = VW / 2; write(G.mates.length ? "They got you all." : "They got you.", mid, 130, 46, { bold: true }); write(newBest ? "Your longest run yet!" : `Longest run: ${clock(bank.best)}`, mid, 168, 20, { col: newBest ? "#a87408" : SOFT, bold: newBest });
-  [["You lasted", clock(G.t)], ["Villagers beaten", G.kills], ["Level", G.level], ["Coins found", G.coins]].forEach(([a, b], i) => { write(a, mid - 20, 226 + i * 38, 22, { align: "right" }); write(String(b), mid + 20, 226 + i * 38, 24, { align: "left", bold: true }); });
+  [["You lasted", clock(lasted())], ["Villagers beaten", G.kills], ["Level", G.level], ["Coins found", G.coins]].forEach(([a, b], i) => { write(a, mid - 20, 226 + i * 38, 22, { align: "right" }); write(String(b), mid + 20, 226 + i * 38, 24, { align: "left", bold: true }); });
   const can = Object.keys(STORE).some(id => { const c = Rules.priceOf(id, bank.up[id] || 0); return c !== null && c <= bank.coins; });
   if (can) write(`You have ${bank.coins} coins. Come back stronger!`, mid, 402, 19, { bold: true, col: "#a87408" });
   g.globalAlpha = guard > 0 ? 0.5 : 1; button("STORE", mid - 125, 466, 220, 70, () => openStore("over")); if (net) button("GROUP", mid + 125, 466, 220, 70, () => { state = "group"; }); else { button("AGAIN", mid + 125, 466, 220, 70, () => start()); button("Other monster", mid, 540, 220, 46, () => { state = "pick"; }, { size: 18 }); } g.globalAlpha = 1;
@@ -1822,7 +1830,7 @@ function unpack(c, m) { // null = more pieces are coming
 function quick(c, m) { try { if (c && c.open && (!c.dataChannel || c.dataChannel.bufferedAmount < 30000)) c.send(m); } catch (e) { /* the next one is newer anyway */ } } // a slow line skips some
 const newMate = (slot, key, kind, link) => ({ slot, key, kind, link, fast: null, on: true, quiet: 0, last: -1, row: null });
 const freeKinds = but => Object.keys(MONSTERS).filter(k => TWINS || !net.players.some(q => q && q.on && q.slot !== but && q.kind === k));
-function enterGroup(more) { net = { peer: null, link: null, fast: null, host: false, code: "", me: 0, run: 0, phase: "lobby", players: Array(5).fill(null), quiet: 0, wait: 0, seq: 0, last: -1, lost: false, menu: false, sure: -1, sureLeave: false, banned: [], fasts: new Map(), ...more }; }
+function enterGroup(more) { net = { age: 0, peer: null, link: null, fast: null, host: false, code: "", me: 0, run: 0, phase: "lobby", players: Array(5).fill(null), quiet: 0, wait: 0, seq: 0, last: -1, lost: false, menu: false, sure: -1, sureLeave: false, banned: [], fasts: new Map(), ...more }; }
 function leaveGroup(msg = "") {
   netTry++; const q = net; if (q) { if (state === "play" && G && !G.over) bankRun(); pump(); if (q.host) tell({ t: "bye" }); else if (q.link) post(q.link, { t: "bye" }); setTimeout(() => { try { q.peer && q.peer.destroy(); } catch (e) { /* gone */ } }, 300); } // time for the goodbye to go out
   net = null; groupMsg = msg; typed = ""; letGo(); state = msg ? "group" : "title";
@@ -1903,18 +1911,18 @@ function greet(c) { // somebody wants to join
   c.on("close", () => { if (q && net && net.players[q.slot] === q && q.on) { q.on = false; tellRoster(); } });
 }
 function tell(m) { for (const q of net.players) if (q && q.link && q.on) post(q.link, m); }
-function tellRoster() { tell({ t: "roster", phase: net.phase, list: net.players.map(q => q && q.on ? [q.slot, q.kind] : null) }); syncMates(); }
+function tellRoster() { tell({ t: "roster", phase: net.phase, age: net.age, list: net.players.map(q => q && q.on ? [q.slot, q.kind] : null) }); syncMates(); }
 const goMsg = q => ({ t: "go", run: net.run, down: q.down, w: Rules.whole(G) });
 function hostStart() {
   net.run = 1 + Math.floor(Math.random() * 1e9); net.phase = "play"; net.menu = false; net.players.forEach(q => { if (q) { q.row = null; q.last = -1; q.down = 0; } });
-  begin(Rules.newRun({ up: bank.up, kind: net.players[0].kind, role: "host" })); tellRoster(); net.players.forEach(q => { if (q && q.link && q.on) post(q.link, goMsg(q)); });
+  begin(Rules.newRun({ up: bank.up, kind: net.players[0].kind, role: "host", age: net.age })); tellRoster(); net.players.forEach(q => { if (q && q.link && q.on) post(q.link, goMsg(q)); });
 }
 function sendOut(i) { const q = net.players[i]; if (!q || !i) return; net.banned.push(q.key); net.players[i] = null; post(q.link, { t: "no", why: "out" }); setTimeout(() => { try { q.link.close(); } catch (e) { /* gone */ } }, 400); tellRoster(); }
 
 // ---- a guest
 function fromHost(m) {
   if (m.t === "bye") return leaveGroup("The host stopped the group");
-  if (m.t === "roster") { net.phase = m.phase; m.list.forEach((q, i) => { net.players[i] = q ? Object.assign(net.players[i] || newMate(i, "", q[1], null), { kind: q[1], on: true }) : null; }); syncMates(); if (state === "group" && net.players[net.me]) { bank.kind = net.players[net.me].kind; save(); } }
+  if (m.t === "roster") { net.phase = m.phase; net.age = m.age || 0; m.list.forEach((q, i) => { net.players[i] = q ? Object.assign(net.players[i] || newMate(i, "", q[1], null), { kind: q[1], on: true }) : null; }); syncMates(); if (state === "group" && net.players[net.me]) { bank.kind = net.players[net.me].kind; save(); } }
   if (m.t === "go") {
     const same = net.run === m.run && G && !G.over && G.role === "guest" && state === "play"; net.run = m.run; net.last = -1; net.menu = false;
     if (same) Rules.catchUp(G, m.w); else { begin(Rules.joinRun(m.w, { up: bank.up, kind: net.players[net.me].kind, me: net.me })); if (m.down) { G.p.down = true; G.p.hp = 0; G.p.falls = 1; } } // you can't get out of your grave by reloading the page
@@ -1981,8 +1989,9 @@ function drawGroup() {
   write("Your group's code", mid, 48, 24); write(net.code, mid, 128, 88, { bold: true, col: RED }); write(net.host ? "The others tap GROUP and type this" : "Tell it to anyone else who wants to join", mid, 164, 18, { col: SOFT }); rosterRow(256);
   const kinds = Object.keys(MONSTERS), free = freeKinds(net.me), mine = net.players[net.me].kind, lobby = net.phase === "lobby"; write("Your monster", mid, 356, 20, { bold: true });
   kinds.forEach((k, i) => button(MONSTERS[k].name, mid + (i - (kinds.length - 1) / 2) * Math.min(190, (VW - 20) / 5), 392, Math.min(176, (VW - 20) / 5 - 10), 50, () => { if (lobby) setKind(k); }, { size: 19, fill: k === mine ? "#f6c945" : free.includes(k) ? undefined : "#e0d8c8", col: free.includes(k) ? undefined : SOFT }));
-  if (net.host) { button(online() > 1 ? `START with ${online()}` : "START ALONE", mid + 130, 482, 290, 76, hostStart, { size: 30, fill: "#f6c945" }); write("Friends can also join in the middle of a run", mid, 552, 17, { col: SOFT }); if (online() > 1) write("Don't know somebody? Tap them twice to take them out", mid, 576, 15, { col: SOFT }); }
-  else { write(hostAway() ? "Waiting for the host..." : lobby ? "The host starts the game" : "Joining the run...", mid + 130, 490, 22, { bold: true, max: 290 }); }
+  if (net.host) { button(online() > 1 ? `START with ${online()}` : "START ALONE", mid + 130, 482, 290, 76, hostStart, { size: 30, fill: "#f6c945" }); write("Friends can also join in the middle of a run", mid, 540, 17, { col: SOFT }); if (online() > 1) write("Don't know somebody? Tap them twice to take them out", mid, 562, 15, { col: SOFT });
+    const w = Math.min(150, (VW - 20) / 6); write("Start in:", mid - w * 2.5, 606, 20, { bold: true }); ERAS.forEach((e, i) => button(e.name, mid + (i - 1.5) * w, 606, w - 8, 44, () => { net.age = i; tellRoster(); sound("learn"); }, { size: 16, fill: i === net.age ? "#f6c945" : undefined })); }
+  else { write(hostAway() ? "Waiting for the host..." : lobby ? "The host starts the game" : "Joining the run...", mid + 130, 490, 22, { bold: true, max: 290 }); if (lobby && net.age) write(`You will start in: ${ERAS[net.age].name}`, mid, 552, 20, { bold: true }); }
   button("STORE", mid - 140, 482, 220, 76, () => openStore("group"), { size: 28 }); button("LEAVE", 80, 36, 130, 46, () => leaveGroup(), { size: 20 });
 }
 function drawGroupMenu() { // the pause button in a group

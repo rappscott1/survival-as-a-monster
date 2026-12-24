@@ -6,6 +6,7 @@
 //   node tools/balance-bot.js --picks random  choose lottery cards at random
 //   node tools/balance-bot.js --kind ogre      another monster (dragon is normal)
 //   node tools/balance-bot.js --team dragon,ogre   a group, over a pretend network with delays and lost messages
+//   --from 2  start in a later age: 1 = the village, up to 4 = gunpowder. Times then count from the start of that age
 //   --page other.html  test another copy,  --jobs 4  use fewer processor cores,  --limit 10  stop runs after 10 minutes
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -15,7 +16,7 @@ const page = fs.readFileSync(opt("page", path.join(__dirname, "..", "index.html"
 const rules = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
 const R = new Function(rules + "\nreturn Rules;")();
 
-const runs = +opt("runs", 100), picks = opt("picks", "smart"), limit = +opt("limit", 20) * 60;
+const runs = +opt("runs", 100), picks = opt("picks", "smart"), from = +opt("from", 0), limit = +opt("limit", 20) * 60;
 
 const team = opt("team") ? opt("team").split(",") : null, kindOf = opt("kind", "dragon");
 const LIKES = { dragon: ["balls", "breath", "power", "boom", "axe", "egg", "nest", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "stomp", "drum", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls"],
@@ -65,7 +66,7 @@ function thumbs(G) { // which buttons to press
   return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 : R.KIN[id] && R.KIN[id].base ? some >= 2 && !G.brood.some(b => b.type === id && Math.hypot(b.x - p.x, b.y - p.y) < 260) : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" ? some >= 5 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
 }
 function playTeam(seed, up) { // every player has their own copy of the game, like on real devices
-  const all = [R.newRun({ seed, up, kind: team[0], role: "host" })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
+  const all = [R.newRun({ seed, up, kind: team[0], role: "host", age: from })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
   const rand = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, copy = o => o instanceof ArrayBuffer ? o : JSON.parse(JSON.stringify(o));
   const w = copy(R.whole(all[0])), lastAt = {}, bytes = { mail: 0, rows: 0, foes: 0 }, moves = team.map(() => ({ x: 0, y: 0 })), off = [];
   for (let i = 1; i < team.length; i++) all.push(R.joinRun(w, { up, kind: team[i], me: i }));
@@ -96,11 +97,11 @@ function playTeam(seed, up) { // every player has their own copy of the game, li
   }
   line.sort((a, b) => a.at - b.at).forEach(m => { if (m.kind === "mail") R.hear(all[m.to], m.what, m.to === 0 ? m.from : undefined); }); // let the last messages arrive
   const G = all[0], sum = G => G.coins * 1000 + G.level; off.sort((a, b) => a - b);
-  return { found: { heal: 0, magnet: 0 }, t: G.t, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: [], all: all.map(G => [G.kind, G.level, G.coins, G.p.falls, G.foes.length]), off: [off[off.length >> 1] || 0, off[Math.floor(off.length * 0.95)] || 0], bytes: Object.fromEntries(Object.entries(bytes).map(([k, b]) => [k, b * 8 / G.t / 1000 / (team.length - 1)])) };
+  return { found: { heal: 0, magnet: 0 }, t: G.t - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: [], all: all.map(G => [G.kind, G.level, G.coins, G.p.falls, G.foes.length]), off: [off[off.length >> 1] || 0, off[Math.floor(off.length * 0.95)] || 0], bytes: Object.fromEntries(Object.entries(bytes).map(([k, b]) => [k, b * 8 / G.t / 1000 / (team.length - 1)])) };
 }
 function play(seed, up) {
   if (team) return playTeam(seed, up);
-  const G = R.newRun({ seed, up, kind: kindOf }); let move = { x: 0, y: 0 }, n = 0, s = seed * 7919 + 1;
+  const G = R.newRun({ seed, up, kind: kindOf, age: from }); let move = { x: 0, y: 0 }, n = 0, s = seed * 7919 + 1;
   const rand = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, log = [], found = { heal: 0, magnet: 0 };
   while (!G.over && G.t < limit) {
     if (G.choices) { log.push(G.t); R.choose(G, pick(G, rand)); continue; }
@@ -109,7 +110,7 @@ function play(seed, up) {
     for (const e of G.fx) if (e[0] === "heal" || e[0] === "magnet") found[e[0]]++;
     G.fx.length = 0;
   }
-  return { found, t: G.t, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: log };
+  return { found, t: G.t - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: log };
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 if (!isMainThread) parentPort.postMessage(workerData.seeds.map(s => play(s, workerData.up)));

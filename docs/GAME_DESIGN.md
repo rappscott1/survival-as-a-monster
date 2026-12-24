@@ -312,6 +312,13 @@ How it works **[Proposed]:**
 - Foe health and numbers grow faster than in-run levels alone can match
 - Store upgrades multiply with in-run levels, so each purchase extends the run
 
+**Starting in a later age [You].** On the group screen the host picks the age the run starts in, and everybody sees the choice. Each age skips 3 minutes. **[Proposed]** details:
+
+- Everyone starts at the level a group usually has by then (8, 14, 18 or 21), with that many skills to pick.
+- No foes come for the first 2 seconds per level (16 to 42 s), so there is time to choose.
+- Skipped ages don't count towards your longest run.
+- With an empty store, five bots starting in the Village fall at about 4:43 on the clock, like a normal run. In the Knights or later they last 1 to 2 minutes, so those ages are for players with upgrades.
+
 **How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
 
 **Now, typical bot runs:** empty store Dragon 3:48 (20 runs), Necromancer 4:15, Dwarf 3:52, Scientist 4:19, Ogre 4:40 (12 runs each), two players 4:02 and five players 4:53 (8 runs each). With every upgrade at level 2 (6 runs each): Dragon 8:55, Necromancer 9:55, Dwarf 9:45, Scientist 10:28, Ogre 7:09. The results below are from before the game was made easier.
