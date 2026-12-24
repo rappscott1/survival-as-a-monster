@@ -149,7 +149,9 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Ogre | Roar | Bad Temper | Rampage | Lasts 3 seconds longer, and you hit 50% harder during it |
 | Ogre | War Drum | Regen | Thunder Drum | Beats faster, wider and much harder |
 
-**Golden foes:** about every 90 seconds a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. Every third one is a **boss** with a crown and a chest of 8 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are.
+**Golden foes:** about every 90 seconds a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. Every third one is a **boss** with a crown and a chest of 8 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are. A slot machine shows the prize while the game goes on: three the same for a golden foe, one prize per reel for a boss, with a strip below showing what your friends won.
+
+**Music:** our own tunes, played note by note without sound files: one for the menus, one per age and one while a boss is alive. A golden foe or a big wave adds drums and speed. MUSIC and SOUND have their own buttons; M switches both.
 - Solo: the game pauses while you choose. Co-op: no pause. The cards wait at the bottom of the screen until you click or tap one.
 
 ## 3. Skills and monsters

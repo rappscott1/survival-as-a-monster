@@ -495,6 +495,7 @@ function openChest(G, x, y, elite) { // everybody in the group gets this: coins,
   const some = [...G.actives, ...G.passives].filter(id => rank(G, id) < TUNE.maxRank), got = []; let n = TUNE.elite.ups[elite - 1];
   while (n && some.length) { got.push(some.splice(Math.floor(G.rand() * some.length), 1)[0]); n--; } G.rage += n; // everything is full: a bit more damage instead
   gainCoins(G, TUNE.elite.coins[elite - 1], x, y); G.fx.push(["chest", x, y, elite, got.map(id => [id, rank(G, id) + 1])]); for (const id of got) learn(G, id);
+  if (G.role !== ALONE) show(G, "prize", x, y, got, G.me); // so your friends can see what you won
 }
 function putDrop(G, id, kind, x, y, n) { const d = { id, kind, x, y, n, fly: 0, to: G.me }; walk(G, d, 0, 0, 8); G.drops.push(d); }
 function drop(G, kind, x, y, n) {
@@ -1139,14 +1140,14 @@ const nameNow = id => Rules.sup(G, id) ? PAIRS[id][1] : SKILLS[id].name;
 const TWINS = /[?&]twins\b/.test(location.search); // for testing: add ?twins to the address and up to 5 can play, even as the same monster. It has its own save
 const SAVE = TWINS ? "monsterSaveTest" : "monsterSave";
 const bank = (() => {
-  const b = { v: 1, coins: 0, up: {}, best: 0, runs: 0, kind: "dragon" };
-  try { const q = JSON.parse(localStorage.getItem(SAVE)); if (q) { b.coins = +q.coins || 0; b.best = +q.best || 0; b.runs = +q.runs || 0; if (MONSTERS[q.kind]) b.kind = q.kind; for (const k in STORE) if (q.up && q.up[k]) b.up[k] = Math.min(PRICE.length, +q.up[k] || 0); } } catch (e) { /* no save yet */ }
+  const b = { v: 1, coins: 0, up: {}, best: 0, runs: 0, kind: "dragon", music: true };
+  try { const q = JSON.parse(localStorage.getItem(SAVE)); if (q) { b.coins = +q.coins || 0; b.best = +q.best || 0; b.runs = +q.runs || 0; b.music = q.music !== false; if (MONSTERS[q.kind]) b.kind = q.kind; for (const k in STORE) if (q.up && q.up[k]) b.up[k] = Math.min(PRICE.length, +q.up[k] || 0); } } catch (e) { /* no save yet */ }
   return b;
 })();
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 9; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 10; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1222,7 +1223,10 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   learn: [0, () => beep(784, 1047, 0.18, "triangle", 0.09)],
   super: [0, () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, f * 1.01, 0.3, "triangle", 0.1, i * 0.08))],
   elite: [0, () => [147, 139, 147, 110].forEach((f, i) => beep(f, f * 0.98, 0.35, "sawtooth", 0.08, i * 0.2))],
-  chest: [0, () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => beep(f, f * 1.01, 0.22, "triangle", 0.1, i * 0.09))],
+  chest: [0, () => { beep(150, 420, 0.3, "sawtooth", 0.05); [523, 784].forEach((f, i) => beep(f, f * 1.01, 0.16, "triangle", 0.1, 0.22 + i * 0.09)); }],
+  reel: [0.055, () => beep(900, 620, 0.03, "square", 0.018)],
+  stop: [0, () => { beep(330, 180, 0.1, "square", 0.06); beep(1047, 1060, 0.2, "triangle", 0.1, 0.03); }],
+  jackpot: [0, () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => beep(f, f * 1.01, 0.22, "triangle", 0.1, i * 0.09))],
   spin: [0.28, () => beep(300, 180, 0.14, "triangle", 0.03)],
   era: [0, () => [196, 196, 262, 330].forEach((f, i) => beep(f, f * 1.01, 0.3, "sawtooth", 0.05, i * 0.16))],
   over: [0, () => [392, 330, 262, 196].forEach((f, i) => beep(f, f * 0.98, 0.32, "triangle", 0.1, i * 0.2))],
@@ -1245,6 +1249,68 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   nope: [0, () => beep(160, 110, 0.2, "square", 0.05)]
 };
 function sound(k) { const s = SOUNDS[k]; if (!s || time - (lastBeep[k] ?? -9) < s[0]) return; lastBeep[k] = time; s[1](); }
+
+/* ---- 2c2. MUSIC: our own tunes, played note by note, no files needed ----
+   A tune has three parts of 4 bars, played in the order A B A C. Every bar: the chord, then 8 notes ("." = silence, "-" = hold the last one).
+   bass: 16 steps, 0 = the chord's lowest note, 5 = five notes up, 8 = eight up. kick, snare, hat: 16 steps, x = hit. */
+const TUNES = {
+  title: { bpm: 104, lead: "triangle", bass: "0...5...0...5...", kick: "x.......x.......", snare: "....x.......x..x", hat: "..x...x...x...x.",
+    A: ["Am A4 . C5 . E5 . C5 .", "Am E5 . D#5 . E5 . C5 .", "Dm D5 . F5 . A5 . F5 .", "E E5 - G#5 - B4 - . ."], B: ["F A4 . C5 . F5 . C5 .", "C G4 . C5 . E5 . C5 .", "Dm F5 E5 D5 . A4 . D5 .", "E E5 . D5 . B4 . G#4 ."], C: ["F A5 - F5 - C5 - A4 -", "Dm F5 - D5 - A4 - F4 -", "E G#4 . B4 . E5 . D5 .", "Am C5 . B4 . A4 - - ."] },
+  era0: { bpm: 112, lead: "triangle", bass: "0..0..0.0..0..5.", kick: "x..x..x.x..x..x.", snare: "....x..x....x.xx", hat: "................", // drums and five notes: the Stone Age
+    A: ["Dm D5 . D5 F5 . D5 C5 .", "Dm A4 . C5 . D5 - . .", "F F5 . F5 G5 . F5 C5 .", "C C5 . E5 . G4 - . ."], B: ["Gm G5 . F5 . D5 . F5 .", "Dm D5 - - . A4 . C5 .", "Gm D5 . F5 . G5 . A5 .", "Am A5 - G5 . E5 - . ."], C: ["Dm A5 . G5 . F5 . D5 .", "C G5 . E5 . C5 . E5 .", "Gm D5 . C5 . A#4 . G4 .", "Dm A4 . C5 . D5 - - ."] },
+  era1: { bpm: 126, lead: "square", bass: "0...5...8...5...", kick: "x.......x.......", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.xx", // a village dance
+    A: ["G G4 B4 D5 B4 G5 . D5 .", "C E5 . C5 E5 G5 . E5 .", "G D5 B4 G4 B4 D5 . B4 .", "D A4 . D5 . F#5 . D5 ."], B: ["Em E5 . G5 . B5 . G5 .", "C E5 . G5 . C5 . E5 .", "G D5 . G5 . B4 . D5 .", "D F#5 E5 D5 . A4 - . ."], C: ["C G5 . E5 . C5 E5 G5 .", "D F#5 . D5 . A4 D5 F#5 .", "G G5 . D5 . B4 . D5 .", "G G4 B4 D5 . G5 - - ."] },
+  era2: { bpm: 120, lead: "sawtooth", bass: "0...0.0.5...0...", kick: "x.....x.x.......", snare: "x.xxx...x.xxx.x.", hat: "................", // the knights march
+    A: ["Dm D5 - A4 . D5 E5 F5 .", "C E5 - C5 . G4 . C5 .", "Dm D5 . F5 . A5 - G5 F5", "Am E5 - - . A4 - . ."], B: ["F A5 - F5 . C5 . F5 .", "C G5 - E5 . C5 . E5 .", "G B4 . D5 . G5 . F5 .", "A E5 - C#5 . A4 - . ."], C: ["A# D5 . F5 . A#5 - F5 .", "C E5 . G5 . C6 - G5 .", "Dm A5 - F5 . D5 . F5 .", "Dm D5 - - - . . . ."] },
+  era3: { bpm: 142, lead: "square", bass: "0.000.000.000.58", kick: "x...x...x...x...", snare: "..xx..xx..xx..xx", hat: "................", // galloping horses
+    A: ["Em E5 . B4 E5 G5 . F#5 E5", "D D5 . A4 D5 F#5 . E5 D5", "C C5 . G4 C5 E5 . D5 C5", "B B4 - D#5 - F#5 - . ."], B: ["G B5 - G5 . D5 . G5 .", "D A5 - F#5 . D5 . F#5 .", "Am C5 . E5 . A5 . G5 .", "B F#5 - D#5 . B4 - . ."], C: ["C G5 . E5 G5 C6 . B5 G5", "D A5 . F#5 A5 . . F#5 D5", "Em G5 . F#5 . E5 . B4 .", "Em E5 - - - . . . ."] },
+  era4: { bpm: 132, lead: "sawtooth", bass: "0.0.0.0.0.0.5.8.", kick: "x..x....x..x..x.", snare: "....x.......x.xx", hat: "x.x.x.x.x.x.x.x.", // cannons
+    A: ["Cm C5 . C5 C5 D#5 . D5 C5", "G# C5 . G#4 C5 D#5 . C5 .", "Fm F5 . F5 F5 G#5 . G5 F5", "G G5 - F5 . D5 . B4 ."], B: ["D# G5 - D#5 . A#4 . D#5 .", "A# F5 - D5 . A#4 . D5 .", "G# D#5 . C5 . G#4 . C5 .", "G D5 . B4 . G4 - . ."], C: ["Fm G#5 . F5 . C5 F5 G#5 .", "G G5 . F5 . D5 F5 G5 .", "Cm D#5 . D5 . C5 . G4 .", "Cm C5 - - - . . . ."] },
+  boss: { bpm: 152, lead: "sawtooth", bass: "0.00.00.0.00.050", kick: "x...x...x...x.x.", snare: "....x.......x..x", hat: "x.x.x.x.x.x.x.x.",
+    A: ["Dm D5 D5 . D5 D#5 . D5 .", "D# D#5 D#5 . G5 A#4 . D#5 .", "Dm A5 . G#5 . A5 . F5 .", "A E5 . C#5 . A4 - . ."], B: ["Gm A#5 . G5 . D5 . G5 .", "Dm A5 . F5 . D5 . F5 .", "D# G5 . D#5 . A#4 . D#5 .", "A C#5 . E5 . G5 . E5 ."], C: ["A# D5 . F5 . A#5 . F5 .", "A C#5 . E5 . A5 . E5 .", "Dm F5 . E5 . D5 . A4 .", "Dm D5 - - . A4 . . ."] }
+};
+const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], LOUD = 0.75; // LOUD = how loud the music is next to the other sounds
+const pitch = n => 440 * 2 ** ((n - 69) / 12), noteNumber = t => NOTES.indexOf(t.slice(0, -1)) + 12 * (+t.slice(-1) + 1);
+for (const t of Object.values(TUNES)) t.bars = [...t.A, ...t.B, ...t.A, ...t.C].map(b => { // work out every bar once
+  const [chord, ...l] = b.split(" "), minor = chord.endsWith("m"), low = 36 + NOTES.indexOf(minor ? chord.slice(0, -1) : chord), notes = []; // low = the bass note
+  l.forEach((n, i) => { if (n !== "." && n !== "-") { let long = 1; while (l[i + long] === "-") long++; notes[i] = [noteNumber(n), long]; } });
+  return { low, chord: [0, minor ? 3 : 4, 7].map(n => { n += low + 24; return n > 67 ? n - 12 : n; }), notes };
+});
+const band = { out: null, hiss: null, tune: "", next: 0, step: 0, vol: -1 }; // next = when the next step sounds
+function tone(f, at, long, type, vol, f1 = f) {
+  const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (f1 !== f) o.frequency.exponentialRampToValueAtTime(f1, at + long);
+  v.gain.setValueAtTime(0.0001, at); v.gain.linearRampToValueAtTime(vol, at + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, at + long); o.connect(v).connect(band.out); o.start(at); o.stop(at + long + 0.02);
+}
+function shh(at, long, vol, from) { // drums that hiss: snare and hat
+  const s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = band.hiss; f.type = "highpass"; f.frequency.value = from;
+  v.gain.setValueAtTime(vol, at); v.gain.exponentialRampToValueAtTime(0.0001, at + long); s.connect(f).connect(v).connect(band.out); s.start(at, Math.random() * 0.5, long + 0.02);
+}
+function playStep(t, n, at, wild) { // one sixteenth note of a tune. wild = a golden foe or a big wave: more drums
+  const i = n % 16, bar = t.bars[(n >> 4) % 16], round = Math.floor(n / 256), beat = 15 / t.bpm, soft = t.lead === "triangle" ? 1.9 : t.lead === "square" ? 0.62 : 0.8;
+  const b = t.bass[i]; if (b !== ".") { const m = bar.low + (b === "5" ? 7 : b === "8" ? 12 : 0); tone(pitch(m), at, beat * 1.9, "triangle", 0.11); tone(pitch(m + 12), at, beat * 1.5, "square", 0.012); } // the second one is for small speakers
+  if (i % 4 === 2) tone(pitch(bar.chord[(i >> 2) % 3]), at, beat * 1.6, "triangle", 0.035);
+  const q = i % 2 ? null : bar.notes[i / 2]; if (q && !(round % 3 === 2 && (n >> 6) % 4 === 0)) { const up = round % 3 === 1 && t.lead === "triangle" ? 12 : 0; tone(pitch(q[0] + up), at, beat * 2 * q[1] * 0.95, t.lead, 0.032 * soft); if (round % 3 === 1) tone(pitch(q[0] - 12), at, beat * 2 * q[1] * 0.9, "triangle", 0.04); } // later rounds sound a bit different
+  if (t.kick[i] === "x") tone(130, at, 0.16, "sine", 0.17, 42);
+  if (t.snare[i] === "x") shh(at, 0.1, i % 4 ? 0.025 : 0.05, 1500);
+  if (t.hat[i] === "x" || wild && i % 2 === 0) shh(at, 0.035, wild ? 0.034 : 0.022, 6500);
+  if (wild && i % 8 === 4) tone(190, at, 0.12, "sine", 0.1, 90);
+}
+function wantedTune() {
+  if (!bank.music || document.hidden || state === "over") return ""; if (state !== "play" && state !== "pause" || !G) return "title";
+  return G.foes.some(f => f.elite > 1 && f.hp > 0) ? "boss" : "era" + G.era;
+}
+function musicTick() { // called every picture: plans the notes of the next moment
+  if (!ac || ac.state !== "running") return;
+  if (!band.out) { band.out = ac.createGain(); band.out.gain.value = 0; band.out.connect(ac.destination); band.hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = band.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const want = wantedTune(), now = ac.currentTime, game = t => t.startsWith("era") || t === "boss";
+  const vol = !want ? 0 : state === "pause" || state === "play" && G.choices && !net ? LOUD * 0.4 : loot ? LOUD * 0.55 : LOUD; if (vol !== band.vol) { band.vol = vol; band.out.gain.setTargetAtTime(vol, now, 0.12); }
+  if (want !== band.tune && !(game(want) && game(band.tune) && band.step % 16)) { band.tune = want; band.step = 0; if (band.next < now) band.next = now + 0.08; } // inside a run the bar is finished first
+  const t = TUNES[band.tune]; if (!t) return; if (band.next < now - 0.05) band.next = now + 0.05; // we were away for a moment
+  const wild = state === "play" && (Rules.waveOn(G) || G.foes.some(f => f.elite && f.hp > 0));
+  while (band.next < now + 0.2) { playStep(t, band.step, Math.max(band.next, now), wild); band.step++; band.next += 15 / t.bpm / (wild ? 1.07 : 1); if (game(band.tune) && band.step % 16 === 0) break; }
+}
+function setMusic(on) { bank.music = on; save(); }
+function musicButton(x, y, w, h, size = 20) { button(bank.music ? "MUSIC: ON" : "MUSIC: OFF", x, y, w, h, () => setMusic(!bank.music), { size }); }
 
 /* ---- 2d. PENCIL: everything is wobbly lines, like in the platformer ---- */
 const INK = "#3b3836", SOFT = "#8f887e", PAPER = "#fffaf0", RED = "#c2382e", GOLD = "#e0a51f", GREEN = "#7fae5a", FIRE = "#f08a24", BLUE = "#4aa8e0";
@@ -1608,13 +1674,54 @@ function drawGround(era, cx, cy) {
 }
 
 /* ---- 2g. PUFFS AND FLASHES ---- */
-let bits = [], banner = null, loot = null, shake = 0, redFlash = 0;
+let bits = [], banner = null, shake = 0, redFlash = 0;
+/* the slot machine: what was in the chest. The rules have already given you the upgrade; this only shows it */
+let loot = null; const chests = [], later = [], won = new Map(); // later = super versions to announce after the machine. won = what your friends got
+function machine(boss, got) { // a golden foe: three the same. A boss: every reel is a prize
+  const rage = ["rage", 0], all = boss ? [0, 1, 2].map(i => got[i] || rage) : Array(3).fill(got[0] || rage), n = Math.floor(Math.random() * 99);
+  return { t: 0, boss, on: 0, reels: all.map(([id, rank], i) => ({ id, rank, n: n + i * 7, cells: 13 + i * 6, stop: 1.5 + i * 0.6, at: 0 })) };
+}
+const prizesOf = m => m.boss ? m.reels : m.reels.slice(2); // three the same are one prize, won when the last one stops
+const hidden = id => [loot, ...chests].reduce((n, m) => n + (m ? prizesOf(m).filter(r => r.id === id && m.t < r.stop).length : 0), 0); // ranks you can't see in your slots yet
+const isSup = id => Rules.sup(G, id) && !later.some(e => e[3] === id);
+function lootTick(dt) {
+  for (const [slot, w] of won) if ((w.t += dt) > 8) won.delete(slot);
+  if (!loot) { if (!chests.length || banner) return; loot = chests.shift(); }
+  const m = loot; m.t += dt;
+  for (const r of m.reels) { const u = Math.min(1, m.t / r.stop), at = r.cells * (1 - (1 - u) ** 2.2); if (Math.floor(at) > Math.floor(r.at) && u < 1) sound("reel"); r.at = at; }
+  const on = m.reels.filter(r => m.t >= r.stop).length; if (on > m.on) { m.on = on; sound(on === 3 ? "jackpot" : "stop"); }
+  if (m.t > 5.4) { loot = null; if (!chests.length) for (const e of later.splice(0)) happen(e); }
+}
+function drawMachine() {
+  const m = loot, w = 372, h = 146, x = VW / 2, y = G.p.down ? 186 : 84, done = m.on === 3, own = [...G.actives, ...G.passives], blink = Math.floor(time * (done ? 8 : 4)); // never on top of the player
+  const see = Math.max(0, Math.min(1, m.t * 5, (5.4 - m.t) * 2)); g.globalAlpha = see;
+  const pull = Math.sin(Math.min(1, m.t / 0.5) * Math.PI) * 44; pencil([[x + w / 2 - 2, y + 84], [x + w / 2 + 20, y + 80], [x + w / 2 + 22, y + 36 + pull]], { w: 5, amp: 0.6, seed: 690 }); ring(x + w / 2 + 22, y + 32 + pull, 9, { fill: RED, w: 2.4, seed: 691 });
+  box(x - w / 2, y, w, h, { seed: 672, w: 4, fill: m.boss ? "#e9a13b" : "#f3cf62" }); write(m.boss ? "BOSS TREASURE!" : "TREASURE!", x, y + 23, 19, { bold: true, col: "#6b4100" });
+  for (let i = 0; i < 10; i++) { const k = i < 5 ? -1 : 1, q = i % 5; g.fillStyle = (q + blink) % 2 ? "#fff7d6" : RED; g.beginPath(); g.arc(x + k * (108 + q * 16), y + 16, 4.5, 0, 6.3); g.fill(); }
+  m.reels.forEach((r, i) => {
+    const q = x + (i - 1) * 116, top = y + 32, cell = 66, c = Math.floor(r.at), part = r.at - c, still = m.t >= r.stop, pop = still ? Math.max(0, 1 - (m.t - r.stop) * 4) : 0;
+    const what = k => k >= r.cells ? r.id : own[(k * 5 + r.n) % own.length] || r.id;
+    box(q - 50, top, 100, cell, { seed: 673 + i, w: 3, fill: still ? "#fffbe6" : "#e9e2d0" }); g.save(); g.beginPath(); g.rect(q - 48, top + 2, 96, cell - 4); g.clip();
+    icon(what(c), q, top + cell / 2 + part * cell, 1.15 + pop * 0.5); if (part > 0) icon(what(c + 1), q, top + cell / 2 + (part - 1) * cell, 1.15); g.restore();
+    if (still && (m.boss || done)) box(q - 50, top, 100, cell, { seed: 673 + i, w: 5, fill: null, col: "#c2382e" });
+    if (m.boss && still) { write(nameOfPrize(r.id), q, y + 116, 14, { bold: true, max: 110 }); write(r.rank ? `Rank ${r.rank}` : "+2% damage", q, y + 135, 14, { bold: true, col: "#4c5f1f" }); }
+  });
+  if (!m.boss && done) { const r = m.reels[0]; write(`${nameOfPrize(r.id)}  ${r.rank ? "Rank " + r.rank : "+2% damage"}`, x, y + 126, 21, { bold: true, max: w - 30 }); }
+  if (done && won.size) { // what your friends got
+    const all = [...won].filter(([slot]) => G.mates.some(q => q.slot === slot)), wide = ([, o]) => 40 + Math.max(1, o.ids.length) * 27, sum = all.reduce((n, o) => n + wide(o) + 8, -8); let at = x - sum / 2;
+    for (const o of all) { const c = CREW[o[0]], q = G.mates.find(q => q.slot === o[0]); box(at, y + h + 5, wide(o), 32, { seed: 680 + o[0], w: 2.4, col: c.col, fill: c.pale }); monster(q.kind, at + 19, y + h + 24, 1, { size: 0.36, still: true }); (o[1].ids.length ? o[1].ids : ["rage"]).forEach((id, i) => icon(id, at + 48 + i * 27, y + h + 21, 0.5)); at += wide(o) + 8; }
+  }
+  g.globalAlpha = 1;
+}
+const nameOfPrize = id => id === "rage" ? "Ancient Rage" : SKILLS[id].name;
 const bit = o => { if (bits.length < 260) bits.push({ t: 0, vx: 0, vy: 0, ...o }); };
 const farAway = (x, y) => Math.abs(x - eye.x) > VW / 2 + 200 || Math.abs(y - eye.y) > VH / 2 + 200; // something a friend does, out of sight
 const lasted = () => G.t - G.from; // skipped ages don't count
 function bankRun() { bank.runs++; newBest = lasted() > bank.best; if (newBest) bank.best = lasted(); save(); }
 function happen(e) { // the rules tell us what happened
-  const [k, x, y, a, b] = e; if (["down", "coin", "era", "over", "elite", "chest"].includes(k) || !farAway(x, y)) sound(k);
+  const [k, x, y, a, b] = e; if (k === "prize") { if (b !== G.me) won.set(b, { ids: a, t: 0 }); return; }
+  if (k === "super" && b === G.me && (loot || chests.length)) { later.push(e); return; } // the slot machine first
+  if (["down", "coin", "era", "over", "elite", "chest"].includes(k) || !farAway(x, y)) sound(k);
   if (k === "ko") { bit({ k: "pop", x, y, life: 0.28 }); bit({ k: "hat", x, y: y - 14, vx: rnd(x + time) * 160, vy: -120, life: 0.6, col: COAT[a] }); }
   if (k === "gem") return;
   if (k === "coin") { bank.coins += a; save(); bit({ k: "text", x, y: y - 16, vy: -40, life: 0.9, say: "+" + a, col: "#a87408" }); }
@@ -1626,7 +1733,7 @@ function happen(e) { // the rules tell us what happened
   if (k === "tail") bit({ k: "arc", x, y, a, r: b, life: 0.24 });
   if (k === "club") bit({ k: "arc", x, y, a, r: b, life: 0.24, col: "#b98a4e" });
   if (k === "elite" && !(banner && banner.gold)) banner = { t: 0, say: a > 1 ? "A GOLDEN BOSS!" : "A GOLDEN FOE!", sub: a > 1 ? "Beat it: its chest upgrades 3 of your skills" : "Beat it to open its treasure chest" };
-  if (k === "chest") { loot = { t: 0, boss: a > 1, got: b }; bit({ k: "chest", x, y, life: 2.2 }); for (let i = 0; i < 14; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.449) * 170, vy: Math.sin(i * 0.449) * 170, life: 0.9 }); }
+  if (k === "chest") { chests.push(machine(a > 1, b)); bit({ k: "chest", x, y, life: 2.2 }); for (let i = 0; i < 14; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.449) * 170, vy: Math.sin(i * 0.449) * 170, life: 0.9 }); }
   if (k === "spin") bit({ k: "spin", x, y, r: a, life: 0.3 });
   if (k === "super") { for (let i = 0; i < 16; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.393) * 190, vy: Math.sin(i * 0.393) * 190, life: 0.9 }); bit({ k: "wave", x, y, r: 200, life: 0.6, col: GOLD }); if (b === G.me) banner = { t: -1, say: PAIRS[a][1].toUpperCase() + "!", sub: PAIRS[a][2], gold: true }; else bit({ k: "text", x, y: y - 66, vy: -18, life: 2, say: PAIRS[a][1] + "!", col: "#a87408" }); }
   if (k === "slash") bit({ k: "arc", x, y, a, r: b, life: 0.22, col: "#cfc9bd" });
@@ -1767,10 +1874,10 @@ function drawTop() {
   g.globalAlpha = 0.62; g.fillStyle = PAPER; g.fillRect(6, 20, 206, 134); g.fillRect(VW / 2 - 74, 20, 148, 56); g.fillRect(VW - 174, 20, 168, 64); g.globalAlpha = 1;
   write("Level " + G.level, 14, 42, 20, { align: "left", bold: true });
   box(14, 52, 190, 17, { w: 2.4, seed: 141, amp: 1 }); g.fillStyle = p.hp < p.max * 0.3 ? RED : "#7fb556"; g.fillRect(17, 55, 184 * p.hp / p.max, 11); write(`${Math.ceil(p.hp)} / ${Math.round(p.max)}`, 109, 66, 12, { bold: true });
-  const slots = (list, y, r) => { for (let i = 0; i < TUNE.slots; i++) { const x = 30 + i * 38, id = list[i], gold = id && (r ? G.actives.some(a => PAIRS[a][0] === id && Rules.sup(G, a)) : Rules.sup(G, id)); g.globalAlpha = id ? 0.95 : 0.45; stamp(picture("slot" + r + (gold ? "g" : ""), 40, 40, () => box(-16, -16, 32, 32, { w: gold ? 3 : 2, seed: 142, amp: 1.4, fill: gold ? "#ffdf7a" : r ? "#f0f4e6" : PAPER })), x, y); if (id) { icon(id, x, y - 2, 0.62); for (let k = 0; k < Rules.rank(G, id); k++) { g.fillStyle = GOLD; g.fillRect(x - 13 + k * 5.4, y + 10, 4, 4); } } } g.globalAlpha = 1; };
+  const slots = (list, y, r) => { for (let i = 0; i < TUNE.slots; i++) { const x = 30 + i * 38, id = list[i], gold = id && (r ? G.actives.some(a => PAIRS[a][0] === id && isSup(a)) : isSup(id)); g.globalAlpha = id ? 0.95 : 0.45; stamp(picture("slot" + r + (gold ? "g" : ""), 40, 40, () => box(-16, -16, 32, 32, { w: gold ? 3 : 2, seed: 142, amp: 1.4, fill: gold ? "#ffdf7a" : r ? "#f0f4e6" : PAPER })), x, y); if (id) { icon(id, x, y - 2, 0.62); for (let k = 0; k < Rules.rank(G, id) - hidden(id); k++) { g.fillStyle = GOLD; g.fillRect(x - 13 + k * 5.4, y + 10, 4, 4); } } } g.globalAlpha = 1; };
   slots(G.actives, 94, 0); slots(G.passives, 132, 1);
   write(clock(G.t), VW / 2, 50, 30, { bold: true }); write(ERAS[G.era].name, VW / 2, 70, 14, { col: Rules.waveOn(G) ? RED : SOFT, bold: true });
-  if (Rules.waveOn(G) && Math.floor(time * 3) % 2) write("BIG WAVE!", VW / 2, 98, 22, { col: RED, bold: true });
+  if (Rules.waveOn(G) && Math.floor(time * 3) % 2) write("BIG WAVE!", VW / 2, loot ? -50 : 98, 22, { col: RED, bold: true });
   stamp(coinPicture(), VW - 150, 40); write(String(bank.coins), VW - 130, 48, 22, { align: "left", bold: true }); write(G.kills + " beaten", VW - 76, 76, 13, { col: SOFT });
   ring(VW - 36, 42, 19, { fill: PAPER, w: 2.4, seed: 143 }); for (const x of [-5, 5]) pencil([[VW - 36 + x, 35], [VW - 36 + x, 49]], { w: 4, amp: 0.4 });
   for (const b of pads()) {
@@ -1785,13 +1892,8 @@ function drawTop() {
   if (stick) { g.globalAlpha = 0.5; ring(stick.x0, stick.y0, 58, { w: 3, col: SOFT, seed: 151 }); g.globalAlpha = 0.8; ring(stick.x0 + stick.x * 48, stick.y0 + stick.y * 48, 25, { fill: PAPER, w: 3, seed: 152 }); g.globalAlpha = 1; }
   else if (touch) { g.globalAlpha = 0.28; ring(120, VH - 110, 58, { w: 3, col: SOFT, seed: 151 }); ring(120, VH - 110, 25, { fill: PAPER, w: 3, seed: 152 }); g.globalAlpha = 1; }
   if (G.t < 7 && !G.choices) write(`${touch ? "Slide your left thumb to walk" : "Walk with W A S D"}. Your ${MONSTERS[G.kind].auto} works by itself!`, VW / 2, VH - 60, 20, { bold: true });
-  if (banner) { const q = banner.t, a = Math.min(1, q * 3, (3.4 - q) * 2, banner.gold ? 1 : 9); g.globalAlpha = Math.max(0, banner.gold ? Math.min(1, (3.4 - q) * 2) : a); box(VW / 2 - 230, 150, 460, 104, { seed: 153, w: 4, fill: banner.gold ? "#ffe9a8" : PAPER }); write(banner.say, VW / 2, 200, 38, { bold: true, max: 440 }); write(banner.sub, VW / 2, 234, 18, { col: banner.gold ? INK : SOFT, max: 440 }); g.globalAlpha = 1; }
-  if (loot) { // what was in the chest
-    const n = Math.max(1, loot.got.length), w = Math.max(290, n * 176 + 24), x = VW / 2 - w / 2, y = banner ? 420 : 150; // never on top of the player
-    g.globalAlpha = Math.max(0, Math.min(1, loot.t * 5, (4.5 - loot.t) * 2)); box(x, y, w, 96, { seed: 672, w: 4, fill: "#fff3c4" }); write(loot.boss ? "BOSS TREASURE!" : "TREASURE!", VW / 2, y + 26, 19, { bold: true, col: "#8a5a00" });
-    if (!loot.got.length) write("Everything is full: more damage instead", VW / 2, y + 62, 15, { bold: true });
-    loot.got.forEach(([id, r], i) => { const q = VW / 2 + (i - (n - 1) / 2) * 176; icon(id, q - 60, y + 60, 0.9); write(SKILLS[id].name, q + 24, y + 58, 14, { bold: true, max: 118 }); write(`Rank ${r}`, q + 24, y + 78, 14, { col: "#5f7f43", bold: true }); }); g.globalAlpha = 1;
-  }
+  if (banner && !loot) { const q = banner.t, a = Math.min(1, q * 3, (3.4 - q) * 2, banner.gold ? 1 : 9); g.globalAlpha = Math.max(0, banner.gold ? Math.min(1, (3.4 - q) * 2) : a); box(VW / 2 - 230, 150, 460, 104, { seed: 153, w: 4, fill: banner.gold ? "#ffe9a8" : PAPER }); write(banner.say, VW / 2, 200, 38, { bold: true, max: 440 }); write(banner.sub, VW / 2, 234, 18, { col: banner.gold ? INK : SOFT, max: 440 }); g.globalAlpha = 1; }
+  if (loot) drawMachine();
   if (net) groupHud();
 }
 
@@ -1803,7 +1905,7 @@ function button(t, x, y, w, h, go, o = {}) { // middle at x, y
   hot.push({ x, y, w, h, go });
 }
 const shade = () => { g.fillStyle = "rgba(239,230,210,.78)"; g.fillRect(0, 0, VW, VH); };
-function begin(run) { G = run; state = "play"; bits = []; loot = null; eye.x = G.p.x; eye.y = G.p.y; eye.free = 0; banner = { t: 0, say: ERAS[G.era].name, sub: G.waiting > 2 ? "Quick, pick your skills!" : "Survive as long as you can" }; fingers.clear(); stick = null; shake = redFlash = 0; behind = 0; save(); }
+function begin(run) { G = run; state = "play"; bits = []; loot = null; chests.length = later.length = 0; won.clear(); eye.x = G.p.x; eye.y = G.p.y; eye.free = 0; banner = { t: 0, say: ERAS[G.era].name, sub: G.waiting > 2 ? "Quick, pick your skills!" : "Survive as long as you can" }; fingers.clear(); stick = null; shake = redFlash = 0; behind = 0; save(); }
 function start(kind = bank.kind) { if (net) return; bank.kind = kind; begin(Rules.newRun({ up: bank.up, kind })); }
 function drawPick() { // alone: which monster do you want to be?
   drawGround(0, 900 + time * 14, 300); const mid = VW / 2; write("CHOOSE YOUR MONSTER", mid, 84, 42, { bold: true });
@@ -1824,6 +1926,7 @@ function drawTitle() {
   stamp(coinPicture(), mid - 30, 556); write(String(bank.coins), mid - 8, 564, 22, { bold: true, align: "left" });
   write(bank.best ? `Longest run: ${clock(bank.best)}` : "Pick a monster and see how long you last", mid, 602, 17, { col: SOFT });
   if (fresh.newer) drawUpdate(); else { button(fresh.busy ? "..." : "REFRESH", VW - 76, 34, 124, 42, () => refresh(), { size: 18 }); write(`Version ${RELEASE}`, VW - 150, 40, 14, { col: SOFT, align: "right" }); }
+  musicButton(84, 34, 140, 42, 16);
   if (fresh.sayT > 0) write(fresh.say, mid, 178, 19, { bold: true, col: RED });
 }
 let storeBack = "title", storePage = 0;
@@ -1890,7 +1993,7 @@ function drawTeamCards() {
 function pick(i) { // 9 = deal other cards
   if (guard > 0) return; if (i === 9) { if (Rules.reroll(G)) { guard = 0.35; sound("level"); } return; }
   if (!Rules.choose(G, i)) return; guard = G.choices ? 0.35 : 0; behind = 0; }
-function drawPause() { shade(); drawPairs(548); write("PAUSED", VW / 2, 190, 48, { bold: true }); button("KEEP GOING", VW / 2, 280, 280, 64, () => { state = "play"; behind = 0; }); button(muted ? "SOUND: OFF" : "SOUND: ON", VW / 2, 360, 280, 64, () => { muted = !muted; }); button("GIVE UP", VW / 2, 440, 280, 64, () => { G.over = true; happen(["over", 0, 0]); }); }
+function drawPause() { shade(); drawPairs(548); write("PAUSED", VW / 2, 190, 48, { bold: true }); button("KEEP GOING", VW / 2, 280, 280, 64, () => { state = "play"; behind = 0; }); button(muted ? "SOUND: OFF" : "SOUND: ON", VW / 2 - 110, 360, 210, 64, () => { muted = !muted; }, { size: 20 }); musicButton(VW / 2 + 110, 360, 210, 64); button("GIVE UP", VW / 2, 440, 280, 64, () => { G.over = true; happen(["over", 0, 0]); }); }
 function drawOver() {
   shade(); const mid = VW / 2; write(G.mates.length ? "They got you all." : "They got you.", mid, 130, 46, { bold: true }); write(newBest ? "Your longest run yet!" : `Longest run: ${clock(bank.best)}`, mid, 168, 20, { col: newBest ? "#a87408" : SOFT, bold: newBest });
   [["You lasted", clock(lasted())], ["Villagers beaten", G.kills], ["Level", G.level], ["Coins found", G.coins]].forEach(([a, b], i) => { write(a, mid - 20, 226 + i * 38, 22, { align: "right" }); write(String(b), mid + 20, 226 + i * 38, 24, { align: "left", bold: true }); });
@@ -1915,7 +2018,7 @@ addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
   if (e.repeat) return; wakeSound(); touch = false; const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
-  if (e.code === "KeyM") muted = !muted;
+  if (e.code === "KeyM") { const on = muted && !bank.music; muted = !on; setMusic(on); } // everything off, or everything on
   if (e.code === "Escape" || e.code === "KeyP") { if (state === "play") return pause(); if (state === "pause") { state = "play"; behind = 0; } else if (state === "store") state = net ? "group" : storeBack; else if (state === "pick" || state === "group" && !net) state = "title"; return; }
   if (state === "group" && !net) { const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (d) typeDigit(d[1]); else if (e.code === "Backspace") typed = ""; else if (e.code === "Enter" && typed.length === 2) joinGroup(typed); return; }
   if (net && playing() && G.choices) { const c = /^(?:Digit|Numpad)([4-6])$/.exec(e.code); if (c) return pick(c[1] - 4); if (e.code === "KeyR") return pick(9); }
@@ -2148,8 +2251,8 @@ function drawGroup() {
 }
 function drawGroupMenu() { // the pause button in a group
   shade(); const mid = VW / 2; write("THE GAME GOES ON!", mid, 84, 40, { bold: true, col: RED }); write(`Code  ${net.code}`, mid, 124, 26, { bold: true }); rosterRow(226);
-  button("KEEP PLAYING", mid, 344, 300, 62, () => { net.menu = false; net.sure = -1; }); button(muted ? "SOUND: OFF" : "SOUND: ON", mid - 125, 426, 230, 56, () => { muted = !muted; }, { size: 20 });
-  button(net.sureLeave ? "REALLY LEAVE?" : "LEAVE", mid + 125, 426, 230, 56, () => { if (net.sureLeave) leaveGroup(); else net.sureLeave = true; }, { size: 20 });
+  button("KEEP PLAYING", mid, 344, 300, 62, () => { net.menu = false; net.sure = -1; }); button(muted ? "SOUND: OFF" : "SOUND: ON", mid - 215, 426, 205, 56, () => { muted = !muted; }, { size: 20 }); musicButton(mid, 426, 205, 56);
+  button(net.sureLeave ? "REALLY LEAVE?" : "LEAVE", mid + 215, 426, 205, 56, () => { if (net.sureLeave) leaveGroup(); else net.sureLeave = true; }, { size: 20 });
   if (net.host) write(net.sureLeave ? "The run ends for everybody if you leave" : "Tap somebody twice to take them out", mid, 478, 16, { col: net.sureLeave ? RED : SOFT }); drawPairs(552);
 }
 function groupHud() { // how your friends are doing, your cards, and what's going on
@@ -2164,7 +2267,7 @@ function groupHud() { // how your friends are doing, your cards, and what's goin
 /* ---- 2m. THE LOOP ---- */
 let last = 0, behind = 0, slowFrames = 0;
 function update(dt) {
-  time += dt; guard -= dt; shake -= dt; redFlash -= dt; freshTick(dt); if (net) groupTick(dt);
+  time += dt; guard -= dt; shake -= dt; redFlash -= dt; freshTick(dt); musicTick(); if (net) groupTick(dt);
   if (state === "play" && !hostAway()) {
     behind = Math.min(behind + dt, 0.1);
     while (behind >= TUNE.dt && state === "play") {
@@ -2173,7 +2276,7 @@ function update(dt) {
       const list = G.fx; G.fx = []; list.forEach(happen);
     }
     if (G.fx.length) { const list = G.fx; G.fx = []; list.forEach(happen); }
-    look(dt); tapped = tapped.map(t => t - dt); if (banner && (banner.t += dt) > 3.4) banner = null; if (loot && (loot.t += dt) > 4.5) loot = null;
+    look(dt); tapped = tapped.map(t => t - dt); if (banner && !loot && (banner.t += dt) > 3.4) banner = null; if (net || !G.choices) lootTick(dt);
   }
   if (state === "play" && (net || !G.choices) || state === "over") { for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.k === "hat") b.vy += 420 * dt; } bits = bits.filter(b => b.t < b.life); }
 }

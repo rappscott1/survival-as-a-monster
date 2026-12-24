@@ -10,9 +10,10 @@ You are the monster. Townsfolk pour in from every side, and they keep getting be
 - **Skills:** tap the buttons on screen
 - **Level up:** collect gems, then pick one of three cards
 - **Super versions:** get a skill and its partner both to rank 5
-- **Golden foes:** beat one to open its treasure chest
+- **Golden foes:** beat one to open its treasure chest; everybody in the group wins an upgrade
 - **Store:** spend coins on upgrades you keep
 - **Group:** tap GROUP to start one; friends type the 2-digit code
+- **Music:** the MUSIC button is on the first screen and the pause screen
 
 Progress is saved in the browser.
 
