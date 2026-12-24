@@ -95,6 +95,8 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 - A new skill takes up a slot for the rest of the run **[You]**
 - A skill you already own can appear again. Picking it raises its rank, up to 5, and uses no extra slot.
 - Upgrades to skills you own come up 3 times as often as new skills **[You]**. Early on there is little to upgrade, so the first few level-ups still show more new skills.
+- A new building comes up 3 times as often as any other new skill **[You]**. Until you own one, every other lottery has a building for sure.
+- Each monster's must-haves come up 3 times as often when new, and twice as often as upgrades **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
 **Fairness rules [Proposed]:**
@@ -123,6 +125,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Everyone | Fireballs | Power | Meteor Shower | 14 big fireballs that fly through foes |
 | Everyone | Spinning Axe | Quick Recharge | Endless Axes | Five giant axes that never stop spinning |
 | Everyone | Barricade | Health | Castle Walls | Up to 5 long, tough walls that shoot twice as fast |
+| Everyone | Catapult | Stonemason | Fire Catapults | Up to 3 of them, throwing three burning rocks at a time |
 | Necromancer | Rusty Sword | Regen | Vampire Blade | Cuts all around you, and every foe it hits heals you |
 | Necromancer | Death Mark | Soul Harvest | Reaper's Mark | When you beat the marked foe it explodes, and the next one is marked |
 | Necromancer | Grave Hands | Quick Recharge | Graveyard | Hands in five places at once, and they hold much longer |
@@ -170,6 +173,7 @@ Anyone can pick these, but they work better for some monsters **[You]**.
 | Spinning Axe | Axe that circles you **[You]** | Ogre | Scientist |
 | Fireballs | Shoot out from you in several directions. Hits air. **[You]** | Dragon | Necromancer, Ogre |
 | Barricade | Builds a wall by itself between you and the nearest crowd. At rank 3 it becomes a tower that fights back. **[You]** | Dwarf | Dragon |
+| Catapult | Builds a catapult by itself where you stand. It lobs rocks at the biggest crowd. 1 at a time, 2 from rank 3 | Dwarf, Ogre | Necromancer |
 
 **[Proposed]** Strong means 30% better, weak means 25% worse, and everyone else is normal. For the Barricade, this covers its health as well as its damage. The card shows a thumbs up or down so players learn the matches.
 
@@ -188,7 +192,10 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 | Tesla Coil | Scientist | Zaps a foe and jumps to others | Skills, towers and buildings ready 6% to 14% sooner |
 | War Drum | Ogre | Its beat stuns and pushes foes | Hits hurt 9% to 21% less |
 
-- You can have 1 at a time, and 2 from rank 3. A new one replaces the oldest.
+- You can have 1 at a time, and 2 from rank 3.
+- **Improving:** once you have as many as you can, building again next to one makes it better, up to level 4, and repairs part of it. Each level adds 20% health, 10% damage, 6% reach and 12% more help for the base. The button then says "Improve" and a golden ring shows which one. Towers take longer for each next level. Barricades and Catapults improve by themselves while you stay close.
+- **Moving:** build somewhere else and the farthest one comes down. The new one keeps all but one of its levels. In a run that starts in a later age, buildings start at level 2.
+- **Camp, fort, castle:** 3, 5 or 8 buildings close together, everybody's counted (each friend raises those numbers by 1, 2 and 3). Each step makes gems fly to you from further away while you stand in it, repairs the buildings, and makes them hit 4% harder.
 - Two of the same sort don't add up: the best one counts. Different sorts do, so a mixed group makes the best base.
 - A building doesn't help itself.
 - Any monster that stands next to a building repairs it, 1.5% of its health a second. That includes friends' towers and walls.
@@ -203,6 +210,7 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 | Walk Speed **[You]** | +5% move speed |
 | Power | +8% damage |
 | Quick Recharge | −5% cooldowns |
+| Stonemason | Buildings have 10% more health and hit 6% harder. Needs a building |
 
 These last for one run and add to the permanent store upgrades. Everyone still starts with no regeneration. The balance bot must confirm that picking Regen alone doesn't break the 3 to 4 minute wall.
 
@@ -242,10 +250,10 @@ The tables below list each monster's own 11 skills, without its building from th
 
 | Skill | Kind | What it does |
 |---|---|---|
-| ★ Rusty Sword | Auto | Short slash at the nearest foe **[You]** |
+| ☆ Rusty Sword | Auto | Short slash at the nearest foe **[You]** |
 | Death Mark | Auto | Marks the toughest foe nearby. Minions focus it. |
 | Grave Hands | Auto | Hands burst from the ground and hold foes in place |
-| ☆ Raise Skeleton | Button | Summons a skeleton fighter. Holds several charges. **[You]** |
+| ★ Raise Skeleton | Button | Summons a skeleton fighter. Holds several charges. The skill you start with **[You]** |
 | Bone Shield | Button | Stationary wall. Monsters walk around it, foes stop to destroy it, and it breaks quickly. **[You]** |
 | Summon Golem | Button | One slow, tough golem on a long cooldown **[You]** |
 | Bone Archers | Passive | Some skeletons rise with bows. Hits air. |
@@ -260,10 +268,10 @@ The tables below list each monster's own 11 skills, without its building from th
 
 | Skill | Kind | What it does |
 |---|---|---|
-| ★ Sparking Pickaxe | Auto | Weak melee swing that also repairs structures |
+| ☆ Sparking Pickaxe | Auto | Weak melee swing that also repairs structures |
 | Rivet Gun | Auto | Fast, short-range shots. Hits air. |
 | Clockwork Mole | Auto | Digs around you and pops up under foes |
-| ☆ Bolt Tower | Button | Long-range tower. Hits air at reduced damage. Cap of 2, rising to 4 (6 made the Dwarf far too strong once upgrades came up more often). **[You]** |
+| ★ Bolt Tower | Button | Long-range tower. Hits air at reduced damage. Cap of 2, rising to 4 (6 made the Dwarf far too strong once upgrades came up more often). **[You]** |
 | Trap Kit | Button | Lays spikes. Higher ranks add snares, then tar. **[You]** |
 | Pack Up | Button | Pulls all your structures to your position |
 | Flak Tower | Passive | Every third tower built is a flak tower, strong against air |

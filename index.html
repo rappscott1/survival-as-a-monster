@@ -47,6 +47,15 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   calm: 2,             // and no foes come for this many seconds per level, so everybody can pick their skills
   baseReach: 170,      // buildings help everybody this close
   mend: [75, 0.015],   // a monster this close to a building repairs this part of its health every second
+  topLevel: 4,         // how far a building can be improved
+  workNear: 130,       // you improve a building this close to you
+  better: { hp: 0.2, hit: 0.1, reach: 0.06, help: 0.12 }, // what each level adds to a building
+  fort: [3, 5, 8],     // this many buildings close together make a camp, a fort and a castle
+  fortHit: 0.04,       // each of those steps makes the buildings hit this much harder
+  fortMend: 0.003,     // and repair this part of their health every second
+  fortMagnet: [0, 70, 120, 180], // and gems fly to you from this much further while you stand in it
+  building: 3,         // a new building comes up this many times as often as any other new skill
+  core: [3, 2],        // and so do the must-haves of each monster (CORE): [new ones, upgrades]
   slots: 5,            // active slots, and also passive slots
   maxRank: 5,
   upgrades: 3,         // on level-up cards, skills you own come up this many times as often as new ones
@@ -81,10 +90,10 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   need: level => Math.round(9 + (level - 1) * 9 + (level - 1) ** 2 * 1.6) // gems for the next level
 };
 
-const MONSTERS = { // the monsters you can be. start = the skill you always have, auto = what works by itself
+const MONSTERS = { // the monsters you can be. start = the skill you always have, auto = it works by itself and is called this, tip = it is a button, and this is what it does
   dragon: { name: "Dragon", health: 112, speed: 160, start: "breath", auto: "fire", say: "Burns whole crowds and raises babies" },
-  necro: { name: "Necromancer", health: 80, speed: 150, start: "sword", auto: "sword", say: "Weak alone, but never alone: raises the dead" },
-  dwarf: { name: "Evil Dwarf", health: 110, speed: 134, start: "pick", auto: "pickaxe", say: "Builds towers and traps, then dares them to come" },
+  necro: { name: "Necromancer", health: 80, speed: 150, start: "skel", tip: "raise skeletons", say: "Weak alone, but never alone: raises the dead" },
+  dwarf: { name: "Evil Dwarf", health: 110, speed: 134, start: "tower", tip: "build a tower", say: "Builds towers and traps, then dares them to come" },
   sci: { name: "Evil Scientist", health: 85, speed: 152, start: "aura", auto: "toxic cloud", say: "Fragile, with a toxic cloud and huge explosions" },
   ogre: { name: "Ogre", health: 120, speed: 142, start: "club", auto: "club", say: "Sends villagers flying into each other" }
 };
@@ -114,15 +123,16 @@ const FOES = { // r = size. far = stops this far away and throws things. aim = h
 const KIN = { // helpers and things you build. seen = foes this close go for it. block = stops arrows and rocks. struct = built, not alive
   egg:      { r: 12, seen: 50 },
   baby:     { r: 10, seen: 90 },
-  skel:     { r: 11, seen: 80, block: true, hp: 60, speed: 150, reach: 24, gap: 0.65, hit: 10 },
+  skel:     { r: 11, seen: 80, block: true, hp: 66, speed: 150, reach: 24, gap: 0.65, hit: 11 },
   archer:   { r: 11, seen: 70, block: true, hp: 44, speed: 140, reach: 190, gap: 1, hit: 10, dart: "arrow" },
   golem:    { r: 21, seen: 150, block: true, hp: 400, speed: 84, reach: 36, gap: 1.5, hit: 24, splash: 64, push: 260 },
   creature: { r: 18, seen: 110, block: true, hp: 300, speed: 132, reach: 32, gap: 0.95, hit: 20, splash: 46, push: 140 },
   mutant:   { r: 12, seen: 60, block: true, hp: 40, speed: 150, reach: 23, gap: 0.7, hit: 8, life: 10 },
   igor:     { r: 10, seen: 0, hp: 1 },
-  tower:    { r: 15, seen: 70, block: true, struct: true, hp: 100, reach: 290, gap: 0.6, hit: 11, dart: "bolt" },
+  tower:    { r: 15, seen: 70, block: true, struct: true, hp: 100, reach: 290, gap: 0.6, hit: 8, dart: "bolt" },
   flak:     { r: 15, seen: 70, block: true, struct: true, hp: 100, reach: 290, gap: 1, hit: 12, dart: "flak" },
   wall:     { r: 9, seen: 70, block: true, struct: true, hp: 95, reach: 230, gap: 1.2, hit: 6, dart: "bolt" },
+  catapult: { r: 16, seen: 70, block: true, struct: true, hp: 95, reach: 340, gap: 2.8, hit: 13 },
   bones:    { r: 9, seen: 80, block: true, hp: 120 },
   // base = also helps every monster and building near it, a friend's too: how much at rank r
   nest:     { r: 17, seen: 70, block: true, struct: true, hp: 130, base: r => 0.05 + 0.02 * r },  // hit harder
@@ -147,21 +157,22 @@ const SKILLS = {
   boom:    { kind: "A", name: "Boomerang", fit: { necro: TUNE.strong, sci: TUNE.strong, dwarf: TUNE.weak }, say: r => r < 2 ? "Flies out and back all by itself" : r === 3 || r === 5 ? "One more boomerang" : "Hits harder" },
   balls:   { kind: "A", name: "Fireballs", fit: { dragon: TUNE.strong, ogre: TUNE.weak, necro: TUNE.weak }, say: r => r < 2 ? "Shoot out from you in all directions" : r === 4 ? "1 more, and they fly through a foe" : "1 more fireball, and all hit harder" },
   axe:     { kind: "A", name: "Spinning Axe", fit: { ogre: TUNE.strong, sci: TUNE.weak }, say: r => r < 2 ? "Axes circle around you for a while" : r === 3 || r === 5 ? "One more axe" : "Hits harder" },
-  wall:    { kind: "A", name: "Barricade", fit: { dwarf: TUNE.strong, dragon: TUNE.weak }, say: r => r < 2 ? "Builds a wall between you and the crowd" : r === 3 ? "The wall becomes a tower that shoots back" : r === 5 ? "One more wall, and all are tougher" : "Tougher and built sooner" },
-  nest:    { kind: "A", of: "dragon", name: "Fire Nest", button: true, say: r => r < 2 ? "Burns foes that come close. Everyone near it hits harder" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
-  crypt:   { kind: "A", of: "necro", name: "Bone Crypt", button: true, say: r => r < 2 ? "Skeletons climb out of it. Heals everyone near it, and buildings too" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
-  coil:    { kind: "A", of: "sci", name: "Tesla Coil", button: true, say: r => r < 2 ? "Zaps foes. Near it, all skills and towers are ready sooner" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
-  drum:    { kind: "A", of: "ogre", name: "War Drum", button: true, say: r => r < 2 ? "Its beat stuns foes. Hits hurt everyone near it less" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
-  sword:   { kind: "A", of: "necro", name: "Rusty Sword", say: r => r < 2 ? "A quick slash at the nearest foe" : r === 3 || r === 5 ? "Hits harder and reaches further" : "Hits harder" },
+  wall:    { kind: "A", builds: true, name: "Barricade", fit: { dwarf: TUNE.strong, dragon: TUNE.weak }, say: r => r < 2 ? "Builds a wall between you and the crowd" : r === 3 ? "The wall becomes a tower that shoots back" : r === 5 ? "One more wall, and all are tougher" : "Tougher and built sooner" },
+  catapult:{ kind: "A", builds: true, name: "Catapult", fit: { dwarf: TUNE.strong, ogre: TUNE.strong, necro: TUNE.weak }, say: r => r < 2 ? "Builds a catapult that lobs rocks at the biggest crowd" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger and built sooner" },
+  nest:    { kind: "A", of: "dragon", name: "Fire Nest", button: true, builds: true, say: r => r < 2 ? "Burns foes that come close. Everyone near it hits harder" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
+  crypt:   { kind: "A", of: "necro", name: "Bone Crypt", button: true, builds: true, say: r => r < 2 ? "Skeletons climb out of it. Heals everyone near it, and buildings too" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
+  coil:    { kind: "A", of: "sci", name: "Tesla Coil", button: true, builds: true, say: r => r < 2 ? "Zaps foes. Near it, all skills and towers are ready sooner" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
+  drum:    { kind: "A", of: "ogre", name: "War Drum", button: true, builds: true, say: r => r < 2 ? "Its beat stuns foes. Hits hurt everyone near it less" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
+  sword:   { kind: "A", of: "necro", name: "Rusty Sword", first: true, say: r => r < 2 ? "A quick slash at the nearest foe" : r === 3 || r === 5 ? "Hits harder and reaches further" : "Hits harder" },
   mark:    { kind: "A", of: "necro", name: "Death Mark", say: r => `Marks the toughest foe near you. It takes ${30 + r * 10}% more damage, and your minions go for it` },
   grasp:   { kind: "A", of: "necro", name: "Grave Hands", say: r => r < 2 ? "Hands burst from the ground and hold foes" : r === 4 ? "Hands in two places at once" : "Hold longer and grab more foes" },
-  skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, first: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 3 at once" : `Up to ${r + 2} skeletons, and tougher ones` },
+  skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 3 at once" : `Up to ${r + 2} skeletons, and tougher ones` },
   bones:   { kind: "A", of: "necro", name: "Bone Shield", button: true, say: r => r < 2 ? "A wall of bones. You walk through it, foes have to break it" : "Longer, tougher and ready sooner" },
   golem:   { kind: "A", of: "necro", name: "Summon Golem", button: true, say: r => r < 2 ? "One slow, tough golem that foes can't ignore" : "Tougher, stronger and ready sooner" },
-  pick:    { kind: "A", of: "dwarf", name: "Sparking Pickaxe", say: r => r < 2 ? "A small swing that also repairs what you built" : "Hits harder and repairs more" },
+  pick:    { kind: "A", of: "dwarf", name: "Sparking Pickaxe", first: true, say: r => r < 2 ? "A small swing that also repairs what you built" : "Hits harder and repairs more" },
   rivet:   { kind: "A", of: "dwarf", name: "Rivet Gun", say: r => r < 2 ? "Fast shots at foes close by" : r === 4 ? "Rivets fly through a foe" : "Hits harder" },
   mole:    { kind: "A", of: "dwarf", name: "Clockwork Mole", say: r => r < 2 ? "Digs around and pops up under foes" : r === 3 || r === 5 ? "One more mole" : "Hits harder" },
-  tower:   { kind: "A", of: "dwarf", name: "Bolt Tower", button: true, first: true, say: r => r < 2 ? "Builds a tower with a long reach, up to 2 at once" : `Up to ${2 + Math.floor(r / 2)} towers, and stronger ones` },
+  tower:   { kind: "A", of: "dwarf", name: "Bolt Tower", button: true, builds: true, say: r => r < 2 ? "Builds a tower with a long reach, up to 2 at once" : `Up to ${2 + Math.floor(r / 2)} towers, and stronger ones. Press next to them to improve them` },
   traps:   { kind: "A", of: "dwarf", name: "Trap Kit", button: true, say: r => r < 2 ? "Lays spikes where you stand" : r === 3 ? "Snares: foes get stuck when they step in" : r === 5 ? "Tar: foes can only crawl through" : "Sharper spikes over more ground" },
   pack:    { kind: "A", of: "dwarf", name: "Pack Up", button: true, say: r => r < 2 ? "Pulls everything you built to you" : "Repairs more, and is ready sooner" },
   aura:    { kind: "A", of: "sci", name: "Toxic Cloud", say: r => r < 2 ? "Hurts everything close to you" : r === 3 || r === 5 ? "Stronger and wider" : "Stronger" },
@@ -181,6 +192,7 @@ const SKILLS = {
   walk:    { kind: "P", name: "Walk Speed", say: () => "Walk 5% faster" },
   power:   { kind: "P", name: "Power", say: () => "+8% damage" },
   quick:   { kind: "P", name: "Quick Recharge", say: () => "All skills are ready 5% sooner" },
+  mason:   { kind: "P", builds: true, name: "Stonemason", needs: ["wall", "catapult", "tower", "nest", "crypt", "coil", "drum"], say: r => `Buildings: ${r * 10}% more health, ${r * 6}% more damage` },
   ground:  { kind: "P", of: "dragon", name: "Burning Ground", say: r => r < 2 ? "Your fire leaves flames on the ground" : "Hotter flames that burn longer" },
   bond:    { kind: "P", of: "dragon", name: "Brood Bond", needs: "egg", say: r => r < 2 ? "Babies grow bigger and stronger as they get older" : "Babies grow even faster" },
   hide:    { kind: "P", of: "ogre", name: "Thick Hide", say: r => `Every hit hurts ${r} less` },
@@ -194,15 +206,20 @@ const SKILLS = {
   legion:  { kind: "P", of: "necro", name: "Undying Legion", needs: "skel", say: r => `${r} more skeletons, and ${r * 8}% get up again when they fall` },
   pact:    { kind: "P", of: "necro", name: "Dark Pact", needs: ["skel", "golem", "crypt"], say: r => `A minion takes ${r * 8}% of every hit meant for you` },
   flak:    { kind: "P", of: "dwarf", name: "Flak Tower", needs: "tower", say: r => r < 2 ? "Every third tower fires shells that burst" : "Bigger, stronger bursts" },
-  forge:   { kind: "P", of: "dwarf", name: "Forge Fire", needs: ["tower", "wall"], say: r => `Things you built close together shoot ${r * 8}% faster` },
-  over:    { kind: "P", of: "dwarf", name: "Overbuilt", needs: ["tower", "wall"], say: r => `What you build has ${r * 15}% more health, and explodes when it breaks` },
+  forge:   { kind: "P", of: "dwarf", name: "Forge Fire", needs: ["tower", "wall", "catapult"], say: r => `Things you built close together shoot ${r * 8}% faster` },
+  over:    { kind: "P", of: "dwarf", name: "Overbuilt", needs: ["tower", "wall", "catapult"], say: r => `What you build has ${r * 15}% more health, and explodes when it breaks` },
   builder: { kind: "P", of: "dwarf", name: "Master Builder", needs: "tower", say: r => r % 2 ? "One more tower at once, and all are built 8% sooner" : "Towers are ready 8% sooner" },
-  turf:    { kind: "P", of: "dwarf", name: "Home Turf", needs: ["tower", "wall", "traps"], say: r => `Hits hurt ${r * 6}% less near things you built and traps` },
+  turf:    { kind: "P", of: "dwarf", name: "Home Turf", needs: ["tower", "wall", "catapult", "traps"], say: r => `Hits hurt ${r * 6}% less near things you built and traps` },
   mutagen: { kind: "P", of: "sci", name: "Mutagen", say: r => `${3 + r * 3}% of foes beaten in your cloud turn into mutants on your side` },
   unstable:{ kind: "P", of: "sci", name: "Unstable Formula", needs: ["dyna", "overload"], say: r => `Your buttons have a ${r * 8}% chance to work twice` },
   bang:    { kind: "P", of: "sci", name: "Bigger Bang", needs: "dyna", say: () => "Dynamite covers 8% more" },
   static:  { kind: "P", of: "sci", name: "Static Charge", needs: ["storm", "overload"], say: r => `Lightning stuns for ${(r * 0.2).toFixed(1)} s and jumps to one more foe` },
   notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: "dyna", say: r => `Each button you use makes the others ready ${(r * 0.4).toFixed(1)} s sooner` }
+};
+
+const CORE = { // what each monster is all about. These cards come up more often
+  dragon: ["egg", "bond"], necro: ["skel", "legion", "archers", "burst"], dwarf: ["tower", "wall", "catapult", "mason", "builder", "forge", "flak"],
+  sci: ["dyna", "bang", "creature"], ogre: ["club", "hands", "stomp"]
 };
 
 /* Every active has a partner: a passive. When both are at full rank, the active turns into its super version.
@@ -217,6 +234,7 @@ const PAIRS = {
   balls:   ["power", "Meteor Shower", "14 big fireballs that fly through foes"],
   axe:     ["quick", "Endless Axes", "Five giant axes that never stop spinning"],
   wall:    ["health", "Castle Walls", "Up to 5 long, tough walls that shoot twice as fast"],
+  catapult:["mason", "Fire Catapults", "Up to 3 of them, throwing three burning rocks at a time"],
   sword:   ["regen", "Vampire Blade", "Cuts all around you, and every foe it hits heals you"],
   mark:    ["harvest", "Reaper's Mark", "When you beat the marked foe it explodes, and the next one is marked"],
   grasp:   ["quick", "Graveyard", "Hands in five places at once, and they hold much longer"],
@@ -324,6 +342,7 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
     foes: [], byId: new Map(), foeId: 0, shots: [], stones: [], flames: [], brood: [], drops: [], finds: [], nextFind: 0, nextElite: TUNE.eliteGap, elites: 0,
     gems: 0, level: 1, waiting: 0, lotteries: 0, choices: null,
     coins: 0, kills: 0, nextCoin: 0, toSpawn: 0, nextMob: TUNE.mobGap,
+    fort: 0, forts: 0, fortTold: 0, fortAt: 0, // the camp, fort or castle you stand in: 0 to 3, and how many buildings it has
     breath: null, id: 1, over: false, rage: 0, bonus: 0, // bonus = chest upgrades you missed by starting later. You get them after your first cards
     by: "", mark: null, cloud: 0, noCloud: 0, again: null, base: {}, towers: 0, rerolls: 0, wind: 0, extra: 0, // by = who does the damage right now: you, "kin" (your helpers) or "friend"
     fx: [] // things that happened, for drawing and sound
@@ -351,7 +370,7 @@ const area = G => 1 + 0.05 * up(G, "reach");
 const wait = G => (1 - (G.base.coil || 0)) * (1 - 0.04 * up(G, "haste")) * (1 - 0.05 * rank(G, "quick"));
 const walkSpeed = G => MONSTERS[G.kind].speed * (1 + 0.03 * up(G, "swift")) * (1 + 0.05 * rank(G, "walk"));
 const healing = G => (G.base.crypt || 0) + 0.3 * up(G, "regen") + 0.1 * rank(G, "regen");
-const magnet = G => TUNE.magnet * (1 + 0.15 * up(G, "magnet"));
+const magnet = G => TUNE.magnet * (1 + 0.15 * up(G, "magnet")) + TUNE.fortMagnet[G.fort];
 const waveOn = G => G.t % TUNE.eraTime > TUNE.eraTime - TUNE.waveTime;
 
 /* ---- 1e. the lottery ---- */
@@ -379,9 +398,11 @@ function deal(G, not = []) { // 3 mixed cards, with at least one active and one 
   let pool = canLearn(G); const cards = []; if (pool.length >= 3 + not.length) pool = pool.filter(id => !not.includes(id));
   const take = test => { // first decide: an upgrade or something new? Then any skill of that sort, or whatever is left
     let some = pool.filter(id => !cards.includes(id) && test(SKILLS[id])); const own = G.rand() * (TUNE.upgrades + 1) < TUNE.upgrades, sort = some.filter(id => rank(G, id) > 0 === own); if (sort.length) some = sort;
-    if (some.length) cards.push(some[Math.floor(G.rand() * some.length)]);
+    if (!some.length) return; const often = id => { const own = rank(G, id) ? 1 : 0; return CORE[G.kind].includes(id) ? TUNE.core[own] : SKILLS[id].builds && !own ? TUNE.building : 1; }; let n = G.rand() * some.reduce((q, id) => q + often(id), 0); // buildings and must-haves come up more
+    cards.push(some.find(id => (n -= often(id)) < 0) || some[0]);
   };
-  if (!G.lotteries) take(s => s.first); // the egg or the stomp is always in your first lottery
+  if (!G.lotteries) take(s => s.first); // the egg, the stomp or the sword is always in your first lottery
+  if (G.lotteries % 2 && !G.actives.some(id => SKILLS[id].builds)) take(s => s.builds && s.kind === "A"); // nothing to build yet? Then every other lottery has a building
   if (!cards.some(id => SKILLS[id].kind === "A")) take(s => s.kind === "A");
   take(s => s.kind === "P");
   while (cards.length < 3 && cards.length < pool.length) take(() => true);
@@ -672,10 +693,13 @@ const AUTO = {
     return 3.8;
   },
   wall(G, r) { // between you and the nearest foe
-    const p = G.p, S = sup(G, "wall"), f = closest(G, p.x, p.y, 230); if (!f || count(G, "wall") >= (S ? 5 : r >= 5 ? 3 : 2)) return 0;
+    const p = G.p, S = sup(G, "wall"), f = closest(G, p.x, p.y, 230); if (!f) return 0;
     const a = Math.atan2(f.y - p.y, f.x - p.x);
-    build(G, "wall", p.x + Math.cos(a) * 62, p.y + Math.sin(a) * 62, { a: a + 1.571, half: S ? 58 : 40, hp: KIN.wall.hp * (S ? 2 : 1) * ranks(r, 0.3) * fit(G, "wall"), shoots: r >= 3 });
-    return S ? 4.5 : 10 - r * 0.6;
+    return place(G, "wall", p.x + Math.cos(a) * 62, p.y + Math.sin(a) * 62, { a: a + 1.571, half: S ? 58 : 40, hp: KIN.wall.hp * (S ? 2 : 1) * ranks(r, 0.3) * fit(G, "wall"), shoots: r >= 3 }) && (S ? 4.5 : 10 - r * 0.6);
+  },
+  catapult(G, r) {
+    const p = G.p, S = sup(G, "catapult"); if (!closest(G, p.x, p.y, 300)) return 0;
+    return place(G, "catapult", p.x, p.y + 6, { hp: KIN.catapult.hp * (S ? 1.5 : 1) * ranks(r, 0.25) * fit(G, "catapult") }) && (S ? 6 : 12 - r * 0.8);
   },
   sword(G, r) {
     const p = G.p, S = sup(G, "sword"), far = (84 + (S ? 38 : r >= 5 ? 24 : r >= 3 ? 12 : 0)) * area(G), f = closest(G, p.x, p.y, far + 10); if (!f) return 0;
@@ -771,9 +795,8 @@ const PRESS = { // skills with a button. They say how long until the next use, o
     if (isFull(G, "golem")) return 0; const p = G.p;
     addKin(G, "golem", p.x + p.face * 46, p.y, giant(G, "golem", KIN.golem.hp * ranks(r, 0.3))); show(G, "raise", p.x + p.face * 46, p.y); return 34 - r * 2;
   },
-  tower(G, r) { // too many? Then the oldest one comes down
-    const p = G.p, mine = G.brood.filter(b => b.type === "tower" || b.type === "flak"); if (mine.length >= towerRoom(G)) G.brood = G.brood.filter(b => b !== mine[0]);
-    G.towers++; const k = rank(G, "flak") && G.towers % 3 === 0 ? "flak" : "tower"; build(G, k, p.x, p.y + 6, { hp: KIN[k].hp * ranks(r, 0.2), shoots: true }); return 6.5 * (1 - 0.08 * rank(G, "builder"));
+  tower(G, r) {
+    const p = G.p, k = toImprove(G, "tower") ? "tower" : rank(G, "flak") && ++G.towers % 3 === 0 ? "flak" : "tower", n = place(G, k, p.x, p.y + 6, { hp: KIN[k].hp * ranks(r, 0.2), shoots: true }); return n * 6.5 * (1 - 0.08 * rank(G, "builder"));
   },
   traps(G, r) {
     const p = G.p, S = sup(G, "traps"), far = (50 + (r > 1 ? 12 : 0) + (r > 3 ? 12 : 0)) * area(G);
@@ -806,42 +829,75 @@ const MANY = { skel: r => 3 + (r >= 3 ? 1 : 0) + (r >= 5 ? 1 : 0), tower: () => 
 const count = (G, type) => G.brood.reduce((n, b) => n + (b.type === type ? 1 : 0), 0);
 const towerRoom = G => 2 + Math.floor(rank(G, "tower") / 2) + Math.ceil(rank(G, "builder") / 2);
 const skelRoom = G => 2 + rank(G, "skel") + rank(G, "legion") + (sup(G, "skel") ? 5 : 0) + (sup(G, "crypt") ? 4 : 0);
-const isFull = (G, id) => id === "egg" ? !eggRoom(G) : id === "skel" ? count(G, "skel") + count(G, "archer") >= skelRoom(G) : id === "golem" || id === "creature" ? count(G, id) > 0 : false;
+const isFull = (G, id) => KIN[id] && KIN[id].struct ? !!toImprove(G, id) && isBest(toImprove(G, id)) : id === "egg" ? !eggRoom(G) : id === "skel" ? count(G, "skel") + count(G, "archer") >= skelRoom(G) : id === "golem" || id === "creature" ? count(G, id) > 0 : false;
 const giant = (G, id, hp) => sup(G, id) ? { size: GIANT[id][0], r: KIN[id].r * GIANT[id][0], hp: hp * GIANT[id][1] } : { hp };
 function addKin(G, type, x, y, o) {
   const hp = (o.hp || KIN[type].hp) * kinHealth(G) * (KIN[type].speed ? 1 + 0.05 * (G.level - 1) : 1), b = { id: G.id++, type, r: KIN[type].r, age: 0, cd: 0.4, face: G.p.face, flash: 0, step: 0, size: 1, puff: 0, a: 0, ...o, egg: type === "egg", x, y, hp, max: hp };
   walk(G, b, 0, 0, b.r); G.brood.push(b); return b;
 }
 function raise(G, x, y, part) { const b = addKin(G, G.rand() < 0.1 * rank(G, "archers") + (rank(G, "archers") ? 0.15 : 0) ? "archer" : "skel", x, y, { hp: KIN.skel.hp * ranks(rank(G, "skel"), 0.25) * (sup(G, "skel") ? 1.4 : 1) }); b.hp *= part; show(G, "raise", b.x, b.y); return b; }
-function build(G, type, x, y, o) { addKin(G, type, x, y, { ...o, hp: o.hp * (1 + 0.15 * rank(G, "over")) }); show(G, "build", x, y); }
-function raiseBase(G, type, r) { // where you stand. Too many? Then the oldest one comes down
-  const p = G.p, mine = G.brood.filter(b => b.type === type); if (mine.length >= (r >= 3 ? 2 : 1)) G.brood = G.brood.filter(b => b !== mine[0]);
-  build(G, type, p.x, p.y + 6, { hp: KIN[type].hp * ranks(r, 0.25) * (sup(G, type) ? 1.5 : 1), rank: r }); return 15 - r;
+function build(G, type, x, y, o) { addKin(G, type, x, y, { ...o, hp: o.hp * sturdy(G, o.lv) }); show(G, "build", x, y); }
+const sturdy = (G, lv) => (1 + 0.15 * rank(G, "over")) * (1 + 0.1 * rank(G, "mason")) * (1 + TUNE.better.hp * (lv - 1));
+const sortOf = b => b.type === "flak" ? "tower" : b.type;
+const roomFor = (G, id) => id === "tower" ? towerRoom(G) : id === "wall" ? sup(G, "wall") ? 5 : rank(G, "wall") >= 5 ? 3 : 2 : id === "catapult" && sup(G, id) ? 3 : rank(G, id) >= 3 ? 2 : 1;
+function toImprove(G, id) { // do you have them all? Then building again improves the lowest one close to you
+  if (!KIN[id] || !KIN[id].struct) return null; const p = G.p, mine = G.brood.filter(b => sortOf(b) === id); if (mine.length < roomFor(G, id)) return null;
+  const far = b => Math.hypot(b.x - p.x, b.y - p.y); return mine.filter(b => far(b) < TUNE.workNear).sort((a, b) => a.lv - b.lv || far(a) - far(b))[0] || null;
+}
+const isBest = b => b.lv >= TUNE.topLevel && b.hp > b.max * 0.99;
+function place(G, type, x, y, o) { // builds something new, improves what's there, or moves the farthest one here. 0 = nothing to do. Otherwise how many times the normal wait it costs
+  const p = G.p, id = sortOf({ type }), b = toImprove(G, id); o.rank = rank(G, id);
+  if (b) {
+    if (isBest(b) || !SKILLS[id].button && b.lv >= TUNE.topLevel && b.hp > b.max * 0.6) return 0;
+    if (b.lv < TUNE.topLevel) b.lv++; const was = b.max; b.max = o.hp * sturdy(G, b.lv) * kinHealth(G); b.hp = Math.min(b.max, b.hp + b.max - was + b.max * 0.3); b.rank = o.rank; if (o.half) { b.half = o.half; b.shoots = o.shoots; } show(G, "better", b.x, b.y, b.lv); return id === "tower" ? b.lv : 1; // the higher the tower, the longer until the next one
+  }
+  const mine = G.brood.filter(b => sortOf(b) === id), far = b => Math.hypot(b.x - p.x, b.y - p.y); let lv = G.from ? 2 : 1; // start in a later age and you build better from the first moment
+  if (mine.length >= roomFor(G, id)) { const old = mine.sort((a, b) => far(b) - far(a))[0]; if (!SKILLS[id].button && far(old) < 420) return 0; lv = Math.max(lv, old.lv - 1); G.brood = G.brood.filter(b => b !== old); } // moving costs one level
+  if (!o.half) [x, y] = freeSpot(G, x, y, KIN[type].r); build(G, type, x, y, { ...o, lv }); return 1;
+}
+function freeSpot(G, x, y, r) { // not on top of another building: look around in growing circles
+  for (let i = 0; i < 40; i++) {
+    const d = 11 * Math.sqrt(i), at = { x: x + Math.cos(i * 2.4) * d, y: y + Math.sin(i * 2.4) * d }; let ok = true;
+    eachBuilding(G, b => { const [bx, by] = spotOn(b, at.x, at.y); if (Math.hypot(bx - at.x, by - at.y) < b.r + r + 8) ok = false; }); if (ok) return [at.x, at.y];
+  }
+  return [x, y];
+}
+const raiseBase = (G, type, r) => place(G, type, G.p.x, G.p.y + 6, { hp: KIN[type].hp * ranks(r, 0.25) * (sup(G, type) ? 1.5 : 1) }) && 15 - r;
+function eachBuilding(G, go) { for (const b of G.brood) if (KIN[b.type].struct) go(b); for (const q of G.mates) for (const b of q.brood) if (KIN[b.type].struct) go(b); }
+const fortNeed = (G, i) => TUNE.fort[i] + (i + 1) * G.mates.filter(q => !q.away).length; // a group builds more, so it needs more
+function fortAt(G, x, y) { let n = 0; eachBuilding(G, b => { if (Math.hypot(b.x - x, b.y - y) < TUNE.baseReach) n++; }); return n; } // how many buildings stand around this spot
+const fortStep = (G, n) => TUNE.fort.filter((q, i) => n >= fortNeed(G, i)).length; // 0 = nothing special, 1 = a camp, 2 = a fort, 3 = a castle
+function myFort(G) {
+  const p = G.p; G.forts = p.down ? 0 : fortAt(G, p.x, p.y); G.fort = fortStep(G, G.forts);
+  if (G.fort >= G.fortTold && G.fort) G.fortAt = G.t; if (G.fort > G.fortTold) { G.fortTold = G.fort; G.fx.push(["fort", p.x, p.y, G.fort]); } else if (G.fort < G.fortTold && G.t > G.fortAt + 20) G.fortTold = G.fort;
 }
 function helped(G, type, o) { // how much the best building of this sort helps this spot. Friends' buildings count, and two of a sort don't add up
-  let most = 0; const look = b => { if (b.type === type && b !== o && Math.hypot(b.x - o.x, b.y - o.y) < TUNE.baseReach) most = Math.max(most, KIN[type].base(b.rank || 1)); };
-  G.brood.forEach(look); for (const q of G.mates) q.brood.forEach(look); return most;
+  let most = 0; eachBuilding(G, b => { if (b.type === type && b !== o && Math.hypot(b.x - o.x, b.y - o.y) < TUNE.baseReach) most = Math.max(most, KIN[type].base(b.rank || 1) * (1 + TUNE.better.help * (b.lv - 1))); }); return most;
 }
+const hard = (G, b) => kinHit(G) / (1 + (G.base.nest || 0)) * (1 + helped(G, "nest", b)) * (1 + TUNE.better.hit * (b.lv - 1)) * (1 + 0.06 * rank(G, "mason")) * (1 + TUNE.fortHit * (b.fort || 0)); // how hard a building hits
+const soon = (G, b) => wait(G) / (1 - (G.base.coil || 0)) * (1 - helped(G, "coil", b)); // and how long it waits in between
+const wide = (G, b) => area(G) * (1 + TUNE.better.reach * (b.lv - 1));
 function hurtKin(G, b, hit) { b.hp -= hit * (KIN[b.type].struct ? 1 - helped(G, "drum", b) : 1); b.flash = 0.12; }
 function mend(G, b, dt) { // stand next to a building to repair it. Anybody can
+  if (G.t > (b.look || 0)) { b.look = G.t + 0.5; b.fort = fortStep(G, fortAt(G, b.x, b.y)); }
   if (b.hp >= b.max) return; const near = G.here.some(q => Math.hypot(q.x - b.x, q.y - b.y) < TUNE.mend[0]), was = b.hp;
-  b.hp = Math.min(b.max, b.hp + ((near ? TUNE.mend[1] * b.max : 0) + helped(G, "crypt", b) * 4) * dt);
+  b.hp = Math.min(b.max, b.hp + ((near ? TUNE.mend[1] * b.max : 0) + TUNE.fortMend * b.fort * b.max + helped(G, "crypt", b) * 4) * dt);
   if (b.hp > was && G.t > (b.told || 0)) { b.told = G.t + 1.2; G.fx.push(["mend", b.x, b.y]); }
 }
 function workBase(G, b) { // what these buildings do by themselves. The super version counts as rank 6
-  if (sup(G, b.type)) b.rank = 6; const r = b.rank, S = r > TUNE.maxRank, hard = kinHit(G) / (1 + (G.base.nest || 0)) * (1 + helped(G, "nest", b)), soon = wait(G) / (1 - (G.base.coil || 0)) * (1 - helped(G, "coil", b));
-  if (b.age < 0.8 || b.cd > 0) return; b.cd = 0.2;
+  if (sup(G, b.type)) b.rank = 6; const r = b.rank, S = r > TUNE.maxRank;
+  if (b.age < 0.8 || b.cd > 0) return; b.cd = 0.2; const hit = hard(G, b), again = soon(G, b);
   if (b.type === "nest") {
-    const far = (S ? 125 : 88) * area(G); if (!closest(G, b.x, b.y, far)) return;
-    near(G, b.x, b.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, 6 * ranks(r, 0.3) * hard, dx / d * 60, dy / d * 60); }); b.cd = 1.2 * soon; b.puff = 0.35;
-    if (S) for (let i = 0, turn = G.rand() * 6.283; i < 5; i++) shoot(G, { kind: "ball", kin: true, x: b.x, y: b.y - 10, a: turn + i * 1.257, t: 0, life: 1, r: 11, through: 1, hit: 12 * hard });
+    const far = (S ? 125 : 88) * wide(G, b); if (!closest(G, b.x, b.y, far)) return;
+    near(G, b.x, b.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, 6 * ranks(r, 0.3) * hit, dx / d * 60, dy / d * 60); }); b.cd = 1.2 * again; b.puff = 0.35;
+    if (S) for (let i = 0, turn = G.rand() * 6.283; i < 5; i++) shoot(G, { kind: "ball", kin: true, x: b.x, y: b.y - 10, a: turn + i * 1.257, t: 0, life: 1, r: 11, through: 1, hit: 12 * hit });
   } else if (b.type === "coil") {
-    const f = closest(G, b.x, b.y, 200 * area(G)); if (!f) return;
-    show(G, "chain", b.x, b.y - 34, b.x, b.y - 34, ...chain(G, f, S ? 10 : 2 + Math.floor(r / 2), S ? 140 : 110, (S ? 15 : 9) * ranks(r, 0.25) * hard, 0.15)); b.cd = 1.5 * soon; b.puff = 0.2;
+    const f = closest(G, b.x, b.y, 200 * wide(G, b)); if (!f) return;
+    show(G, "chain", b.x, b.y - 34, b.x, b.y - 34, ...chain(G, f, S ? 10 : 2 + Math.floor(r / 2), S ? 140 : 110, (S ? 15 : 9) * ranks(r, 0.25) * hit, 0.15)); b.cd = 1.5 * again; b.puff = 0.2;
   } else if (b.type === "drum") {
-    const far = (S ? 165 : 115) * area(G); if (!closest(G, b.x, b.y, far)) return;
-    near(G, b.x, b.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 12 : 5) * ranks(r, 0.3) * hard, dx / d * 130, dy / d * 130, 0.5 + r * 0.08); }); b.cd = (S ? 2.4 : 3.4) * soon; b.puff = 0.35;
-  } else if (count(G, "skel") + count(G, "archer") < skelRoom(G) && closest(G, b.x, b.y, 330)) { raise(G, b.x, b.y + 26, 1); if (S && !isFull(G, "skel")) raise(G, b.x + 24, b.y + 26, 1); b.cd = (8 - r * 0.6) * soon; b.puff = 0.35; }
+    const far = (S ? 165 : 115) * wide(G, b); if (!closest(G, b.x, b.y, far)) return;
+    near(G, b.x, b.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 12 : 5) * ranks(r, 0.3) * hit, dx / d * 130, dy / d * 130, 0.5 + r * 0.08); }); b.cd = (S ? 2.4 : 3.4) * again; b.puff = 0.35;
+  } else if (count(G, "skel") + count(G, "archer") < skelRoom(G) && closest(G, b.x, b.y, 330)) { raise(G, b.x, b.y + 26, 1); if (S && !isFull(G, "skel")) raise(G, b.x + 24, b.y + 26, 1); b.cd = (8 - r * 0.6) * again; b.puff = 0.35; }
 }
 function spotOn(b, x, y) { // the closest spot of something. A wall is a line, everything else is a point
   if (!b.half) return [b.x, b.y];
@@ -896,7 +952,7 @@ function moveShots(G, dt) {
       const a = s.a + s.t * 5.2, far = 74 + s.r * 0.6; s.x = p.x + Math.cos(a) * far; s.y = p.y + Math.sin(a) * far; if (s.t > (s.turn || 0)) { s.turn = s.t + 0.6; s.seen.clear(); } if (s.t > s.life) s.gone = true;
     } else if (s.kind === "boulder" || s.kind === "dyna") {
       const q = Math.min(1, s.t / s.life); s.x = s.x0 + (s.tx - s.x0) * q; s.y = s.y0 + (s.ty - s.y0) * q; if (q < 1) continue;
-      s.gone = true; G.fx.push([s.kind === "dyna" ? "blast" : "crash", s.x, s.y, s.r]); if (!s.show) { G.heavy = s.kind === "boulder"; near(G, s.x, s.y, s.r, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit, dx / d * 220, dy / d * 220); }); G.heavy = false; } if (s.kind === "dyna" && !s.show && sup(G, "dyna")) lay(G, "fire", s.x, s.y, s.r * 0.7, 3 * last(G), 14 * damage(G), 0); continue;
+      s.gone = true; G.fx.push([s.kind === "dyna" ? "blast" : "crash", s.x, s.y, s.r]); if (!s.show) { G.heavy = s.kind === "boulder" && !s.kin; near(G, s.x, s.y, s.r, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit, dx / d * 220, dy / d * 220); }); G.heavy = false; } if (s.burn) lay(G, "fire", s.x, s.y, s.r * 0.6, 2.5 * last(G), 9 * damage(G), 0); if (s.kind === "dyna" && !s.show && sup(G, "dyna")) lay(G, "fire", s.x, s.y, s.r * 0.7, 3 * last(G), 14 * damage(G), 0); continue;
     } else
     if (s.kind === "boom") { // out for 0.6 s, then home to wherever you are now
       const out = 0.6;
@@ -945,12 +1001,22 @@ function fight(G, b, i, k, dt) { // a helper looks for trouble, close to you
 }
 function guard(G, b, k) { // a tower, or a wall that shoots
   if (k.base) return workBase(G, b);
+  if (b.type === "catapult") return hurl(G, b, k);
   if (!b.shoots || b.age < 0.8 || b.cd > 0) return;
-  const f = closest(G, b.x, b.y, k.reach * area(G)); if (!f) { b.cd = 0.15; return; }
-  const forge = rank(G, "forge") && G.brood.some(o => o !== b && KIN[o.type].struct && Math.hypot(o.x - b.x, o.y - b.y) < 140) ? 1 + 0.08 * rank(G, "forge") : 1, wall = b.type === "wall", S = !wall && sup(G, "tower"); b.odd = !b.odd; const dart = S && b.odd ? "flak" : k.dart; // Siege Towers: every other shot bursts
-  const r = rank(G, wall ? "wall" : "tower"), hit = k.hit * ranks(r, wall ? 0.22 : 0.08) * kinHit(G) * (wall ? fit(G, "wall") : mastery(G)) * (b.type === "flak" ? ranks(rank(G, "flak"), 0.2) : 1) / (1 + (G.base.nest || 0)) * (1 + helped(G, "nest", b));
+  const f = closest(G, b.x, b.y, k.reach * wide(G, b)); if (!f) { b.cd = 0.15; return; }
+  const forge = forged(G, b), wall = b.type === "wall", S = !wall && sup(G, "tower"); b.odd = !b.odd; const dart = S && b.odd ? "flak" : k.dart; // Siege Towers: every other shot bursts
+  const r = rank(G, wall ? "wall" : "tower"), hit = k.hit * ranks(r, wall ? 0.22 : 0.08) * hard(G, b) * (wall ? fit(G, "wall") : mastery(G)) * (b.type === "flak" ? ranks(rank(G, "flak"), 0.2) : 1);
   b.a = b.half ? b.a : Math.atan2(f.y - b.y + 18, f.x - b.x); if (Math.abs(f.x - b.x) > 4) b.face = f.x > b.x ? 1 : -1;
-  b.cd = k.gap * wait(G) / (1 - (G.base.coil || 0)) * (1 - helped(G, "coil", b)) / forge * (wall ? sup(G, "wall") ? 0.5 : 1 : S ? 0.75 : 1); b.puff = 0.15; shoot(G, { kind: dart, kin: true, x: b.x, y: b.y - 18, a: Math.atan2(f.y - b.y + 18, f.x - b.x), t: 0, life: k.reach * area(G) / DARTS[dart] + 0.1, r: dart === "flak" ? 9 + rank(G, "flak") : 7, through: wall || dart === "flak" ? 0 : 1, hit }); show(G, "tick", b.x, b.y);
+  b.cd = k.gap * soon(G, b) / forge * (wall ? sup(G, "wall") ? 0.5 : 1 : S ? 0.75 : 1); b.puff = 0.15; shoot(G, { kind: dart, kin: true, x: b.x, y: b.y - 18, a: Math.atan2(f.y - b.y + 18, f.x - b.x), t: 0, life: k.reach * wide(G, b) / DARTS[dart] + 0.1, r: dart === "flak" ? 9 + rank(G, "flak") : 7, through: wall || dart === "flak" ? 0 : 1, hit }); show(G, "tick", b.x, b.y);
+}
+const forged = (G, b) => rank(G, "forge") && G.brood.some(o => o !== b && KIN[o.type].struct && Math.hypot(o.x - b.x, o.y - b.y) < 140) ? 1 + 0.08 * rank(G, "forge") : 1; // Forge Fire
+function hurl(G, b, k) { // a catapult: a rock for the biggest crowd
+  if (b.age < 0.8 || b.cd > 0) return; const r = rank(G, "catapult"), S = sup(G, "catapult"), far = (46 + r * 3) * wide(G, b) * (S ? 1.15 : 1), reach = k.reach * wide(G, b); let some = [];
+  near(G, b.x, b.y, reach, f => { some.push(f); }); if (!some.length) { b.cd = 0.25; return; }
+  some = some.map(f => [f, G.rand()]).sort((a, b) => a[1] - b[1]).slice(0, 12).map(([f]) => { let n = 0; near(G, f.x, f.y, far * 0.8, () => { n++; }); return [f, n]; }).sort((a, b) => b[1] - a[1]);
+  const at = []; for (const [f] of some) if (at.length < (S ? 3 : 1) && at.every(o => Math.hypot(o.x - f.x, o.y - f.y) > far * 0.8)) at.push(f);
+  for (const f of at) shoot(G, { kind: "boulder", kin: true, burn: S, x: b.x, y: b.y - 20, x0: b.x, y0: b.y - 20, tx: f.x + f.kx * 0.1, ty: f.y + f.ky * 0.1, a: 0, t: 0, life: 0.75, r: far, hit: k.hit * ranks(r, 0.25) * fit(G, "catapult") * hard(G, b) });
+  b.face = at[0].x > b.x ? 1 : -1; b.puff = 0.35; b.a = 0; b.cd = k.gap * soon(G, b) / forged(G, b); show(G, "whoosh", b.x, b.y);
 }
 function fetch(G, b, dt) { // Igor
   const p = G.p, S = sup(G, "igor"), r = rank(G, "igor") + (S ? 6 : 0); let best = null, d = 1e9; if (p.down) return;
@@ -1055,6 +1121,7 @@ function step(G, input) {
   }
   moveMates(G, dt);
   G.here = [p, ...G.mates].filter(q => !q.down && !q.away); if (!G.here.length) G.here = [p];
+  myFort(G);
   for (const k of BASES) G.base[k] = p.down ? 0 : helped(G, k, p); // what the base does for me right now
   if (G.role !== GUEST) spawn(G, dt);
   moveFoes(G, dt);
@@ -1089,7 +1156,7 @@ function moveMates(G, dt) {
 function row(G) { // where I am and how I'm doing
   const p = G.p, v = p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
   return [G.me, R0(p.x), R0(p.y), R0(Math.cos(p.look) * v), R0(Math.sin(p.look) * v), R2(p.look), p.face, p.moving ? 1 : 0, Math.ceil(p.hp), R0(p.max), p.down ? 1 : 0, R2(p.rev), p.safe > 0 ? 1 : 0, p.brave > 0 ? 1 : 0, G.level,
-    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, b.shoots ? 1 : 0, b.rank || 0]), R0(G.cloud)];
+    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, b.shoots ? 1 : 0, b.rank || 0, b.lv || 1]), R0(G.cloud)];
 }
 function hearRow(G, r) {
   const q = G.mates.find(q => q.slot === r[0]); if (!q) return;
@@ -1097,9 +1164,9 @@ function hearRow(G, r) {
   if (!q.seen || Math.hypot(q.nx - q.x, q.ny - q.y) > 220) { q.x = q.nx; q.y = q.ny; } q.seen = true; q.away = false; if (q.down) q.breath = null;
   const was = new Map(q.brood.map(b => [b.id, b]));
   q.cloud = r[16] || 0;
-  q.brood = r[15].map(([id, kind, x, y, size, hp, face, a, k, shoots, rank]) => {
+  q.brood = r[15].map(([id, kind, x, y, size, hp, face, a, k, shoots, rank, lv]) => {
     const type = KINDS[kind], wall = type === "wall" || type === "bones", b = was.get(id) || { id, x, y, step: 0, puff: 0, show: true, flash: 0, a: 0 };
-    return Object.assign(b, { type, nx: x, ny: y, egg: type === "egg", age: type === "egg" ? k : 9, hatch: 1, size: wall ? 1 : size, half: wall ? size : 0, r: type === "baby" ? 10 * size : KIN[type].r * (wall ? 1 : size), hp, max: 1, face, on: k === 1, shoots: !!shoots, rank }, a < 9 ? { a, puff: 0.2 } : null, wall ? { a: k } : null);
+    return Object.assign(b, { type, nx: x, ny: y, egg: type === "egg", age: type === "egg" ? k : 9, hatch: 1, size: wall ? 1 : size, half: wall ? size : 0, r: type === "baby" ? 10 * size : KIN[type].r * (wall ? 1 : size), hp, max: 1, face, on: k === 1, shoots: !!shoots, rank, lv }, a < 9 ? { a, puff: 0.2 } : null, wall ? { a: k } : null);
   });
 }
 function mail(G) { // everything that has to be told since last time
@@ -1162,7 +1229,7 @@ function joinRun(w, o) { // a new guest. Late? Then you get the group's average 
   return G;
 }
 
-return { FOE_KINDS, KIN, isFull, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, FOES, SKILLS, PAIRS, sup, STORE, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { FOE_KINDS, KIN, isFull, toImprove, fortStep, fortNeed, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, FOES, SKILLS, PAIRS, sup, STORE, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -1194,7 +1261,7 @@ const bank = (() => {
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 11; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 12; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1290,6 +1357,8 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   grasp: [0, () => beep(90, 160, 0.3, "triangle", 0.09)],
   mole: [0, () => beep(200, 420, 0.14, "square", 0.04)],
   raise: [0, () => { beep(130, 260, 0.3, "triangle", 0.09); beep(196, 392, 0.3, "triangle", 0.05, 0.1); }],
+  better: [0, () => [392, 523, 784].forEach((f, i) => beep(f, f * 1.01, 0.09, "square", 0.04, i * 0.06))],
+  fort: [0, () => [262, 330, 392, 523, 523].forEach((f, i) => beep(f, f, 0.16, "sawtooth", 0.06, i * 0.11))],
   build: [0, () => { beep(320, 200, 0.06, "square", 0.05); beep(360, 220, 0.06, "square", 0.05, 0.1); }],
   mend: [0.2, () => beep(620, 700, 0.05, "square", 0.025)],
   pack: [0, () => [300, 400, 520].forEach((f, i) => beep(f, f * 1.1, 0.08, "square", 0.04, i * 0.06))],
@@ -1545,11 +1614,24 @@ function towerBase(big) { pencil([[-13, 14], [-9, -14], [9, -14], [13, 14]], { c
 function towerGun(big) { if (big) { pencil([[-8, -8], [21, -7], [21, 7], [-8, 8]], { close: true, fill: "#6d6a68", seed: 509, w: 2.6 }); return; } pencil([[-9, 0], [20, 0]], { w: 5, seed: 510 }); pencil([[-9, 0], [20, 0]], { w: 2, col: "#c98d5b", seed: 510 }); pencil([[5, -14], [12, -6], [13, 0], [12, 6], [5, 14]], { w: 3, seed: 511 }); pencil([[5, -14], [-5, 0], [5, 14]], { w: 1.3, seed: 512 }); }
 const BASE_ART = { // on = it's doing something right now
   nest: on => { pencil([[-24, 4], [-20, 14], [0, 18], [20, 14], [24, 4], [12, 9], [-12, 9]], { close: true, fill: "#a57b50", seed: 700, w: 2.8 }); for (const [x, y] of [[-15, 3], [-5, 6], [6, 6], [15, 3]]) ring(x, y, 6, { fill: on ? "#ffb04a" : "#c8564b", w: 2.2, seed: 701 + x }); for (const [x, k] of [[-10, 0.8], [9, 0.8], [0, 1.2]]) flameShape(x, -8, k * (on ? 1.5 : 0.9), 705 + x); for (const x of [-19, 17]) pencil([[x, 13], [x + 5, 5]], { w: 2, seed: 709 + x }); },
+  catapult: on => { for (const x of [-15, 14]) ring(x, 12, 6, { fill: "#a57b50", w: 2.6, seed: 750 + x }); pencil([[-22, 9], [-20, 2], [21, 2], [23, 9]], { close: true, fill: "#a57b50", seed: 751, w: 2.8 }); pencil([[-4, 3], [3, -17], [10, 3]], { w: 4, seed: 752 }); const [x, y] = on ? [15, -32] : [-21, -14]; pencil([[13, 0], [x, y]], { w: 6.5, seed: 753 }); pencil([[13, 0], [x, y]], { w: 3, col: "#c98d5b", seed: 753 }); pencil([[x - 8, y - 3], [x - 5, y + 5], [x + 5, y + 5], [x + 8, y - 3]], { close: true, fill: "#8d8172", seed: 754, w: 2.4 }); if (!on) ring(x, y - 6, 6.5, { fill: "#b3aca0", w: 2.4, seed: 755 }); },
   crypt: on => { pencil([[-21, 16], [-21, -12], [21, -12], [21, 16]], { close: true, fill: "#c9c4ba", seed: 710, w: 2.8 }); pencil([[-26, -11], [0, -30], [26, -11]], { close: true, fill: "#9aa39a", seed: 711, w: 2.8 }); pencil([[-9, 16], [-9, -1], [0, -8], [9, -1], [9, 16]], { close: true, fill: on ? "#8fe06b" : "#3b3836", seed: 712, w: 2.4 }); skull(0, -19, 0.55); for (const [x, y] of [[-16, 2], [15, -4]]) pencil([[x, y], [x + 3, y + 6]], { w: 1.8, seed: 713 + x }); },
   coil: on => { pencil([[-15, 16], [-11, 4], [11, 4], [15, 16]], { close: true, fill: "#a57b50", seed: 720, w: 2.8 }); pencil([[0, 5], [0, -26]], { w: 7, seed: 721 }); for (const y of [0, -7, -14, -21]) pencil([[-9, y], [9, y - 3]], { w: 4, col: "#c9773e", seed: 722 - y }); ring(0, -33, 9, { fill: on ? "#fff3a0" : "#bfe9f5", seed: 727 }); if (on) for (const a of [-2.6, -1.57, -0.5]) pencil([[Math.cos(a) * 11, -33 + Math.sin(a) * 11], [Math.cos(a + 0.25) * 17, -33 + Math.sin(a + 0.25) * 17], [Math.cos(a) * 23, -33 + Math.sin(a) * 23]], { w: 2.6, col: "#2f7f98", seed: 728 }); },
   drum: on => { pencil([[-20, -9], [-15, 16], [15, 16], [20, -9]], { close: true, fill: "#a5713f", seed: 730, w: 2.8 }); for (const x of [-12, 0, 12]) pencil([[x - 5, -6], [x, 14], [x + 5, -6]], { w: 1.8, seed: 731 + x }); ring(0, -10, 20, { fill: "#f1ddb5", flat: 0.38, seed: 736 }); for (const m of [-1, 1]) { pencil([[m * 27, on ? -20 : -33], [m * 8, on ? -12 : -24]], { w: 4, seed: 737 + m }); ring(m * 8, on ? -12 : -24, 4, { fill: BONE, w: 2, seed: 740 + m }); } }
 };
 const BASE_GLOW = { nest: "240,138,36", crypt: "95,160,70", coil: "47,127,152", drum: "165,113,63" };
+const FORT = ["", "CAMP", "FORT", "CASTLE"];
+function drawPaths() { // paths between the buildings of a camp. Stone ones in a castle
+  const all = []; Rules.eachBuilding(G, b => all.push(b)); const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y); g.save(); g.lineCap = "round";
+  for (const b of all) { const by = all.filter(o => o !== b && d(o, b) < TUNE.baseReach).sort((p, q) => d(p, b) - d(q, b)), n = Rules.fortStep(G, by.length + 1); if (n) for (const o of by.slice(0, 2)) { g.strokeStyle = n > 2 ? "rgba(140,134,126,.42)" : "rgba(165,130,90,.3)"; g.lineWidth = 7 + n * 4; g.beginPath(); g.moveTo(b.x, b.y + 12); g.quadraticCurveTo((b.x + o.x) / 2 + 8, (b.y + o.y) / 2 + 18, o.x, o.y + 12); g.stroke(); } }
+  g.restore();
+}
+function starShape(x, y, r) { const p = []; for (let i = 0; i < 10; i++) { const a = i * 0.6283 - 1.571, q = i % 2 ? r * 0.45 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } pencil(p, { close: true, fill: "#ffd34d", w: 1.6, seed: 760, amp: 0.4 }); }
+function drawBuilt(o) { // a better building is bigger, stands on stones and has a star for every level it gained
+  const n = (o.lv || 1) - 1; if (!n) return drawKin(o);
+  if (!o.half) { g.save(); g.translate(o.x, o.y + 16); g.scale(1 + n * 0.1, 1 + n * 0.1); g.translate(-o.x, -o.y - 16); stamp(picture("footing", 70, 30, () => { for (const x of [-21, -10, 1, 12, 22]) ring(x, x % 2 ? 2 : -1, 6.5, { fill: "#b3aca0", flat: 0.7, w: 2, seed: 761 + x }); }), o.x, o.y + 16); drawKin(o); g.restore(); } else drawKin(o);
+  for (let i = 0; i < n; i++) stamp(picture("star", 20, 20, () => starShape(0, 0, 7)), o.x + (i - (n - 1) / 2) * 14, o.y - (o.half ? 58 : (BASE_ART[o.type] ? 58 : 50) * (1 + n * 0.1)) - 10);
+}
 function baseGround(o) { // a dashed ring shows how far a building helps. It lights up when it does something
   const c = BASE_GLOW[o.type], r = TUNE.baseReach; g.save(); g.strokeStyle = `rgba(${c},.4)`; g.lineWidth = 2; g.setLineDash([9, 13]); g.beginPath(); g.arc(o.x, o.y, r, 0, 6.3); g.stroke();
   if (o.puff > 0 && (o.type === "nest" || o.type === "drum")) { g.setLineDash([]); g.fillStyle = `rgba(${c},.22)`; g.beginPath(); g.arc(o.x, o.y, (o.type === "nest" ? o.rank > 5 ? 125 : 88 : o.rank > 5 ? 165 : 115) * (1.05 - o.puff), 0, 6.3); g.fill(); } g.restore();
@@ -1557,12 +1639,12 @@ function baseGround(o) { // a dashed ring shows how far a building helps. It lig
 function drawKin(o) { // helpers and buildings
   const hot = o.flash > 0 ? 1 : 0, leg = o.on ? Math.sin(o.step) > 0 ? 1 : -1 : 0.4, k = o.type;
   if (o.half) { // a wall is a row of posts
-    const c = Math.cos(o.a), s = Math.sin(o.a), n = Math.round(o.half / 8), name = k + (hot ? "h" : ""), list = []; for (let i = 0; i <= n; i++) list.push([o.x + c * o.half * (i / n * 2 - 1), o.y + s * o.half * (i / n * 2 - 1), i]); list.sort((a, b) => a[1] - b[1]);
-    for (const [x, y, i] of list) stamp(picture(name + i % 3, 34, 64, () => k === "bones" ? (pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 9, seed: 515 + i % 3, col: hot ? RED : INK }), pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 5, seed: 515 + i % 3, col: BONE }), ring(i % 3 - 1, -21, 5, { fill: BONE, w: 2.2, seed: 518 })) : pencil([[-7, 15], [-7, -15 - i % 3 * 3], [0, -24 - i % 3 * 3], [7, -15 - i % 3 * 3], [7, 15]], { close: true, fill: hot ? "#ffd2c4" : "#b98a5a", seed: 520 + i % 3, w: 2.4 })), x, y);
+    const c = Math.cos(o.a), s = Math.sin(o.a), n = Math.round(o.half / 8), stone = k === "wall" ? Math.min(3, o.lv || 1) : 1, name = k + stone + (hot ? "h" : ""), list = []; for (let i = 0; i <= n; i++) list.push([o.x + c * o.half * (i / n * 2 - 1), o.y + s * o.half * (i / n * 2 - 1), i]); list.sort((a, b) => a[1] - b[1]);
+    for (const [x, y, i] of list) stamp(picture(name + i % 3, 34, 64, () => k === "bones" ? (pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 9, seed: 515 + i % 3, col: hot ? RED : INK }), pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 5, seed: 515 + i % 3, col: BONE }), ring(i % 3 - 1, -21, 5, { fill: BONE, w: 2.2, seed: 518 })) : pencil([[-7, 15], [-7, -15 - i % 3 * 3], [0, -24 - i % 3 * 3], [7, -15 - i % 3 * 3], [7, 15]], { close: true, fill: hot ? "#ffd2c4" : ["#b98a5a", "#a08a6e", "#b3aca0"][stone - 1], seed: 520 + i % 3, w: 2.4 })), x, y);
     if (o.shoots) { stamp(picture("wallgun", 50, 50, () => { box(-12, -9, 24, 17, { fill: STEEL, w: 2.4, seed: 524 }); towerGun(false); }), o.x, o.y - 27, o.face); } lifeBar(o, 48); return;
   }
   if (o.on && Rules.KIN[k].struct) for (const m of [-1, 1]) { const q = Math.sin(o.step + m * 1.57) * 6; pencil([[o.x + m * 9, o.y + 12], [o.x + m * 11 + q, o.y + 25], [o.x + m * 11 + q + 6, o.y + 25]], { w: 5, seed: 519 }); } // Walking Fortress
-  if (BASE_ART[k]) { const on = o.puff > 0; stamp(picture(k + (on ? 1 : 0), 80, 110, () => BASE_ART[k](on)), o.x, o.y); if (hot) ring(o.x, o.y - 6, 24, { col: RED, w: 2.6, seed: 513 }); lifeBar(o, 56); return; }
+  if (BASE_ART[k]) { const on = o.puff > 0; stamp(picture(k + (on ? 1 : 0), 80, 110, () => BASE_ART[k](on)), o.x, o.y, k === "catapult" ? o.face : 1); if (hot) ring(o.x, o.y - 6, 24, { col: RED, w: 2.6, seed: 513 }); lifeBar(o, 56); return; }
   if (k === "tower" || k === "flak") {
     const big = k === "flak"; stamp(picture(k, 60, 70, () => towerBase(big)), o.x, o.y); g.save(); g.translate(o.x, o.y - 23); if (Math.cos(o.a) < 0) { g.scale(-1, 1); g.rotate(3.1416 - o.a); } else g.rotate(o.a); stamp(picture(k + "gun", 60, 50, () => towerGun(big)), o.puff > 0 ? -4 : 0, 0); g.restore(); if (hot) ring(o.x, o.y - 6, 20, { col: RED, w: 2.6, seed: 513 }); lifeBar(o, 48); return;
   }
@@ -1632,6 +1714,8 @@ const ICONS = { // small drawings about 40 wide, for cards, slots and buttons
   nest: () => { g.translate(0, 2); g.scale(0.85, 0.85); BASE_ART.nest(false); },
   crypt: () => { g.translate(0, 5); g.scale(0.78, 0.78); BASE_ART.crypt(false); },
   coil: () => { g.translate(0, 8); g.scale(0.72, 0.72); BASE_ART.coil(true); },
+  catapult: () => { g.translate(0, 6); g.scale(0.82, 0.82); BASE_ART.catapult(false); },
+  mason: () => { for (const [x, y] of [[-10, 10], [8, 10], [-1, 0]]) pencil([[x - 8, y - 4], [x + 8, y - 4], [x + 8, y + 5], [x - 8, y + 5]], { close: true, fill: "#b3aca0", seed: 756 + x, w: 2.4 }); pencil([[-4, -7], [12, -19]], { w: 4, seed: 757 }); pencil([[-13, -11], [-3, -4], [-1, -13]], { close: true, fill: STEEL, seed: 758, w: 2.2 }); },
   drum: () => { g.translate(0, 6); g.scale(0.78, 0.78); BASE_ART.drum(false); },
   flak: () => { g.translate(0, 5); towerBase(true); g.translate(-2, -21); g.rotate(-0.4); towerGun(true); },
   forge: () => { flameShape(0, -7, 1, 575); pencil([[-17, 2], [17, 2], [10, 8], [5, 8], [9, 17], [-9, 17], [-5, 8], [-12, 8]], { close: true, fill: "#6d6a68", seed: 576 }); },
@@ -1802,6 +1886,8 @@ function happen(e) { // the rules tell us what happened
   if (k === "chain") bit({ k: "bolt", p: e.slice(1), life: 0.45 });
   if (k === "mend") bit({ k: "text", x, y: y - 34, vy: -30, life: 0.5, say: "+", col: "#4f8a35" });
   if (k === "raise" || k === "build" || k === "fall") for (let i = 0; i < 6; i++) bit({ k: "smoke", dust: true, x, y: y + 12, vx: Math.cos(i) * 80, vy: Math.sin(i) * 50 - 10, life: 0.4 });
+  if (k === "better") { bit({ k: "text", x, y: y - 58, vy: -26, life: 1.2, say: a >= TUNE.topLevel ? "Top level!" : "Level " + a, col: "#a87408" }); for (let i = 0; i < 8; i++) bit({ k: "star", x, y: y - 8, vx: Math.cos(i * 0.785) * 90, vy: Math.sin(i * 0.785) * 90, life: 0.5 }); }
+  if (k === "fort" && !(banner && banner.gold)) banner = { t: 0, say: FORT[a] + "!", sub: ["", "Gems fly to you, and buildings repair themselves", "More gems, faster repairs and harder hits", "The strongest base there is. Hold it!"][a] };
   if (k === "pack") bit({ k: "wave", x, y, r: a, life: 0.3, col: "#c98d5b" });
   if (k === "twice") bit({ k: "text", x, y: y - 60, vy: -30, life: 1, say: "Twice!", col: "#5f9f43" });
   if (k === "wind") { shake = 0.25; bit({ k: "wave", x, y, r: a, life: 0.5, col: GOLD }); bit({ k: "text", x, y: y - 60, vy: -24, life: 1.6, say: "Second Wind!", col: "#a87408" }); }
@@ -1864,7 +1950,8 @@ function drawField() {
   for (const f of G.flames) if (f.kind === "trap" && seen(f)) { g.globalAlpha = Math.min(0.95, f.t); g.fillStyle = f.level > 1 ? "rgba(50,44,40,.5)" : "rgba(120,100,80,.16)"; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.8, 0, 0, 6.3); g.fill(); stamp(picture("spikes", 160, 140, () => { for (let i = 0; i < 13; i++) { const a = i * 2.4, d = Math.sqrt(i / 13) * 62; spike(Math.cos(a) * d, Math.sin(a) * d * 0.8); } }), f.x, f.y, 1, f.r / 68); }
   for (const f of G.flames) if (f.kind !== "trap" && seen(f)) { g.globalAlpha = Math.min(0.85, f.t); g.fillStyle = "rgba(240,138,36,.25)"; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.75, 0, 0, 6.3); g.fill(); const n = f.r > 25 ? 5 : 3; for (let i = 0; i < n; i++) { const a = i * 6.283 / n + f.x; stamp(picture("flame" + (Math.floor(time * 8) + i) % 3, 34, 40, flame3((Math.floor(time * 8) + i) % 3)), f.x + Math.cos(a) * f.r * 0.6, f.y + Math.sin(a) * f.r * 0.4 - 5); } }
   g.globalAlpha = 1;
-  for (const b of [].concat(G.brood, ...G.mates.map(q => q.brood))) if (BASE_ART[b.type]) baseGround(b);
+  drawPaths(); { const id = Rules.buttons(G).find(id => { const b = Rules.toImprove(G, id); return b && !Rules.isFull(G, id) && (G.skills[id].n > 0 || G.skills[id].cd <= 0); }), b = id && Rules.toImprove(G, id); if (b) { g.save(); g.strokeStyle = GOLD; g.lineWidth = 3; g.setLineDash([7, 6]); g.lineDashOffset = -time * 20; g.beginPath(); g.arc(b.x, b.y, 34 + b.lv * 3, 0, 6.3); g.stroke(); g.restore(); } } // the one your button improves
+  for (const b of [].concat(G.brood, ...G.mates.map(q => q.brood))) if (BASE_GLOW[b.type]) baseGround(b);
   for (const d of G.drops) if (seen(d)) stamp(d.kind === "coin" ? coinPicture() : gemPicture(Math.min(3, d.n)), d.x, d.y + (d.kind === "coin" ? Math.sin(time * 5) * 3 : 0), 1, d.n > 3 ? 1.5 : 1);
   for (const f of G.finds) if (seen(f)) { // a pulsing ring shows it's something special
     const q = (time * 0.8) % 1; g.globalAlpha = 1 - q; g.strokeStyle = GOLD; g.lineWidth = 3; g.beginPath(); g.ellipse(f.x, f.y + 14, 16 + q * 22, 7 + q * 10, 0, 0, 6.3); g.stroke(); g.globalAlpha = 1; findIcon(f, f.x, f.y - 6 + Math.sin(time * 4) * 4, 1.1);
@@ -1880,7 +1967,7 @@ function drawField() {
     }
     else if (o.kind) { stamp(foePicture(o), o.x, o.y, o.face); if (o.kind === "shield") stamp(shieldPicture(), o.x + Math.cos(o.dir) * 13, o.y + Math.sin(o.dir) * 8, 1, 0.9); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, o.y - 42, 0.7); if (o.stun > 0) write("*", o.x, o.y - 24, 20, { col: GOLD, bold: true }); if (o.aim > 0) write("!", o.x, o.y - 32, 20, { col: RED, bold: true }); }
     else if (o.egg) { const k = o.age / o.hatch; eggShape(o.x + (k > 0.6 ? Math.sin(time * 40) * 1.5 : 0), o.y + 4, 1, k); g.strokeStyle = GOLD; g.lineWidth = 3; g.beginPath(); g.arc(o.x, o.y, 22, -1.57, -1.57 + 6.283 * k); g.stroke(); lifeBar(o, 24); }
-    else if (o.type !== "baby") drawKin(o);
+    else if (o.type !== "baby") drawBuilt(o);
     else { dragon(o.x, o.y + 8, o.face, { size: 0.5 * o.size, step: o.step, run: true, skin: "#a8cf6d", hurt: o.flash > 0, open: o.puff > 0 }); if (o.puff > 0) for (let i = 1; i < 4; i++) flameShape(o.x + Math.cos(o.a) * i * 21 * o.size, o.y - 3 + Math.sin(o.a) * i * 21 * o.size, (0.4 + i * 0.13) * o.size, i); lifeBar(o, 30 * o.size); }
   }
   for (const s of G.shots) {
@@ -1932,6 +2019,7 @@ function drawPlayer(p) { // you, or one of your friends
 }
 
 /* ---- 2i. WHAT LIES ON TOP: bars, slots and the skill buttons ---- */
+const KINB = id => !!(Rules.KIN[id] && Rules.KIN[id].struct);
 const pads = () => { if (!G) return []; const at = [[VW - 78, VH - 84, 54], [VW - 200, VH - 66, 50], [VW - 82, VH - 208, 50], [VW - 208, VH - 190, 48]]; return Rules.buttons(G).map((id, i) => ({ id, i, x: at[i][0], y: at[i][1], r: at[i][2] })); };
 function drawTop() {
   const p = G.p; drawHints();
@@ -1946,17 +2034,18 @@ function drawTop() {
   stamp(coinPicture(), VW - 150, 40); write(String(bank.coins), VW - 130, 48, 22, { align: "left", bold: true }); write(G.kills + " beaten", VW - 76, 76, 13, { col: SOFT });
   ring(VW - 36, 42, 19, { fill: PAPER, w: 2.4, seed: 143 }); for (const x of [-5, 5]) pencil([[VW - 36 + x, 35], [VW - 36 + x, 49]], { w: 4, amp: 0.4 });
   for (const b of pads()) {
-    const s = G.skills[b.id], full = Rules.isFull(G, b.id), saved = s.n > 0, ready = (saved || s.cd <= 0) && !full, down = held(b.i); // s.n = how many times you can press it in a row
+    const s = G.skills[b.id], full = Rules.isFull(G, b.id), saved = s.n > 0, ready = (saved || s.cd <= 0) && !full, down = held(b.i), better = Rules.toImprove(G, b.id); // s.n = how many times you can press it in a row
     g.globalAlpha = 0.92; ring(b.x, b.y, b.r, { fill: down && ready ? "#f6c945" : ready ? Rules.sup(G, b.id) ? "#ffe9a8" : PAPER : "#d9d1c1", col: ready ? INK : SOFT, w: 3.6, seed: 144 + b.i, amp: 3 });
     g.globalAlpha = ready ? 1 : 0.45; icon(b.id, b.x, b.y - 5, 1.35); g.globalAlpha = 1;
     if (s.cd > 0) { g.strokeStyle = GOLD; g.lineWidth = 6; g.beginPath(); g.arc(b.x, b.y, b.r - 6, -1.57, -1.57 + 6.283 * (1 - s.cd / s.full)); g.stroke(); if (!saved) write(String(Math.ceil(s.cd)), b.x, b.y + 11, 30, { bold: true }); }
     if (saved) { ring(b.x + b.r * 0.72, b.y - b.r * 0.72, 12, { fill: "#f6c945", w: 2, seed: 149 }); write(String(s.n), b.x + b.r * 0.72, b.y - b.r * 0.72 + 5, 15, { bold: true }); }
-    write(full && s.cd <= 0 ? b.id === "golem" || b.id === "creature" ? "Fighting" : "Full" : nameNow(b.id), b.x, b.y + b.r - 13, 12, { bold: true, max: b.r * 1.7 });
+    write(full && s.cd <= 0 ? b.id === "golem" || b.id === "creature" ? "Fighting" : KINB(b.id) ? "Top level" : "Full" : better ? "Improve" : nameNow(b.id), b.x, b.y + b.r - 13, 12, { bold: true, max: b.r * 1.7 });
     if (!touch) { ring(b.x - b.r * 0.72, b.y - b.r * 0.72, 11, { fill: PAPER, w: 2, seed: 150 }); write(String(b.i + 1), b.x - b.r * 0.72, b.y - b.r * 0.72 + 5, 14, { bold: true }); }
   }
+  if (G.forts > 1) { const next = G.fort < 3 && Rules.fortNeed(G, G.fort); g.globalAlpha = 0.8; g.fillStyle = G.fort ? "#ffe9a8" : PAPER; g.fillRect(VW / 2 - 105, net ? 104 : 82, 210, 24); g.globalAlpha = 1; write(`${G.fort ? FORT[G.fort] + ": " : ""}${G.forts} buildings${next ? `, ${FORT[G.fort + 1].toLowerCase()} at ${next}` : ""}`, VW / 2, net ? 121 : 99, 14, { bold: true, max: 200 }); }
   if (stick) { g.globalAlpha = 0.5; ring(stick.x0, stick.y0, 58, { w: 3, col: SOFT, seed: 151 }); g.globalAlpha = 0.8; ring(stick.x0 + stick.x * 48, stick.y0 + stick.y * 48, 25, { fill: PAPER, w: 3, seed: 152 }); g.globalAlpha = 1; }
   else if (touch) { g.globalAlpha = 0.28; ring(120, VH - 110, 58, { w: 3, col: SOFT, seed: 151 }); ring(120, VH - 110, 25, { fill: PAPER, w: 3, seed: 152 }); g.globalAlpha = 1; }
-  if (G.t < 7 && !G.choices) write(`${touch ? "Slide your left thumb to walk" : "Walk with W A S D"}. Your ${MONSTERS[G.kind].auto} works by itself!`, VW / 2, VH - 60, 20, { bold: true });
+  if (G.t < 7 && !G.choices) write(`${touch ? "Slide your left thumb to walk" : "Walk with W A S D"}. ${MONSTERS[G.kind].auto ? `Your ${MONSTERS[G.kind].auto} works by itself!` : `${touch ? "Tap the round button" : "Press 1"} to ${MONSTERS[G.kind].tip}!`}`, VW / 2, VH - 60, 20, { bold: true });
   if (banner && !loot) { const q = banner.t, a = Math.min(1, q * 3, (3.4 - q) * 2, banner.gold ? 1 : 9); g.globalAlpha = Math.max(0, banner.gold ? Math.min(1, (3.4 - q) * 2) : a); box(VW / 2 - 230, 150, 460, 104, { seed: 153, w: 4, fill: banner.gold ? "#ffe9a8" : PAPER }); write(banner.say, VW / 2, 200, 38, { bold: true, max: 440 }); write(banner.sub, VW / 2, 234, 18, { col: banner.gold ? INK : SOFT, max: 440 }); g.globalAlpha = 1; }
   if (loot) drawMachine();
   if (net) groupHud();
@@ -2125,7 +2214,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 5; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 6; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored
