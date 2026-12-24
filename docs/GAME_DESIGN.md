@@ -147,6 +147,8 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Ogre | Boulder Toss | Power | Rockslide | Five heavier boulders at once |
 | Ogre | Ground Stomp | Thick Hide | Earthquake | Shakes a huge area, hits much harder and stuns longer |
 | Ogre | Roar | Bad Temper | Rampage | Lasts 3 seconds longer, and you hit 50% harder during it |
+| Ogre | Spiked Chain | Bone Crusher | Chain Storm | Chains whip all around you and drag everybody in |
+| Ogre | Bull Rush | Momentum | Stampede | Longer and wider, and it ends with an earthquake |
 | Ogre | War Drum | Regen | Thunder Drum | Beats faster, wider and much harder |
 
 **Golden foes:** about every 90 seconds a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. Every third one is a **boss** with a crown and a chest of 8 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are. A slot machine shows the prize while the game goes on: three the same for a golden foe, one prize per reel for a boss, with a strip below showing what your friends won.
@@ -296,17 +298,17 @@ The tables below list each monster's own 11 skills, without its building from th
 
 | Skill | Kind | What it does |
 |---|---|---|
-| ★ Club | Auto | Slow, wide smash **[You]** |
+| ★ Club | Auto | Slow, wide smash. Beaten foes fly off and knock over others **[You]** |
 | Boulder Toss | Auto | Hurls a rock at the farthest foe. Hits air. |
-| Spiked Chain | Auto | Long lash that drags foes toward you |
+| Spiked Chain | Auto | Drags the longest line of foes to you, stunned and ready to be smashed. More chains at ranks 3 and 5 |
 | ☆ Ground Stomp | Button | Stuns nearby foes |
 | Roar | Button | Foes target you, and you take less damage |
-| Bull Rush | Button | Charge that tramples a line |
+| Bull Rush | Button | Charge that tramples a line. Nothing can hurt you meanwhile, and you can steer a little |
 | Thick Hide | Passive | Reduces damage from each hit |
 | Bad Temper | Passive | Lower health means more damage |
 | Big Hands | Passive | Melee weapons are larger |
-| Bone Crusher | Passive | Heavy hits finish off badly hurt foes |
-| Momentum | Passive | Moving builds up power for your next hit |
+| Bone Crusher | Passive | Ogre hits finish off foes below 16% to 40% health and heal you a bit. Not golden foes |
+| Momentum | Passive | 2.5 s of walking makes the next club, chain, stomp or rush up to 20% per rank harder. A ring at your feet shows it |
 
 **Best-known super version, Whirlwind:** Club + Big Hands. The club never stops spinning. All pairs are in the table above.
 
@@ -355,14 +357,14 @@ How it works **[Proposed]:**
 
 **Starting in a later age [You].** On the group screen the host picks the age the run starts in, and everybody sees the choice. Each age skips 3 minutes. **[Proposed]** details:
 
-- Everyone starts at the level a group usually has by then (8, 14, 18 or 21), with that many skills to pick.
+- Everyone starts at the level a good run from the Stone Age has by then (8, 14, 20 or 25), with that many skills to pick. After the last card you also get the 1, 5, 7 or 11 upgrades from the treasure chests you skipped. Friends who join in the middle of a run get them too.
 - No foes come for the first 2 seconds per level (16 to 42 s), so there is time to choose.
 - Skipped ages don't count towards your longest run.
 - With an empty store, five bots starting in the Village fall at about 4:43 on the clock, like a normal run. In the Knights or later they last 1 to 2 minutes, so those ages are for players with upgrades.
 
 **How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
 
-**Now, typical bot runs:** empty store Dragon 3:48 (20 runs), Necromancer 4:15, Dwarf 3:52, Scientist 4:19, Ogre 4:40 (12 runs each), two players 4:02 and five players 4:53 (8 runs each). With every upgrade at level 2 (6 runs each): Dragon 8:55, Necromancer 9:55, Dwarf 9:45, Scientist 10:28, Ogre 7:09. The results below are from before the game was made easier.
+**Now, typical bot runs:** empty store Dragon 3:48 (20 runs), Necromancer 4:15, Dwarf 3:52, Scientist 4:19, Ogre 4:22 (30 runs; 12 for the others), two players 4:02 and five players 4:53 (8 runs each). With every upgrade at level 2 (6 runs each): Dragon 8:55, Necromancer 9:55, Dwarf 9:45, Scientist 10:28, Ogre 10:08 (8 runs). The results below are from before the game was made easier.
 
 **First results, solo Dragon:** with an empty store, 95% of 40 bot runs ended between 3 and 4 minutes, typically at 3:24, and none passed 5. Choosing lottery cards at random gave almost the same answer. With all 8 current upgrades at level 5, a typical run reached about 6 minutes. Adding things to find and things in the way left this unchanged: 91% of 32 runs ended between 3 and 4 minutes, typically at 3:23, and none passed 5. A first run now earns about 12 coins. A bot is only a stand-in for a good player, so real playtests decide.
 
@@ -540,7 +542,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 
 **Bot results before the game was made easier, typical run:** empty store Dragon 3:36, Necromancer 3:35, Dwarf 3:29, Scientist 3:10, Ogre 3:50, none past 5 minutes. A group of five 3:11. With every upgrade bought (2 or 3 runs each): Dragon 10:39, Scientist 11:58, Ogre 12:19, Dwarf 15:12, Necromancer past 16:00. The Dwarf and Necromancer may still be too strong late on.
 
-**Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood; Ogre's Spiked Chain, Bull Rush, Bone Crusher and Momentum; Giant Killer in the store, which waits for bosses.
+**Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood; Giant Killer in the store, which waits for bosses.
 
 | Step | What we build | What it proves |
 |---|---|---|

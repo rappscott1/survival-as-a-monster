@@ -20,7 +20,7 @@ const R = new Function(rules + "\nreturn Rules;")();
 const runs = +opt("runs", 100), picks = opt("picks", "smart"), from = +opt("from", 0), limit = +opt("limit", 20) * 60;
 
 const team = opt("team") ? opt("team").split(",") : null, kindOf = opt("kind", "dragon");
-const LIKES = { dragon: ["balls", "breath", "power", "boom", "axe", "egg", "nest", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "stomp", "drum", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls"],
+const LIKES = { dragon: ["balls", "breath", "power", "boom", "axe", "egg", "nest", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "stomp", "rush", "hook", "drum", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls", "crusher", "momentum"],
   necro: ["skel", "boom", "power", "golem", "crypt", "sword", "legion", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "axe", "walk", "regen", "wall"],
   dwarf: ["tower", "axe", "power", "wall", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
   sci: ["aura", "dyna", "power", "boom", "storm", "creature", "coil", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
