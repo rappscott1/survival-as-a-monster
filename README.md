@@ -9,6 +9,8 @@ You are the monster. Townsfolk pour in from every side, and they keep getting be
 - **Move:** WASD, or the joystick on phones and tablets
 - **Skills:** tap the buttons on screen
 - **Level up:** collect gems, then pick one of three cards
+- **Super versions:** get a skill and its partner both to rank 5
+- **Golden foes:** beat one to open its treasure chest
 - **Store:** spend coins on upgrades you keep
 - **Group:** tap GROUP to start one; friends type the 2-digit code
 

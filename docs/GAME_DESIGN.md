@@ -45,7 +45,7 @@ These lie in the world. Foes never drop them.
 | Heart | Gives back 40% of your max health. It stays put if you're at full health. | 3 in 10 |
 | Magnet | Pulls in every gem lying around, but not coins | 2 in 10 |
 
-**[Proposed]** A new one appears every 13 to 21 seconds, just off the screen in a random direction, with at most 4 waiting at once. A small sign at the edge of the screen points to each. You have to walk right up to it, so each one is a choice: is it worth crossing the crowd?
+**[Proposed]** A new one appears every 9 to 15 seconds, just off the screen in a random direction, with at most 5 waiting at once. A small sign at the edge of the screen points to each. You have to walk right up to it, so each one is a choice: is it worth crossing the crowd?
 
 ### Things in the way [You]
 
@@ -110,7 +110,46 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 - Each level gives back 15% of your max health, and adds 3% of your starting max health and 3% damage **[You, numbers proposed]**
 - About 7 levels in the first 3.5 minutes, and about 35 in a full run
 - Ten full slots at rank 5 would take 49 picks. Even a winning run can't max everything.
-- An **evolution** unlocks when a certain active reaches rank 5 and you own its matching passive. One per monster to begin with.
+- Every active is **paired** with one passive. When both reach rank 5, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold.
+
+| Monster | Active | Passive | Super version | What it does |
+|---|---|---|---|---|
+| Dragon | Fire Breath | Burning Ground | Dragonfire | Blue fire that goes through shields, wider and longer |
+| Dragon | Tail Sweep | Power | Wrecking Tail | Sweeps all the way around you, harder and more often |
+| Dragon | Lay Egg | Brood Bond | Elder Dragons | Eggs hatch in 2 seconds, into much bigger dragons |
+| Dragon | Wing Buffet | Walk Speed | Hurricane | A storm that hurts, reaches much further and is ready sooner |
+| Dragon | Fire Nest | Regen | Volcano | Spits fireballs all around and burns a wider circle |
+| Everyone | Boomerang | Walk Speed | Boomerang Storm | Five giant boomerangs at once |
+| Everyone | Fireballs | Power | Meteor Shower | 14 big fireballs that fly through foes |
+| Everyone | Spinning Axe | Quick Recharge | Endless Axes | Five giant axes that never stop spinning |
+| Everyone | Barricade | Health | Castle Walls | Up to 5 long, tough walls that shoot twice as fast |
+| Necromancer | Rusty Sword | Regen | Vampire Blade | Cuts all around you, and every foe it hits heals you |
+| Necromancer | Death Mark | Soul Harvest | Reaper's Mark | When you beat the marked foe it explodes, and the next one is marked |
+| Necromancer | Grave Hands | Quick Recharge | Graveyard | Hands in five places at once, and they hold much longer |
+| Necromancer | Raise Skeleton | Undying Legion | Army of the Dead | 3 skeletons at a time, 5 more at once, and all are stronger |
+| Necromancer | Bone Shield | Health | Bone Fortress | A full circle of bone walls around you |
+| Necromancer | Summon Golem | Corpse Burst | Bone Colossus | A giant golem, twice as tough and twice as strong |
+| Necromancer | Bone Crypt | Bone Archers | Necropolis | Raises two at a time, and you can have 4 more |
+| Dwarf | Sparking Pickaxe | Power | Thunder Pickaxe | Every swing throws lightning, and repairs twice as much from further away |
+| Dwarf | Rivet Gun | Quick Recharge | Rivet Storm | Fires twice as fast, straight through foes |
+| Dwarf | Clockwork Mole | Walk Speed | Drill Army | Six bigger moles that stun for longer |
+| Dwarf | Bolt Tower | Flak Tower | Siege Towers | All towers shoot faster, and every other shot bursts |
+| Dwarf | Trap Kit | Home Turf | Killing Field | Covers five times as much ground, for longer |
+| Dwarf | Pack Up | Forge Fire | Walking Fortress | Everything you built grows legs and follows you |
+| Scientist | Toxic Cloud | Mutagen | Plague | A much wider and stronger cloud |
+| Scientist | Storm Machine | Static Charge | Thunderstorm | Seven big lightning strikes at once |
+| Scientist | Igor | Walk Speed | Super Igor | Races across the whole screen and grabs everything near him |
+| Scientist | Dynamite | Bigger Bang | Doomsday Bomb | A gigantic explosion that leaves the ground burning |
+| Scientist | The Creature | Health | It's Alive! | Bigger, stronger, and heals itself all the time |
+| Scientist | Overload | Unstable Formula | Chain Reaction | Jumps to 12 more foes, and your cloud never stops |
+| Scientist | Tesla Coil | Quick Recharge | Storm Tower | Lightning jumps to 6 more foes and hits much harder |
+| Ogre | Club | Big Hands | Whirlwind | The club never stops spinning |
+| Ogre | Boulder Toss | Power | Rockslide | Five heavier boulders at once |
+| Ogre | Ground Stomp | Thick Hide | Earthquake | Shakes a huge area, hits much harder and stuns longer |
+| Ogre | Roar | Bad Temper | Rampage | Lasts 3 seconds longer, and you hit 50% harder during it |
+| Ogre | War Drum | Regen | Thunder Drum | Beats faster, wider and much harder |
+
+**Golden foes:** about every 90 seconds a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. Every third one is a **boss** with a crown and a chest of 8 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are.
 - Solo: the game pauses while you choose. Co-op: no pause. The cards wait at the bottom of the screen until you click or tap one.
 
 ## 3. Skills and monsters
@@ -193,7 +232,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Hoard | Passive | Each 100 gems collected adds a little damage for the run |
 | Hot Blood | Passive | Burning foes take more damage from everything |
 
-**Evolution, Dragonfire:** Fire Breath + Burning Ground. Blue flame that pierces everything.
+**Best-known super version, Dragonfire:** Fire Breath + Burning Ground. Blue fire that goes through shields, wider and longer. All pairs are in the table above.
 
 ### Necromancer
 
@@ -211,7 +250,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Undying Legion | Passive | Raises the skeleton cap, and some rise again after falling |
 | Dark Pact | Passive | Minions take part of the damage meant for you |
 
-**Evolution, Bone Colossus:** Summon Golem + Corpse Burst. The golem absorbs dead skeletons and grows.
+**Best-known super version, Bone Colossus:** Summon Golem + Corpse Burst. A giant golem, twice as tough and twice as strong. All pairs are in the table above.
 
 ### Evil Dwarf
 
@@ -229,7 +268,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Master Builder | Passive | More structures at once, built faster |
 | Home Turf | Passive | You take less damage near your structures |
 
-**Evolution, Walking Fortress:** Pack Up + Forge Fire. Towers grow legs and follow you.
+**Best-known super version, Walking Fortress:** Pack Up + Forge Fire. Everything you built grows legs and follows you. All pairs are in the table above.
 
 *Pack Up exists because a pure builder is miserable in a game about moving. It lets him relocate a base instead of abandoning it.*
 
@@ -249,7 +288,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Static Charge | Passive | Lightning stuns, and jumps to one more foe |
 | Lab Notes | Passive | Using one button skill shortens the others' cooldowns |
 
-**Evolution, It's Alive!:** Frankenstein's Creature + Static Charge. Lightning strikes heal and enrage the creature.
+**Best-known super version, It's Alive!:** The Creature + Health. Bigger, stronger, and heals itself all the time. All pairs are in the table above.
 
 ### Ogre
 
@@ -267,7 +306,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Bone Crusher | Passive | Heavy hits finish off badly hurt foes |
 | Momentum | Passive | Moving builds up power for your next hit |
 
-**Evolution, Whirlwind:** Club + Big Hands. The club never stops spinning.
+**Best-known super version, Whirlwind:** Club + Big Hands. The club never stops spinning. All pairs are in the table above.
 
 ### Two checks on every monster
 
@@ -506,7 +545,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 | 1 | Solo Dragon with 6 actives (2 shared) and 7 passives (5 shared), the lottery, eras 1–2, gems, coins, 8 store upgrades, rough hand-drawn sketches, balance bot | Is it fun, and does the wall land at 3–4 min? |
 | 2 | Rooms from the platformer, plus the Ogre | Do 400 foes and 5 devices stay smooth, including a tablet? |
 | 3 | Necromancer, Dwarf, Scientist, eras 3–5, full store | Do the monsters feel different? |
-| 4 | Eras 6–10, the Mothership and the ending, evolutions | Is a full run worth 30 minutes? |
+| 4 | Eras 6–10, the Mothership and the ending | Is a full run worth 30 minutes? |
 | 5 | Final art, sound, balance | Is it finished? |
 | Later | Bosses for eras 1–9, endless mode | Do they add enough to be worth it? |
 
