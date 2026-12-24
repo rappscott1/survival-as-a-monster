@@ -1,4 +1,4 @@
-# Survival as a Monster: Game Design (draft 9)
+# Survival as a Monster: Game Design (draft 10)
 
 Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
 
@@ -31,7 +31,7 @@ You are the monster. Villagers pour in to kill you, and the longer you survive, 
 | Kept after death | No | Yes, including on a loss |
 | In co-op **[Proposed]** | Shared: each gem counts for everyone, divided by the number of foes each player adds | Shared: everyone gets full value |
 
-Gems are divided because a group meets more foes: 1.45 times as many for two players, 2.8 times for five. Without that, a group would level far faster than someone alone.
+Gems are divided because a group meets more foes: 1.5 times as many for two players, 3 times for five. Without that, a group would level far faster than someone alone.
 
 Sharing both currencies means nobody races a teammate for pickups, and the Dwarf isn't punished for standing near his towers.
 
@@ -68,7 +68,7 @@ Trees, rocks, and caves or huts block players, foes and baby dragons. Shots and 
 - The screen is the same everywhere: up to **three large skill buttons** at the bottom right, with every slot shown in a small strip
 - There is no aiming. Skills pick the nearest foes, and things you build or lay appear where you stand. **[Proposed]**
 - Button skills use cooldowns or charges, shown on the button. There is no mana. **[Proposed]**
-- Keys 1, 2 and 3 also press the buttons, as an optional shortcut on computers. In a group, keys 4, 5 and 6 pick a lottery card. **[Proposed]**
+- Keys 1 to 4 also press the buttons, as an optional shortcut on computers. In a group, keys 4, 5 and 6 pick a lottery card while cards are showing. **[Proposed]**
 
 ### Slots [You]
 
@@ -82,7 +82,7 @@ An **active** does something in the world. There are two kinds:
 - **Auto:** works by itself, like the boomerang or fire breath
 - **Button:** you press it, like laying an egg
 
-Each monster has exactly 3 button skills, so there are never more than three buttons. All shared actives are auto. **[Proposed]**
+Each monster has at most 4 button skills (3 of its own, plus its building), so there are never more than four buttons. All shared actives are auto. **[Proposed]**
 
 A **passive** improves you or your actives.
 
@@ -134,6 +134,23 @@ Each monster also gets its own look for these: the Necromancer throws a bone, th
 
 Barricade counts as a structure, so the Dwarf's structure passives improve it too. Teammates can walk around walls but never get trapped by them.
 
+### The shared base
+
+Everybody can build, not just the Dwarf **[You]**. Each other monster has one building of its own. It works by itself, and it also helps every monster and building within its dashed ring, whoever owns them. **[Proposed]**
+
+| Building | Whose | What it does | What it gives the base (rank 1 to 5) |
+|---|---|---|---|
+| Fire Nest | Dragon | Burns foes that come close | Hit 7% to 15% harder |
+| Bone Crypt | Necromancer | Skeletons climb out of it, within his normal limit | Heal 0.2 to 0.6 a second. Buildings mend 4 times as fast as that |
+| Tesla Coil | Scientist | Zaps a foe and jumps to others | Skills, towers and buildings ready 6% to 14% sooner |
+| War Drum | Ogre | Its beat stuns and pushes foes | Hits hurt 9% to 21% less |
+
+- You can have 1 at a time, and 2 from rank 3. A new one replaces the oldest.
+- Two of the same sort don't add up: the best one counts. Different sorts do, so a mixed group makes the best base.
+- A building doesn't help itself.
+- Any monster that stands next to a building repairs it, 1.5% of its health a second. That includes friends' towers and walls.
+- The Dwarf stays the best builder: most towers at once, a pickaxe that repairs, and five passives for buildings.
+
 ### Shared passives
 
 | Skill | Per rank |
@@ -150,7 +167,7 @@ These last for one run and add to the permanent store upgrades. Everyone still s
 
 | Monster | Role | Health | Speed | Strength | Weakness |
 |---|---|---|---|---|---|
-| Dragon | Area damage, growing brood | 100 | Fast | Clears crowds in a cone | Eggs need protecting |
+| Dragon | Area damage, growing brood | 112 | Fast | Clears crowds in a cone | Eggs need protecting |
 | Necromancer | Summoner, blocker | 80 | Medium | Many bodies between him and foes | Weak when the army is down |
 | Evil Dwarf | Builder | 110 | Slow | Strongest in a prepared spot | Being forced to move |
 | Evil Scientist | Burst and close-range aura | 70 | Medium | Huge single moments | Fragile, long cooldowns |
@@ -158,7 +175,7 @@ These last for one run and add to the permanent store upgrades. Everyone still s
 
 The Ogre was planned at 180 health. The bot showed that this lasted well past the 3 to 4 minute wall, so he has 120, and his Roar and Thick Hide make him tougher during a run.
 
-The tables below list only each monster's own 11 skills. Add the 9 shared ones for its full pool of 20.
+The tables below list each monster's own 11 skills, without its building from the shared base above. Add the 9 shared ones for its full pool of 20.
 
 ### Dragon
 
@@ -167,7 +184,7 @@ The tables below list only each monster's own 11 skills. Add the 9 shared ones f
 | ★ Fire Breath | Auto | Cone of flame at the nearest foes. Hits air. |
 | Tail Sweep | Auto | Swats whatever is behind you |
 | Shriek | Auto | Pulse that slows foes and knocks flyers down |
-| ☆ Lay Egg | Button | Hatches in 6 s into a baby dragon that fights until killed. Foes attack eggs. Cap of 1, rising to 5. |
+| ☆ Lay Egg | Button | Hatches in 5 s into a baby dragon that fights until killed. Foes attack eggs. Cap of 1, rising to 5. |
 | Wing Buffet | Button | Knocks back everything around you |
 | Take Flight | Button | 2 s of flight over foes and obstacles |
 | Burning Ground | Passive | Fire skills leave flames behind |
@@ -297,7 +314,7 @@ How it works **[Proposed]:**
 
 **How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
 
-**Now, empty store (10 runs each, Dwarf 20):** Dragon 3:39, Necromancer 4:19, Dwarf 4:02, Scientist 4:21, Ogre 4:10, longest 5:46. A group of five 4:24 (4 runs). The results below are from before the game was made easier.
+**Now, typical bot runs:** empty store Dragon 3:48 (20 runs), Necromancer 4:15, Dwarf 3:52, Scientist 4:19, Ogre 4:40 (12 runs each), two players 4:02 and five players 4:53 (8 runs each). With every upgrade at level 2 (6 runs each): Dragon 8:55, Necromancer 9:55, Dwarf 9:45, Scientist 10:28, Ogre 7:09. The results below are from before the game was made easier.
 
 **First results, solo Dragon:** with an empty store, 95% of 40 bot runs ended between 3 and 4 minutes, typically at 3:24, and none passed 5. Choosing lottery cards at random gave almost the same answer. With all 8 current upgrades at level 5, a typical run reached about 6 minutes. Adding things to find and things in the way left this unchanged: 91% of 32 runs ended between 3 and 4 minutes, typically at 3:23, and none passed 5. A first run now earns about 12 coins. A bot is only a stand-in for a good player, so real playtests decide.
 

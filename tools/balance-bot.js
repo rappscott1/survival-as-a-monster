@@ -18,10 +18,10 @@ const R = new Function(rules + "\nreturn Rules;")();
 const runs = +opt("runs", 100), picks = opt("picks", "smart"), limit = +opt("limit", 20) * 60;
 
 const team = opt("team") ? opt("team").split(",") : null, kindOf = opt("kind", "dragon");
-const LIKES = { dragon: ["balls", "breath", "power", "boom", "axe", "egg", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "stomp", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls"],
-  necro: ["skel", "boom", "power", "golem", "sword", "legion", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "axe", "walk", "regen", "wall"],
+const LIKES = { dragon: ["balls", "breath", "power", "boom", "axe", "egg", "nest", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "stomp", "drum", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls"],
+  necro: ["skel", "boom", "power", "golem", "crypt", "sword", "legion", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "axe", "walk", "regen", "wall"],
   dwarf: ["tower", "axe", "power", "wall", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
-  sci: ["aura", "dyna", "power", "boom", "storm", "creature", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
+  sci: ["aura", "dyna", "power", "boom", "storm", "creature", "coil", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
 const REACH = { ogre: 62, necro: 66, dwarf: 62, sci: 82, dragon: 95 }; // how close to a foe it likes to be
 function pick(G, rand) {
   if (picks === "random") return Math.floor(rand() * G.choices.length);
@@ -62,7 +62,7 @@ function thumbs(G) { // which buttons to press
   const near = G.foes.reduce((c, f) => c + (Math.hypot(f.x - G.p.x, f.y - G.p.y) < 85), 0);
   const clear = !G.foes.some(f => Math.hypot(f.x - G.p.x, f.y - G.p.y) < 130); // a quiet moment for an egg
   const p = G.p, some = G.foes.reduce((c, f) => c + (Math.hypot(f.x - p.x, f.y - p.y) < 220), 0), built = G.brood.filter(b => R.KIN[b.type].struct);
-  return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" ? some >= 5 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
+  return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 : R.KIN[id] && R.KIN[id].base ? some >= 2 && !G.brood.some(b => b.type === id && Math.hypot(b.x - p.x, b.y - p.y) < 260) : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" ? some >= 5 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
 }
 function playTeam(seed, up) { // every player has their own copy of the game, like on real devices
   const all = [R.newRun({ seed, up, kind: team[0], role: "host" })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
