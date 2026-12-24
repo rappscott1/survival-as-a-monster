@@ -1,4 +1,4 @@
-# Survival as a Monster: Game Design (draft 6)
+# Survival as a Monster: Game Design (draft 7)
 
 Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
 
@@ -31,7 +31,7 @@ You are the monster. Villagers pour in to kill you, and the longer you survive, 
 | Kept after death | No | Yes, including on a loss |
 | In co-op **[Proposed]** | Shared: each gem counts for everyone, divided by the number of foes each player adds | Shared: everyone gets full value |
 
-Gems are divided because a group meets more foes: 1.75 times as many for two players, 4 times for five. Without that, a group would level far faster than someone alone.
+Gems are divided because a group meets more foes: 1.45 times as many for two players, 2.8 times for five. Without that, a group would level far faster than someone alone.
 
 Sharing both currencies means nobody races a teammate for pickups, and the Dwarf isn't punished for standing near his towers.
 
@@ -459,7 +459,19 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 
 ## 9. Build order [Proposed]
 
-**Status:** steps 1 and 2 are built in `index.html`, with the bot in `tools/balance-bot.js`. The Ogre has Club, Boulder Toss, Ground Stomp, Roar, Thick Hide, Bad Temper and Big Hands so far, plus the shared skills. Until more monsters exist, a group holds 2 players, one of each. Still to check for step 2: a real tablet, and real people on different connections. The run stays in the Village era after 6 minutes until more eras exist.
+**Status:** steps 1, 2 and 3 are built in `index.html`, with the bot in `tools/balance-bot.js`. All five monsters can be played, alone or in a group of up to 5. After Gunpowder (minute 15) no new foes appear until step 4, but they keep getting stronger.
+
+**What differs from the tables above, after testing:**
+
+- The Scientist has 85 health, not 70.
+- Foes get harder fast for 4 minutes, then slowly. Before this change, even a nearly full store couldn't get past minute 9.
+- Fighting helpers get 5% more health per level, or they fell at once in the later eras.
+- Masteries differ per level: Dragon 20%, Ogre and Scientist 16%, Necromancer 10%, Dwarf 8%.
+- The Dwarf saves up 2 towers at a time and the Necromancer 3 to 5 skeletons.
+
+**Bot results, typical run:** empty store Dragon 3:36, Necromancer 3:35, Dwarf 3:29, Scientist 3:10, Ogre 3:50, none past 5 minutes. A group of five 3:11. With every upgrade bought (2 or 3 runs each): Dragon 10:39, Scientist 11:58, Ogre 12:19, Dwarf 15:12, Necromancer past 16:00. The Dwarf and Necromancer may still be too strong late on.
+
+**Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood; Ogre's Spiked Chain, Bull Rush, Bone Crusher and Momentum; Giant Killer in the store, which waits for bosses.
 
 | Step | What we build | What it proves |
 |---|---|---|

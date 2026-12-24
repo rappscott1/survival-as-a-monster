@@ -1,6 +1,6 @@
 # Survival as a Monster
 
-You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. See how long you last, alone or in a group.
+You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. See how long you last, alone or in a group of up to 5. Play as a Dragon, Necromancer, Evil Dwarf, Evil Scientist or Ogre.
 
 ## Play
 
