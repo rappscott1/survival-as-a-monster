@@ -1,6 +1,6 @@
 # Survival as a Monster
 
-You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. Survive five ages and beat the last boss, which opens the next journey: the first goes from clubs to cannons, the second from pitchforks to machine guns. Play alone or in a group of up to 5, as a Dragon, Necromancer, Evil Dwarf, Evil Scientist or Ogre.
+You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. Survive five ages and beat the last boss, which opens the next journey: the first goes from clubs to cannons, the second from pitchforks to machine guns. Play alone or in a group of up to 5, as a Dragon, Necromancer, Evil Dwarf, Evil Scientist, Ogre, Vampire or Witch.
 
 ## Play
 

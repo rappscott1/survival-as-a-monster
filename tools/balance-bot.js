@@ -26,8 +26,10 @@ const team = opt("team") ? opt("team").split(",") : null, kindOf = isMainThread 
 const LIKES = { dragon: ["balls", "breath", "dive", "power", "egg", "nest", "catapult", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["club", "power", "stomp", "rush", "hook", "drum", "catapult", "hands", "quick", "hide", "boulder", "temper", "health", "roar", "walk", "regen", "balls", "crusher", "momentum"],
   necro: ["skel", "wail", "power", "golem", "crypt", "sword", "legion", "catapult", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "walk", "regen", "wall"],
   dwarf: ["tower", "keg", "catapult", "power", "wall", "mason", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
-  sci: ["aura", "dyna", "power", "storm", "creature", "coil", "catapult", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
-const REACH = { ogre: 62, necro: 66, dwarf: 62, sci: 82, dragon: 95 }; // how close to a foe it likes to be
+  sci: ["aura", "dyna", "power", "storm", "creature", "coil", "catapult", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"],
+  vamp: ["claws", "feast", "power", "bats", "altar", "fangs", "spikes", "quick", "night", "thirst", "mist", "health", "cape", "charm", "catapult", "regen", "walk", "balls"],
+  witch: ["hex", "frog", "power", "brew", "cat", "cauldron", "moon", "quick", "spice", "lives", "pumpkin", "warts", "health", "broom", "catapult", "walk", "regen", "balls"] };
+const REACH = { ogre: 62, necro: 66, dwarf: 62, sci: 82, dragon: 95, vamp: 62, witch: 120 }; // how close to a foe it likes to be
 function pick(G, rand) {
   if (picks === "random") return Math.floor(rand() * G.choices.length);
   const like = id => { const i = LIKES[G.kind].indexOf(id), mate = picks === "pairs" && (R.PAIRS[id] ? R.rank(G, R.PAIRS[id][0]) : Math.max(0, ...G.actives.filter(a => R.PAIRS[a][0] === id).map(a => R.rank(G, a)))); if (picks === "broad") return (i < 0 ? 60 : i) + R.rank(G, id) * 6; return (i < 0 ? 99 : i) - (mate ? 100 + mate + R.rank(G, id) : 0); };
@@ -74,7 +76,7 @@ function thumbs(G) { // which buttons to press
   const clear = !G.foes.some(f => Math.hypot(f.x - G.p.x, f.y - G.p.y) < 130); // a quiet moment for an egg
   const p = G.p, some = G.foes.reduce((c, f) => c + (Math.hypot(f.x - p.x, f.y - p.y) < 220), 0), built = G.brood.filter(b => R.KIN[b.type].struct);
   const stays = id => { const q = R.plan(G, id); return q.how !== "move" || Math.hypot(q.b.x - p.x, q.b.y - p.y) > 650; }; // don't pull the town apart, unless it has moved on for good
-  return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 && stays(id) : R.KIN[id] && R.KIN[id].base ? some >= 2 && stays(id) : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" || id === "keg" ? some >= 5 : id === "wail" ? near >= 3 || some >= 7 : id === "dive" ? G.foes.filter(f => Math.hypot(f.x - p.x - Math.cos(p.look) * 235, f.y - p.y - Math.sin(p.look) * 235) < 100).length >= 4 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
+  return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 && stays(id) : R.KIN[id] && R.KIN[id].base ? some >= 2 && stays(id) : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" || id === "keg" ? some >= 5 : id === "wail" || id === "feast" || id === "frog" || id === "charm" ? near >= 3 || some >= 7 : id === "dive" ? G.foes.filter(f => Math.hypot(f.x - p.x - Math.cos(p.look) * 235, f.y - p.y - Math.sin(p.look) * 235) < 100).length >= 4 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
 }
 function playTeam(seed, up) { // every player has their own copy of the game, like on real devices
   const all = [R.newRun({ seed, up, kind: team[0], role: "host", trip, age: from })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;

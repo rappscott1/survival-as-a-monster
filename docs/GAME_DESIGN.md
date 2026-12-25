@@ -9,7 +9,8 @@ Working title. **[You]** marks what you specified. **[Proposed]** marks a sugges
 You are the monster. Villagers pour in to kill you, and the longer you survive, the further their technology advances, from cavemen with clubs to flying saucers. You will die. You spend your coins, come back stronger, and see a little more of history each time.
 
 - 1 to 5 players, designed around 5, fully playable solo **[You]**
-- Five monsters, each with its own skills plus a shared set anyone can pick **[You]**
+- Seven monsters, each with its own skills plus a shared set anyone can pick **[You]**
+- The Necromancer is the strongest of them **[You]**
 - Long game with slow upgrades **[You]**
 - A full run takes 20 minutes: 5 ages of 4 minutes, then the last boss. There will be 6 journeys, each starting one age later **[You]**
 
@@ -102,8 +103,8 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 - A new skill takes up a slot for the rest of the run **[You]**
 - A skill you already own can appear again. Picking it raises its rank, up to 6 **[You: 8 for the long game, Proposed: 6 for 20 minutes]**, and uses no extra slot.
 - Buildings start higher up in the deck of new skills than the others **[You]**.
-- Each monster's must-haves start higher up in the deck too, and don't go back in quite as deep **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
-- **Everybody has a special [You]:** a big attack with a wait, so being ready sooner matters to every monster. Dragon Dive, Death Wail, Powder Keg, Dynamite and Ground Stomp **[Proposed]**. The card says "YOUR SPECIAL". It is in the first lottery. Refuse it, and it goes down the deck like any other card. It counts as a must-have, and so does Quick Recharge for everybody; once you have the special, a missing Quick Recharge is offered like a missing must-have partner. The list is `SPECIAL` in the rules.
+- Each monster's must-haves start higher up in the deck too, and don't go back in quite as deep **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp; the Vampire's Blood Feast, Claws, Sharp Fangs, Bats and Creatures of the Night; the Witch's Frog Curse, Hex Bolts, Full Moon, Bubbling Brew, Secret Spice, Black Cat and Nine Lives. The list is `CORE` in the rules.
+- **Everybody has a special [You]:** a big attack with a wait, so being ready sooner matters to every monster. Dragon Dive, Death Wail, Powder Keg, Dynamite, Ground Stomp, Blood Feast and Frog Curse **[Proposed]**. The card says "YOUR SPECIAL". It is in the first lottery. Refuse it, and it goes down the deck like any other card. It counts as a must-have, and so does Quick Recharge for everybody; once you have the special, a missing Quick Recharge is offered like a missing must-have partner. The list is `SPECIAL` in the rules.
 - **Partners come up soon [You]:** take a skill, and its missing partner (Brood Bond for the egg, for example) moves to the top of the deck of new skills. The other way round, a new active whose partner you already have often moves up too.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
@@ -161,6 +162,20 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 | Ogre | Spiked Chain | Bone Crusher | Chain Storm | Chains whip all around you and drag everybody in |
 | Ogre | Bull Rush | Momentum | Stampede | Longer and wider, and it ends with an earthquake |
 | Ogre | War Drum | Regen | Thunder Drum | Beats faster, wider and much harder |
+| Vampire | Claws | Sharp Fangs | Claw Storm | Scratches all around you, and heals you twice as much |
+| Vampire | Bats | Creatures of the Night | Bat Cloud | Six more bats, and they fly through everybody |
+| Vampire | Blood Spikes | Power | Forest of Thorns | Rows of spikes in seven directions |
+| Vampire | Blood Feast | Quick Recharge | Blood Moon | Reaches much further, and drinks twice as much |
+| Vampire | Mist Form | Shadow Cape | Midnight Fog | Longer, wider, and much worse for foes |
+| Vampire | Hypnotize | Endless Thirst | Dance of the Dead | Reaches much further, and the spell hurts them badly |
+| Vampire | Blood Altar | Regen | Dracula's Throne | Three more bats at a time, and they bite much harder |
+| Witch | Hex Bolts | Full Moon | Witching Hour | Three more bolts, and they fly through foes |
+| Witch | Bubbling Brew | Secret Spice | Triple Trouble | Three bottles at once |
+| Witch | Black Cat | Nine Lives | Panther | Your cat becomes a huge black panther |
+| Witch | Frog Curse | Quick Recharge | Frog Rain | Reaches much further, and the spell hurts them badly |
+| Witch | Broom Ride | Walk Speed | Shooting Star | Longer and faster, and burns everybody you fly over |
+| Witch | Pumpkin Trick | Warts and All | Halloween | Three pumpkins at once |
+| Witch | Witch's Cauldron | Secret Spice | Cauldron of Doom | Splashes three times as much |
 
 **Golden foes:** one minute and two minutes into each age, a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. At three minutes comes the **boss of the age**, with 10 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are. A slot machine shows the prize while the game goes on: three the same for a golden foe, one prize per reel for a boss, with a strip below showing what your friends won.
 
@@ -197,6 +212,8 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 | Bone Crypt | Necromancer | Skeletons climb out of it, within his normal limit | Heal 0.2 to 0.9 a second. Buildings mend 4 times as fast as that |
 | Tesla Coil | Scientist | Zaps a foe and jumps to others | Skills, towers and buildings ready 6% to 20% sooner |
 | War Drum | Ogre | Its beat stuns and pushes foes | Hits hurt 9% to 30% less |
+| Blood Altar | Vampire | Bats fly out of it | Every foe you beat near it heals you by 0.06 to 0.16 |
+| Witch's Cauldron | Witch | Splashes poison at foes | Everything reaches 7% to 17% further |
 
 - You can have 1 at a time, and 2 from rank 3.
 - **Improving:** once you have as many as you can, building again next to one makes it better, up to level 4, and repairs part of it. Each level adds 20% health, 10% damage, 6% reach and 12% more help for the base. The button then says "Improve" and a golden ring shows which one. Towers take longer for each next level. Barricades and Catapults improve by themselves while you stay close.
@@ -226,15 +243,20 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 
 These last for one run and add to the permanent store upgrades. Everyone still starts with no regeneration. The balance bot must confirm that picking Regen alone doesn't break the 3 to 4 minute wall.
 
-### The five monsters
+### The seven monsters
 
 | Monster | Role | Health | Speed | Strength | Weakness |
 |---|---|---|---|---|---|
 | Dragon | Area damage, growing brood | 112 | Fast | Clears crowds in a cone | Eggs need protecting |
-| Necromancer | Summoner, blocker | 80 | Medium | Many bodies between him and foes | Weak when the army is down |
+| Necromancer | Summoner, blocker, the strongest of all **[You]** | 114 | Medium | Many bodies between him and foes | Weak when the army is down |
 | Evil Dwarf | Builder | 110 | Slow | Strongest in a prepared spot | Being forced to move |
 | Evil Scientist | Burst and close-range aura | 70 | Medium | Huge single moments | Fragile, long cooldowns |
 | Ogre | Front-line fighter | 120 | Medium | Takes the most damage **[You]** | Short reach |
+
+| Vampire | Quick fighter who heals himself | 84 | Fastest | Lives off crowds | Little to drink when few foes are left |
+| Witch | Keeps her distance, tricks crowds | 86 | Medium | Turns whole crowds into frogs | Fragile up close |
+
+**Why the Necromancer is the strongest [You]:** his minions always take 25% of every hit meant for him, and Dark Pact adds to that. He commands 4 skeletons from the start.
 
 The Ogre was planned at 180 health. The bot showed that this lasted well past the 3 to 4 minute wall, so he has 120, and his Roar and Thick Hide make him tougher during a run.
 
@@ -334,6 +356,40 @@ The tables below list each monster's own skills, without its building from the s
 
 **Best-known super version, Whirlwind:** Club + Big Hands. The club never stops spinning. All pairs are in the table above.
 
+### Vampire
+
+| Skill | Kind | What it does |
+|---|---|---|
+| ★ Claws | Auto | Quick scratches. Every foe they hit heals him a bit, up to a limit each second |
+| Bats | Auto | Fly out and chase foes, in the air too. More bats at higher ranks |
+| Blood Spikes | Auto | A row of spikes shoots out of the ground and stuns. More directions at ranks 4 and 7 |
+| ☆ Blood Feast | Button, special | Drinks from every foe around him. The more foes, the more it heals |
+| Mist Form | Button | Nothing can hurt him, and he hurts whoever he passes |
+| Hypnotize | Button | Foes around him stand still |
+| Sharp Fangs | Passive | 4% per rank of his hits do double damage |
+| Endless Thirst | Passive | Every beaten foe heals him a little |
+| Creatures of the Night | Passive | More and stronger bats |
+| Shadow Cape | Passive | 4% per rank of all hits miss him |
+
+**Best-known super version, Blood Moon:** Blood Feast + Quick Recharge. Reaches much further, and drinks twice as much.
+
+### Witch
+
+| Skill | Kind | What it does |
+|---|---|---|
+| ★ Hex Bolts | Auto | Green bolts that chase the nearest foes. Hits air |
+| Bubbling Brew | Auto | Throws a bottle into the crowd. It leaves a poison puddle |
+| Black Cat | Auto | Fights for her. When it falls, it soon comes back |
+| ☆ Frog Curse | Button, special | Turns foes around her into frogs. Frogs can't fight, and hits hurt them more |
+| Broom Ride | Button | Flies over everything, unhurt, and leaves a trail of fire |
+| Pumpkin Trick | Auto | Foes run to the pumpkin, then it blows up |
+| Secret Spice | Passive | Stronger poison that stays longer |
+| Full Moon | Passive | More and stronger hex bolts |
+| Nine Lives | Passive | A tougher cat that comes back sooner |
+| Warts and All | Passive | Hits hurt frogs more, and pumpkins blow up harder |
+
+**Best-known super version, Panther:** Black Cat + Nine Lives. The cat becomes a huge black panther.
+
 ### Two checks on every monster
 
 - **Hits air by era 7**, when the biplanes arrive. Only things on the ground miss flyers: flames and traps on the floor, stomps, moles and the Necromancer's grasping hands. Everything else hits them, and Flak hits them twice as hard. **[Proposed]**
@@ -395,7 +451,7 @@ The results are in [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md), sections 3 and 4.
 
 ## 6. The store
 
-31 upgrades. Basic, advanced and rare ones have 5 levels, and every journey you beat adds 2 more to the basic and advanced ones. They apply to **all** monsters except the five masteries, so trying a new monster never means starting over.
+33 upgrades. Basic, advanced and rare ones have 5 levels, and every journey you beat adds 2 more to the basic and advanced ones. They apply to **all** monsters except the seven masteries, so trying a new monster never means starting over.
 
 Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 
@@ -433,7 +489,7 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 | Second Wind | Revive once per run at 10% health, +10% per level |
 | Second Thoughts | +1 reroll of level-up choices per run |
 | Head Start | Begin each run with +1 level |
-| Five masteries, one per monster | Improves that monster's starting skills |
+| Seven masteries, one per monster | Improves that monster's starting skills |
 
 **Trophies, from the first journey you beat (6)**
 
@@ -535,14 +591,14 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 
 ## 9. Build order [Proposed]
 
-**Status:** all five monsters can be played, alone or in a group of up to 5, in the first two journeys (ages 1 to 6). What comes next is in section 8 of [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md).
+**Status:** all seven monsters can be played, alone or in a group of up to 5, in the first two journeys (ages 1 to 6). What comes next is in section 8 of [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md).
 
 **What differs from the tables above, after testing:**
 
 - The Scientist has 85 health, not 70.
 - Foes get harder fast for 4 minutes, then slowly. Before this change, even a nearly full store couldn't get past minute 9.
 - Fighting helpers get 5% more health per level, or they fell at once in the later eras.
-- Masteries differ per level: Dragon 20%, Ogre and Scientist 16%, Necromancer 10%, Dwarf 8%.
+- Masteries differ per level: Dragon 20%, Ogre, Scientist and Necromancer 16%, Vampire and Witch 14%, Dwarf 8%.
 - The Dwarf saves up 2 towers at a time and the Necromancer 3 to 5 skeletons.
 
 **Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood.

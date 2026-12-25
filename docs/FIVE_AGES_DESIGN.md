@@ -106,7 +106,18 @@ Ten bot careers (one monster, solo, from an empty store, two for each monster):
 
 **After the new town and the two decks of cards** (same bots, 2 careers for each monster, Armoured Train raised from 23,000 to 29,000 health): in journey 1, 6 of 10 lose the first meeting and all win by the third. In journey 2 it is 5 of 10, a bit easier than the 7 of 10 before. More health and harder hits hardly changed that.
 
-Hours are counted from the start of journey 2. Won fights took 1 to 5 minutes. The Dwarf has it easiest, the Ogre takes longest.
+**After the Vampire, the Witch and the stronger Necromancer** (solo, journey 1):
+
+| Monster | Store at level 2: runs that beat the King's Cannon |
+|---|---|
+| Necromancer | 35 of 40 |
+| Vampire | 21 of 40 |
+| Dragon, Witch | 3 of 21 each |
+| Evil Dwarf, Evil Scientist, Ogre | 0 of 21 each |
+
+From an empty store, the Necromancer needs 0.7 to 2.0 hours to beat him and 2 of 4 bots did it at the first meeting. The Vampire needs 0.9 to 2.5 hours (1 of 4 at the first meeting), the Witch about 2.6 to 3.5.
+
+In the tables above, hours are counted from the start of journey 2. Won fights took 1 to 5 minutes. The Dwarf has it easiest, the Ogre takes longest.
 
 The bot dodges well, so players probably need a little longer. Groups have only been tried with a well-filled store (level 4 or 5): they won all 6 games, in about 1:05 to 1:25.
 
@@ -141,14 +152,14 @@ Your idea holds: with the same store, a run that starts in age 2 ends 2 to 6 min
 The rule stays the same: an active and its partner both at full rank turn into the top version.
 
 - **Journey 1:** today's gold versions.
-- **Journey 2 (built for the 17 marked skills):** the first pair you finish gets a new **crimson** version instead. It does something new and looks different, it isn't just stronger. Every player can have **one**; all later pairs turn gold. **[You]**
+- **Journey 2 (built for the 23 marked skills):** the first pair you finish gets a new **crimson** version instead. It does something new and looks different, it isn't just stronger. Every player can have **one**; all later pairs turn gold. **[You]**
 - **Journey 3:** the same, with **two** crimson ones for each player: whichever you finish first. **[You]** The rule is in the game already and waits for the journey.
 - **How it works:** pairs without a crimson version turn gold and don't use up your red one. The cards and the pause screen show in red what can still turn crimson. A checkpoint remembers which one it was.
 - **Journeys 3 to 6:** at first they use the same crimson versions, 15% stronger for each journey. From journey 4 on the limit stays at two until we decide otherwise. New ones get designed after you've played journey 2. **[Proposed]**
 
 **What this replaces [You]:** the late skills, the 2 + 2 extra slots from Gunpowder on, and the building levels that came with them. Everybody has 5 active and 5 passive slots for the whole game. The work isn't lost: rockets, ghosts, falling fire, the death ray, the thrown trees, the steam tank, the airship and the great cannon come back below as crimson versions (marked ♻).
 
-**Build first** marks each monster's most-used skills. Those 17 are live. The others stay gold until theirs is ready.
+**Build first** marks each monster's most-used skills. Those 23 are live. The others stay gold until theirs is ready.
 
 ### Dragon
 
@@ -210,6 +221,26 @@ The rule stays the same: an active and its partner both at full rank turn into t
 | Spiked Chain | **Wrecking Ball** | An iron ball on the chain circles him all the time | |
 | War Drum | **War Band** | Two small ogres come out of it and fight | |
 
+### Vampire
+
+| Skill | Crimson version | What's new | Build first |
+|---|---|---|---|
+| Bats | **Night Terrors** | Giant bats. Every bite heals you | ✔ |
+| Blood Feast | **Red Tide** | Three waves of it, each wider than the last | ✔ |
+| Mist Form | **Swarm of Bats** | You turn into bats. When you turn back, ten of them stay and hunt | ✔ |
+
+His other skills turn gold for now.
+
+### Witch
+
+| Skill | Crimson version | What's new | Build first |
+|---|---|---|---|
+| Bubbling Brew | **Bottomless Swamp** | Huge puddles that hold foes and stay twice as long | ✔ |
+| Black Cat | **Pride of the Night** | Three panthers hunt for you | ✔ |
+| Frog Curse | **Exploding Toads** | Frogs blow up when they are beaten, and that sets off the next one | ✔ |
+
+Her other skills turn gold for now.
+
 ### Everyone
 
 | Skill | Crimson version | What's new | Build first |
@@ -260,7 +291,7 @@ Each step gets tested with the bot and published, so you can try it on the iPads
 | **1** | Ages 1–5 in 20 minutes, from nothing. Journey picker with only the first journey open. 6 ranks, 5 + 5 slots, late skills gone, practice saves | Shorter games, gold skills sooner |
 | **2** | Bosses 1 to 4, and the King's Cannon in his final form | A real ending to journey 1 |
 | **3** | Journey 2: ages 2–6, the normal King's Cannon, the Armoured Train | Something to unlock |
-| **4** | Crimson versions marked "build first" (17), and the new town | Flying dragons, rocket towers, castles |
+| **4** | Crimson versions marked "build first" (23), and the new town | Flying dragons, rocket towers, castles |
 | **5** | The other 21 crimson versions | Every pair is worth finishing |
 | **6** | Journeys 3 to 6 and their bosses, more store levels | The long road to the Mothership |
 

@@ -64,6 +64,7 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   fortMend: 0.003,     // and repair this part of their health every second
   fortMagnet: [0, 70, 120, 180], // and gems fly to you from this much further while you stand in it
   building: 3,         // a new building comes up this many times as often as any other new skill
+  guards: 0.25,        // the necromancer's minions take this much of every hit meant for their master
   core: [3, 2],        // and so do the must-haves of each monster (CORE): [new ones, upgrades]
   pair: [3, 2],        // cards that fit a pair come up more often: [a new active whose partner you have, upgrades when you have both]
   slots: 5,            // active slots, and also passive slots. The store has one more of each: Extra Pocket
@@ -110,10 +111,12 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
 
 const MONSTERS = { // the monsters you can be. start = the skill you always have, auto = it works by itself and is called this, tip = it is a button, and this is what it does
   dragon: { name: "Dragon", health: 112, speed: 160, start: "breath", auto: "fire", say: "Burns whole crowds and raises babies" },
-  necro: { name: "Necromancer", health: 80, speed: 150, start: "skel", tip: "raise skeletons", say: "Weak alone, but never alone: raises the dead" },
+  necro: { name: "Necromancer", health: 114, speed: 156, start: "skel", tip: "raise skeletons", say: "The mightiest of all: leads an army of the dead" },
   dwarf: { name: "Evil Dwarf", health: 110, speed: 134, start: "tower", tip: "build a tower", say: "Builds towers and traps, then dares them to come" },
   sci: { name: "Evil Scientist", health: 85, speed: 152, start: "aura", auto: "toxic cloud", say: "Fragile, with a toxic cloud and huge explosions" },
-  ogre: { name: "Ogre", health: 134, speed: 142, start: "club", auto: "club", say: "Sends villagers flying into each other" }
+  ogre: { name: "Ogre", health: 134, speed: 142, start: "club", auto: "club", say: "Sends villagers flying into each other" },
+  vamp: { name: "Vampire", health: 84, speed: 168, start: "claws", auto: "claws", say: "Quick, and lives off the health it steals" },
+  witch: { name: "Witch", health: 86, speed: 150, start: "hex", auto: "hex bolts", say: "Keeps her distance and turns crowds into frogs" }
 };
 
 const ERAS = [ // mob = the tight mobs from one side, also = what they sometimes are instead
@@ -205,6 +208,10 @@ const KIN = { // helpers and things you build. seen = foes this close go for it.
   crypt:    { r: 17, seen: 70, block: true, struct: true, hp: 130, base: r => 0.1 + 0.1 * r },    // heal this much a second
   coil:     { r: 15, seen: 70, block: true, struct: true, hp: 110, base: r => 0.04 + 0.02 * r },  // everything is ready sooner
   drum:     { r: 17, seen: 70, block: true, struct: true, hp: 150, base: r => 0.06 + 0.03 * r },  // hits hurt less
+  altar:    { r: 17, seen: 70, block: true, struct: true, hp: 130, base: r => 0.04 + 0.02 * r },  // every foe you beat heals you this much
+  cauldron: { r: 17, seen: 70, block: true, struct: true, hp: 130, base: r => 0.05 + 0.02 * r },  // everything reaches further
+  cat:      { r: 11, seen: 60, block: true, hp: 150, speed: 200, reach: 28, gap: 0.5, hit: 12, splash: 30, push: 60 },
+  pumpkin:  { r: 14, seen: 210, block: true, hp: 60, life: 4.5 },
   // from the second journey on
   cloud:    { r: 16, seen: 0, hp: 1 },
   phoenix:  { r: 14, seen: 0, hp: 1 },
@@ -242,7 +249,7 @@ const SKILLS = {
   sword:   { kind: "A", of: "necro", name: "Rusty Sword", first: true, say: r => r < 2 ? "A quick slash at the nearest foe" : steps(r) ? "Hits harder and reaches further" : "Hits harder" },
   mark:    { kind: "A", of: "necro", name: "Death Mark", say: r => `The toughest foe takes ${30 + r * 10}% more damage, and minions go for it` },
   grasp:   { kind: "A", of: "necro", name: "Grave Hands", say: r => r < 2 ? "Hands burst from the ground and hold foes" : r === 4 || r === 7 ? "Hands in one more place at once" : "Hold longer and grab more foes" },
-  skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 3 at once" : `Up to ${many(r) + 2} skeletons, and tougher ones` },
+  skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 4 at once" : `Up to ${many(r) + 3} skeletons, and tougher ones` },
   bones:   { kind: "A", of: "necro", name: "Bone Shield", button: true, say: r => r < 2 ? "A wall of bones. You walk through it, foes have to break it" : "Longer, tougher and ready sooner" },
   wail:    { kind: "A", of: "necro", name: "Death Wail", button: true, say: r => r < 2 ? "You and your minions scream, and hurt every foe nearby" : "Louder, wider and ready sooner" },
   golem:   { kind: "A", of: "necro", name: "Summon Golem", button: true, say: r => r < 2 ? "One slow, tough golem that foes can't ignore" : "Tougher, stronger and ready sooner" },
@@ -265,12 +272,26 @@ const SKILLS = {
   roar:    { kind: "A", of: "ogre", name: "Roar", button: true, say: r => r < 2 ? "Foes come for you, and hits hurt you 40% less for a while" : "Lasts longer, and hits hurt even less" },
   hook:    { kind: "A", of: "ogre", name: "Spiked Chain", say: r => r < 2 ? "Drags a line of foes to you, ready to be smashed" : steps(r) ? "One more chain" : "Hits harder and stuns longer" },
   rush:    { kind: "A", of: "ogre", name: "Bull Rush", button: true, say: r => r < 2 ? "Charge! Nothing can hurt you while you trample them" : "Longer, harder and ready sooner" },
+  claws:   { kind: "A", of: "vamp", name: "Claws", say: r => r < 2 ? "Quick scratches. Every foe they hit heals you a bit" : steps(r) ? "Hit harder and reach further" : "Hit harder" },
+  bats:    { kind: "A", of: "vamp", name: "Bats", first: true, say: r => r < 2 ? "Bats fly out and chase foes" : steps(r) ? "One more bat, and all bite harder" : "All bats bite harder" },
+  spikes:  { kind: "A", of: "vamp", name: "Blood Spikes", say: r => r < 2 ? "A row of spikes shoots out of the ground" : r === 4 || r === 7 ? "A row in one more direction" : "Hit harder and stun longer" },
+  feast:   { kind: "A", of: "vamp", name: "Blood Feast", button: true, first: true, say: r => r < 2 ? "Drinks from every foe around you. The more foes, the more it heals" : "Stronger, wider and ready sooner" },
+  mist:    { kind: "A", of: "vamp", name: "Mist Form", button: true, say: r => r < 2 ? "Turn into mist: nothing can hurt you, and you hurt whoever you pass" : "Longer, stronger and ready sooner" },
+  charm:   { kind: "A", of: "vamp", name: "Hypnotize", button: true, say: r => r < 2 ? "Foes around you stand still and stare" : "Longer, wider and ready sooner" },
+  altar:   { kind: "A", of: "vamp", name: "Blood Altar", button: true, builds: true, say: r => r < 2 ? "Bats fly out of it. Near it, every foe you beat heals you" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
+  hex:     { kind: "A", of: "witch", name: "Hex Bolts", say: r => r < 2 ? "Green bolts that chase the nearest foes" : steps(r) ? "One more bolt, and all hit harder" : "Hit harder" },
+  brew:    { kind: "A", of: "witch", name: "Bubbling Brew", say: r => r < 2 ? "Throws a bottle into the crowd. It leaves a poison puddle" : "Bigger, stronger puddles" },
+  cat:     { kind: "A", of: "witch", name: "Black Cat", first: true, say: r => r < 2 ? "Your cat fights for you. When it falls, it soon comes back" : "Tougher, and scratches harder" },
+  frog:    { kind: "A", of: "witch", name: "Frog Curse", button: true, first: true, say: r => r < 2 ? "Turns the foes around you into frogs. Frogs can't fight, and hits hurt them more" : "Longer, wider and ready sooner" },
+  broom:   { kind: "A", of: "witch", name: "Broom Ride", button: true, say: r => r < 2 ? "Fly over everything, safe from harm, and leave a trail of fire" : "Longer, hotter and ready sooner" },
+  pumpkin: { kind: "A", of: "witch", name: "Pumpkin Trick", say: r => r < 2 ? "Foes can't resist a pumpkin. Then it blows up" : "Bigger, stronger and ready sooner" },
+  cauldron:{ kind: "A", of: "witch", name: "Witch's Cauldron", button: true, builds: true, say: r => r < 2 ? "Splashes poison at foes. Near it, everything reaches further" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger, and helps your base more" },
   health:  { kind: "P", name: "Health", say: () => "+10% max health" },
   regen:   { kind: "P", name: "Regen", say: r => `Heal ${(r * 0.1).toFixed(1)} health every second` },
   walk:    { kind: "P", name: "Walk Speed", say: () => "Walk 5% faster" },
   power:   { kind: "P", name: "Power", say: () => "+8% damage" },
   quick:   { kind: "P", name: "Quick Recharge", say: () => "All skills are ready 5% sooner" },
-  mason:   { kind: "P", builds: true, name: "Stonemason", needs: ["wall", "catapult", "tower", "nest", "crypt", "coil", "drum"], say: r => `Buildings: ${r * 10}% more health, ${r * 6}% more damage` },
+  mason:   { kind: "P", builds: true, name: "Stonemason", needs: ["wall", "catapult", "tower", "nest", "crypt", "coil", "drum", "altar", "cauldron"], say: r => `Buildings: ${r * 10}% more health, ${r * 6}% more damage` },
   ground:  { kind: "P", of: "dragon", name: "Burning Ground", say: r => r < 2 ? "Your fire leaves flames on the ground" : "Hotter flames that burn longer" },
   bond:    { kind: "P", of: "dragon", name: "Brood Bond", needs: "egg", say: r => r < 2 ? "Babies grow bigger and stronger as they get older" : "Babies grow even faster" },
   hide:    { kind: "P", of: "ogre", name: "Thick Hide", say: r => `Every hit hurts ${r} less` },
@@ -282,7 +303,7 @@ const SKILLS = {
   harvest: { kind: "P", of: "necro", name: "Soul Harvest", needs: ["skel", "golem", "crypt"], say: r => `Each foe your minions beat makes your buttons ready ${(soft(r) * 0.15).toFixed(2)} s sooner` },
   burst:   { kind: "P", of: "necro", name: "Corpse Burst", needs: ["skel", "golem", "crypt"], say: r => r < 2 ? "Fallen minions explode" : "Bigger, stronger explosions" },
   legion:  { kind: "P", of: "necro", name: "Undying Legion", needs: "skel", say: r => `${many(r)} more skeletons, and ${soft(r) * 8}% get up again when they fall` },
-  pact:    { kind: "P", of: "necro", name: "Dark Pact", needs: ["skel", "golem", "crypt"], say: r => `A minion takes ${soft(r) * 8}% of every hit meant for you` },
+  pact:    { kind: "P", of: "necro", name: "Dark Pact", needs: ["skel", "golem", "crypt"], say: r => `A minion takes ${Math.round(TUNE.guards * 100) + soft(r) * 8}% of every hit meant for you` },
   flak:    { kind: "P", of: "dwarf", name: "Flak Tower", needs: "tower", say: r => r < 2 ? "Every third tower fires shells that burst, twice as hard on flyers" : "Bigger, stronger bursts" },
   forge:   { kind: "P", of: "dwarf", name: "Forge Fire", needs: ["tower", "wall", "catapult"], say: r => `Things you built close together shoot ${r * 8}% faster` },
   over:    { kind: "P", of: "dwarf", name: "Overbuilt", needs: ["tower", "wall", "catapult"], say: r => `What you build has ${r * 15}% more health, and explodes when it breaks` },
@@ -292,13 +313,22 @@ const SKILLS = {
   unstable:{ kind: "P", of: "sci", name: "Unstable Formula", needs: ["dyna", "overload"], say: r => `Your buttons have a ${soft(r) * 8}% chance to work twice` },
   bang:    { kind: "P", of: "sci", name: "Bigger Bang", needs: "dyna", say: () => "Dynamite covers 8% more" },
   static:  { kind: "P", of: "sci", name: "Static Charge", needs: ["storm", "overload"], say: r => `Lightning stuns for ${(soft(r) * 0.2).toFixed(1)} s and jumps to one more foe` },
+  fangs:   { kind: "P", of: "vamp", name: "Sharp Fangs", say: r => `${soft(r) * 4}% of your hits do double damage` },
+  thirst:  { kind: "P", of: "vamp", name: "Endless Thirst", say: r => `Every foe you beat heals you by ${(soft(r) * 0.08).toFixed(2)}` },
+  night:   { kind: "P", of: "vamp", name: "Creatures of the Night", needs: ["bats", "altar"], say: r => r % 3 === 1 ? "One more bat every time" : "Your bats bite 8% harder and fly longer" },
+  cape:    { kind: "P", of: "vamp", name: "Shadow Cape", say: r => `${soft(r) * 4}% of all hits miss you` },
+  spice:   { kind: "P", of: "witch", name: "Secret Spice", needs: ["brew", "cauldron"], say: () => "Poison is 8% stronger and stays 8% longer" },
+  moon:    { kind: "P", of: "witch", name: "Full Moon", say: r => r % 3 === 1 ? "One more hex bolt every time" : "Hex bolts hit 8% harder" },
+  lives:   { kind: "P", of: "witch", name: "Nine Lives", needs: "cat", say: r => `Your cat has ${r * 12}% more health, hits ${r * 6}% harder and comes back sooner` },
+  warts:   { kind: "P", of: "witch", name: "Warts and All", needs: ["frog", "pumpkin"], say: r => `Hits hurt frogs ${r * 6}% more, and pumpkins blow up ${r * 6}% harder` },
   notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: "dyna", say: r => `Each button you use makes the others ready ${noteTime(r).toFixed(1)} s sooner` }
 };
 
-const SPECIAL = { dragon: "dive", necro: "wail", dwarf: "keg", sci: "dyna", ogre: "stomp" }; // everybody's big attack with a wait. It's in the first lottery, and in every other one until you take it
+const SPECIAL = { dragon: "dive", necro: "wail", dwarf: "keg", sci: "dyna", ogre: "stomp", vamp: "feast", witch: "frog" }; // everybody's big attack with a wait. It's in the first lottery, and in every other one until you take it
 const CORE = { // what each monster is all about. These cards come up more often. Quick Recharge is for everybody: it makes the special ready sooner
   dragon: ["dive", "quick", "egg", "bond"], necro: ["wail", "quick", "skel", "legion", "archers", "burst"], dwarf: ["keg", "quick", "tower", "wall", "catapult", "mason", "builder", "forge", "flak"],
-  sci: ["dyna", "quick", "bang", "creature"], ogre: ["stomp", "quick", "club", "hands"]
+  sci: ["dyna", "quick", "bang", "creature"], ogre: ["stomp", "quick", "club", "hands"],
+  vamp: ["feast", "quick", "claws", "fangs", "bats", "night"], witch: ["frog", "quick", "hex", "moon", "brew", "spice", "cat", "lives"]
 };
 
 /* Every active has a partner: a passive. When both are at full rank, the active turns into its super version.
@@ -341,7 +371,21 @@ const PAIRS = {
   roar:    ["temper", "Rampage", "Lasts 3 seconds longer, and you hit 50% harder during it"],
   hook:    ["crusher", "Chain Storm", "Chains whip all around you and drag everybody in"],
   rush:    ["momentum", "Stampede", "Longer and wider, and it ends with an earthquake"],
-  drum:    ["regen", "Thunder Drum", "Beats faster, wider and much harder"]
+  drum:    ["regen", "Thunder Drum", "Beats faster, wider and much harder"],
+  claws:   ["fangs", "Claw Storm", "Scratches all around you, and heals you twice as much"],
+  bats:    ["night", "Bat Cloud", "Six more bats, and they fly through everybody"],
+  spikes:  ["power", "Forest of Thorns", "Rows of spikes in seven directions"],
+  feast:   ["quick", "Blood Moon", "Reaches much further, and drinks twice as much"],
+  mist:    ["cape", "Midnight Fog", "Longer, wider, and much worse for foes"],
+  charm:   ["thirst", "Dance of the Dead", "Reaches much further, and the spell hurts them badly"],
+  altar:   ["regen", "Dracula's Throne", "Three more bats at a time, and they bite much harder"],
+  hex:     ["moon", "Witching Hour", "Three more bolts, and they fly through foes"],
+  brew:    ["spice", "Triple Trouble", "Three bottles at once"],
+  cat:     ["lives", "Panther", "Your cat becomes a huge black panther"],
+  frog:    ["quick", "Frog Rain", "Reaches much further, and the spell hurts them badly"],
+  broom:   ["walk", "Shooting Star", "Longer and faster, and burns everybody you fly over"],
+  pumpkin: ["warts", "Halloween", "Three pumpkins at once"],
+  cauldron:["spice", "Cauldron of Doom", "Splashes three times as much"]
 };
 
 const CRIMSON = { // from the second journey on, these pairs become something new: [name, what it does]
@@ -360,6 +404,12 @@ const CRIMSON = { // from the second journey on, these pairs become something ne
   club:    ["Tree Trunk", "You swing a whole tree, and every fourth swing it flies"],
   stomp:   ["Canyon", "The ground splits in three directions"],
   rush:    ["Avalanche", "You push a boulder that grows with every foe it hits"],
+  bats:    ["Night Terrors", "Giant bats. Every bite heals you"],
+  feast:   ["Red Tide", "Three waves of it, each wider than the last"],
+  mist:    ["Swarm of Bats", "You turn into bats. When you turn back, ten of them stay and hunt"],
+  brew:    ["Bottomless Swamp", "Huge puddles that hold foes and stay twice as long"],
+  cat:     ["Pride of the Night", "Three panthers hunt for you"],
+  frog:    ["Exploding Toads", "Frogs blow up when they are beaten, and that sets off the next one"],
   balls:   ["Phoenix", "A burning bird circles you and dives into the crowd"],
   catapult:["Great Cannon", "Heavy shells for the toughest foes, from very far"]
 };
@@ -389,10 +439,12 @@ const STORE = { // upgrades you keep forever. page: 0 = basic, 1 = advanced, 2 =
   thoughts: { page: 2, name: "Second Thoughts", base: 30, say: "Deal new cards one more time each run" },
   head:     { page: 2, name: "Head Start", base: 30, say: "Start each run one level higher" },
   m_dragon: { page: 2, name: "Dragon Mastery", of: "dragon", base: 30, say: "Fire Breath and babies hit 20% harder" },
-  m_necro:  { page: 2, name: "Necro Mastery", of: "necro", base: 30, say: "Rusty Sword and skeletons hit 10% harder" },
+  m_necro:  { page: 2, name: "Necro Mastery", of: "necro", base: 30, say: "Rusty Sword and skeletons hit 16% harder" },
   m_dwarf:  { page: 2, name: "Dwarf Mastery", of: "dwarf", base: 30, say: "Pickaxe and towers hit 8% harder" },
   m_sci:    { page: 2, name: "Science Mastery", of: "sci", base: 30, say: "Toxic Cloud and Dynamite hit 16% harder" },
   m_ogre:   { page: 2, name: "Ogre Mastery", of: "ogre", base: 30, say: "Club and Ground Stomp hit 16% harder" },
+  m_vamp:   { page: 2, name: "Vampire Mastery", of: "vamp", base: 30, say: "Claws and Blood Feast hit 14% harder" },
+  m_witch:  { page: 2, name: "Witch Mastery", of: "witch", base: 30, say: "Hex Bolts and your cat hit 14% harder" },
   pocket:   { page: 3, name: "Extra Pocket", base: 150, most: 2, say: "1 more place for a skill. The next level: for a passive" },
   slayer:   { page: 3, name: "Boss Slayer", base: 25, say: "Hit bosses and golden foes 8% harder" },
   nose:     { page: 3, name: "Treasure Nose", base: 25, say: "20% more coins in every chest" },
@@ -446,7 +498,7 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
   const G = {
     t: 0, trip: o.trip || 0, era: o.trip || 0, from: 0, calm: 0, up: { ...o.up }, rand: null, kind, me, role,
     land: (o.seed ?? Math.random() * 4294967296) >>> 0, solids: new Map(), guards: [], low: false, won: false, boss: null, ended: false, // the same land number always makes the same map
-    p: { slot: me, kind, x: role === ALONE ? 0 : R0(Math.cos(a) * 60), y: role === ALONE ? 0 : R0(Math.sin(a) * 60), hp: 0, max: 0, safe: 0, face: 1, look: 0, moving: false, down: false, rev: 0, falls: 0, brave: 0, swing: 0, step: 0, pow: 0, rush: null },
+    p: { slot: me, kind, x: role === ALONE ? 0 : R0(Math.cos(a) * 60), y: role === ALONE ? 0 : R0(Math.sin(a) * 60), hp: 0, max: 0, safe: 0, face: 1, look: 0, moving: false, down: false, rev: 0, falls: 0, brave: 0, swing: 0, step: 0, pow: 0, rush: null, broom: null, mist: 0, blood: 0 },
     mates: [], here: [], tell: [], hits: new Map(), // the group: your friends, who is still standing, and what to tell the others
     skills: {}, actives: [], passives: [],
     foes: [], byId: new Map(), foeId: 0, rails: [], shots: [], stones: [], flames: [], brood: [], drops: [], finds: [], nextFind: 0, elites: 0,
@@ -475,12 +527,12 @@ const coinWait = G => (TUNE.coinGap[0] + G.rand() * (TUNE.coinGap[1] - TUNE.coin
 const findWait = G => TUNE.findGap[0] + G.rand() * (TUNE.findGap[1] - TUNE.findGap[0]);
 const maxHealth = G => MONSTERS[G.kind].health * (1 + 0.15 * up(G, "vitality")) * (1 + 0.10 * rank(G, "health")) * (1 + TUNE.levelHealth * (G.level - 1));
 const damage = G => (1 + (G.base.nest || 0)) * (1 + TUNE.levelDamage * (G.level - 1)) * (1 + 0.1 * up(G, "might")) * (1 + 0.08 * rank(G, "power")) * (G.p.brave > 0 && sup(G, "roar") ? 1.5 : 1) * (1 + 0.02 * G.rage) * (1 + 0.12 * rank(G, "temper") * (1 - G.p.hp / G.p.max));
-const MASTERY = { dragon: 0.2, necro: 0.1, dwarf: 0.08, sci: 0.16, ogre: 0.16 };
+const MASTERY = { dragon: 0.2, necro: 0.16, dwarf: 0.08, sci: 0.16, ogre: 0.16, vamp: 0.14, witch: 0.14 };
 const mastery = G => 1 + MASTERY[G.kind] * up(G, "m_" + G.kind); // for your two starting skills
 const kinHit = G => damage(G) * (1 + 0.08 * up(G, "fury")), kinHealth = G => 1 + 0.1 * up(G, "vigor");
 const last = G => 1 + 0.08 * up(G, "lasting");
 const heavy = G => 1 + 0.08 * rank(G, "hands");
-const area = G => (1 + 0.05 * up(G, "reach")) * (1 + 0.04 * rank(G, "scope"));
+const area = G => (1 + (G.base.cauldron || 0)) * (1 + 0.05 * up(G, "reach")) * (1 + 0.04 * rank(G, "scope"));
 const slots = (G, kind) => TUNE.slots + (up(G, "pocket") > (kind === "A" ? 0 : 1) ? 1 : 0), topLevel = G => G.trip > 0 ? TUNE.crimsonTop : TUNE.topLevel;
 const tough = f => !!(f.elite || FOES[f.kind].heavy || FOES[f.kind].air || f.kind === "robot"); // machines, flyers and golden foes
 const wait = G => (1 - (G.base.coil || 0)) * (1 - 0.04 * up(G, "haste")) * (1 - 0.05 * rank(G, "quick"));
@@ -510,7 +562,7 @@ function goSuper(G, id) { // both halves of the pair are at full rank
   const s = G.skills[id], p = G.p; s.red = willRed(G, id); s.sup = true; if (s.cd > 1) s.cd = 1; show(G, "super", p.x, p.y, id, G.me, s.red ? 1 : 0);
   if (GIANT[id]) for (const b of G.brood) if (b.type === id) { const [size, hp] = GIANT[id]; b.size = size; b.r = KIN[id].r * size; b.hp *= hp; b.max *= hp; } // the one you have grows
 }
-const GIANT = { golem: [1.5, 2], creature: [1.35, 1.6], steamer: [1.35, 1.8] }; // super version: how big, and how much more health
+const GIANT = { golem: [1.5, 2], creature: [1.35, 1.6], steamer: [1.35, 1.8], cat: [1.6, 2] }; // super version: how big, and how much more health
 function canLearn(G) {
   return Object.keys(SKILLS).filter(id => {
     const s = SKILLS[id], r = rank(G, id); if (!may(G.kind, id)) return false;
@@ -636,6 +688,10 @@ function spawn(G, dt) {
     }
   }
 }
+function sip(G, n) { // a vampire heals from hits, but only so much a second
+  const p = G.p, got = Math.min(n, p.blood); if (got <= 0 || p.down || G.over) return; p.blood -= got; p.hp = Math.min(p.max, p.hp + got);
+}
+const isFrog = (G, f) => f.frog > G.t;
 const fixed = f => !!(FOES[f.kind].boss || FOES[f.kind].rail);
 const flying = f => !!FOES[f.kind].air || f.fall > 0;
 function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
@@ -645,7 +701,8 @@ function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
     if (f.kind === "train" && f.elite === 3 && (f.phase || 1) < 3) hit *= 0.3; // armoured, as long as it pulls wagons
     if (f.elite) hit *= 1 + 0.08 * up(G, "slayer"); if (f.weak > 0) hit *= FOES[f.kind].heavy ? 2 : 1.5; // a boss that is stuck or out of breath
     const k = FOES[f.kind], lucky = up(G, "precise"), push = (1 + 0.08 * up(G, "shove")) * (f.elite ? TUNE.elite.push[f.elite - 1] : k.heavy ? 0.15 : 1);
-    if (lucky && G.rand() < 0.03 * lucky) { hit *= 2 + 0.15 * up(G, "cruel"); if (hit > 6) G.fx.push(["crit", f.x, f.y]); }
+    if (isFrog(G, f)) hit *= 1.25 + 0.06 * rank(G, "warts");
+    if ((lucky || rank(G, "fangs")) && G.rand() < 0.03 * lucky + 0.04 * soft(rank(G, "fangs"))) { hit *= 2 + 0.15 * up(G, "cruel"); if (hit > 6) G.fx.push(["crit", f.x, f.y]); }
     if (G.mark && G.mark.id === f.id && G.t < G.mark.t) hit *= 1.3 + 0.1 * rank(G, "mark");
     if (k.block && f.stun <= 0 && !(f.weak > 0) && (kx || ky) && (kx * Math.cos(f.dir) + ky * Math.sin(f.dir)) / Math.hypot(kx, ky) < -0.4) { hit *= k.block; kx *= 0.4; ky *= 0.4; if (G.t > f.clang) { f.clang = G.t + 0.5; G.fx.push(["clang", f.x + Math.cos(f.dir) * 14, f.y]); } }
     if (G.heavy && rank(G, "crusher") && !f.elite && !k.rail && f.hp > hit && f.hp - hit < f.max * (0.1 + 0.06 * soft(rank(G, "crusher")))) { hit = f.hp; if (!G.p.down) G.p.hp = Math.min(G.p.max, G.p.hp + 0.3); G.fx.push(["crunch", f.x, f.y]); } // Bone Crusher
@@ -662,7 +719,9 @@ function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
   if (G.by !== "friend") { // your own doing
     if (G.smash > 0 && !f.elite && !FOES[f.kind].rail && (kx || ky)) { G.smash--; shoot(G, { kind: "body", x: f.x, y: f.y, a: Math.atan2(ky, kx), t: 0, life: 0.6, r: 17, through: 2, tx: FOE_KINDS.indexOf(f.kind), hit: 9 * damage(G) }); } // bowling: it flies into the others
     if (sup(G, "mark") && G.mark && G.mark.id === f.id && G.t < G.mark.t) { G.mark = null; G.skills.mark.cd = 0; blast(G, f.x, f.y, 110 * area(G), 34 * damage(G)); }
-    const h = soft(rank(G, "harvest")), m = rank(G, "mutagen");
+    const h = soft(rank(G, "harvest")), m = rank(G, "mutagen"), thirst = 0.08 * soft(rank(G, "thirst")) + (G.base.altar || 0);
+    if (thirst) sip(G, thirst);
+    if (isFrog(G, f) && red(G, "frog")) { f.frog = 0; blast(G, f.x, f.y, 62 * area(G), 16 * ranks(rank(G, "frog"), 0.3) * damage(G), 120); }
     if (h && G.by === "kin") for (const id of buttons(G)) G.skills[id].cd -= 0.15 * h;
     if (m && G.cloud && Math.hypot(f.x - G.p.x, f.y - G.p.y) < G.cloud + f.r && G.rand() < 0.03 + 0.03 * m && count(G, "mutant") < 2 + m) { addKin(G, "mutant", f.x, f.y, { hp: KIN.mutant.hp * ranks(m, 0.2) }); show(G, "hatch", f.x, f.y); }
   }
@@ -695,10 +754,11 @@ function drop(G, kind, x, y, n) {
 }
 function hurtMe(G, hit, close) {
   const p = G.p; if (p.safe > 0 || p.down || G.over) return;
+  if (rank(G, "cape") && G.rand() < 0.04 * soft(rank(G, "cape"))) { p.safe = 0.35; G.fx.push(["miss", p.x, p.y]); return; }
   hit *= 1 - (G.base.drum || 0);
   hit *= close ? 1 - 0.05 * up(G, "tough") : 1 - 0.04 * up(G, "deflect");
   if (rank(G, "turf") && G.brood.some(b => KIN[b.type].struct && Math.hypot(b.x - p.x, b.y - p.y) < 150) || rank(G, "turf") && G.flames.some(f => f.kind === "trap" && !f.show && Math.hypot(f.x - p.x, f.y - p.y) < f.r + 60)) hit *= 1 - 0.06 * soft(rank(G, "turf"));
-  if (rank(G, "pact")) { const b = G.brood.find(b => KIN[b.type].speed); if (b) { const part = hit * 0.08 * soft(rank(G, "pact")); hit -= part; b.hp -= part; b.flash = 0.12; } }
+  if (G.kind === "necro") { const b = G.brood.find(b => KIN[b.type].speed); if (b) { const part = hit * (TUNE.guards + 0.08 * soft(rank(G, "pact"))); /* the necromancer's minions always take a part */ hit -= part; b.hp -= part; b.flash = 0.12; } }
   if (p.brave > 0) hit *= 0.65 - 0.05 * soft(rank(G, "roar"));
   hit = Math.max(1, hit - rank(G, "hide"));
   p.hp -= hit; p.safe = TUNE.safeTime; G.fx.push(["ouch", p.x, p.y, hit]);
@@ -964,6 +1024,26 @@ function fly(G, input, dt) { // over trees, walls and foes. Then the crash
   show(G, "blast", p.x, p.y, far); lay(G, "fire", p.x, p.y, far * 0.6, 2.5 * last(G), 7 * ranks(r, 0.2) * damage(G), 0);
   if (S) for (let i = 0; i < 10; i++) shoot(G, { kind: "ball", x: p.x, y: p.y, a: i * 0.6283, t: 0, life: 1.1, r: 14 * area(G), hit: 12 * ranks(r, 0.2) * damage(G), through: 3 });
 }
+const BROOM = 330;
+function ride2(G, input, dt) { // Broom Ride: over everything, wherever you like
+  const p = G.p, c = p.broom, S = sup(G, "broom"), r = rank(G, "broom"), v = BROOM * (S ? 1.25 : 1); if (Math.hypot(input.x, input.y) > 0.2) c.a += Math.max(-6 * dt, Math.min(6 * dt, angleGap(Math.atan2(input.y, input.x), c.a)));
+  p.look = c.a; if (Math.abs(Math.cos(c.a)) > 0.1) p.face = Math.cos(c.a) > 0 ? 1 : -1; p.moving = true; p.safe = Math.max(p.safe, 0.12); c.t -= dt; p.x += Math.cos(c.a) * v * dt; p.y += Math.sin(c.a) * v * dt; p.lift = Math.min(1, p.lift + dt * 6);
+  if ((c.drop -= dt) <= 0) { c.drop = 0.13; lay(G, "fire", p.x, p.y + 6, (S ? 46 : 32) * area(G), 1.8 * last(G), 11 * ranks(r, 0.25) * damage(G), 0); if (S) near(G, p.x, p.y, 70 * area(G), (f, dx, dy) => hurtFoe(G, f, 8 * ranks(r, 0.25) * damage(G), dx * 2, dy * 2)); }
+  if (c.t > 0) return; p.broom = null; p.lift = 0; p.safe = Math.max(p.safe, 0.6); walk(G, p, 0, 0, 13); show(G, "puff", p.x, p.y);
+}
+function drift(G, dt) { // Mist Form: nothing hurts you, and you hurt whoever you pass
+  const p = G.p, S = sup(G, "mist"), r = rank(G, "mist"); p.mist -= dt; p.safe = Math.max(p.safe, 0.15);
+  if ((p.damp = (p.damp || 0) - dt) <= 0) { p.damp = 0.2; near(G, p.x, p.y, (S ? 105 : 62) * area(G), f => { hurtFoe(G, f, (S ? 9 : 5) * ranks(r, 0.3) * damage(G), 0, 0, 0.15); }); }
+  if (p.mist > 0) return; p.mist = 0; p.safe = Math.max(p.safe, 0.6); show(G, "mist", p.x, p.y);
+  if (red(G, "mist")) for (let i = 0; i < 10; i++) bat(G, p.x, p.y - 8, i * 0.628, 9 * ranks(r, 0.25) * damage(G), 999, 4.5, false);
+}
+function bat(G, x, y, a, hit, through, life, drain, kin) { shoot(G, { kind: "bat", kin, drain, x, y, a, t: 0, life, r: (drain ? 20 : 11) * area(G), through, hit }); }
+const batCount = r => Math.ceil(Math.min(r, 7) / 3), nightly = G => 1 + 0.08 * rank(G, "night");
+function feast(G, k) { // k = how wide this wave is
+  const p = G.p, S = sup(G, "feast"), r = rank(G, "feast"), far = (130 + r * 10) * area(G) * (S ? 1.45 : 1) * k; let n = 0; const at = [];
+  near(G, p.x, p.y, far, (f, dx, dy) => { n++; const d = Math.hypot(dx, dy) || 1; if (at.length < 28) at.push(f.x, f.y); hurtFoe(G, f, (S ? 32 : 17) * ranks(r, 0.32) * damage(G) * mastery(G), -dx / d * 170, -dy / d * 170, 0.35); });
+  p.hp = Math.min(p.max, p.hp + p.max * Math.min(S ? 0.18 : 0.11, n * (S ? 0.013 : 0.009)) / (red(G, "feast") ? 2 : 1)); show(G, "feast", p.x, p.y, far, ...at);
+}
 const ranks = (r, more) => 1 + more * (r - 1);
 function fall(G, kind, f, life, r, hit, burn, kin) { shoot(G, { kind, kin, burn, x: f.x, y: f.y, x0: f.x, y0: f.y, tx: f.x + f.kx * 0.1, ty: f.y + f.ky * 0.1, a: 0, t: 0, life, r, hit }); } // something that comes down from the sky
 const AUTO = {
@@ -1063,8 +1143,42 @@ const AUTO = {
     const S = sup(G, "storm"); for (let i = S ? 7 : (r >= 6 ? 4 : r >= 4 ? 3 : r >= 2 ? 2 : 1) + (rank(G, "static") ? 1 : 0); i--;) { const f = some[Math.floor(G.rand() * some.length)]; near(G, f.x, f.y, (S ? 52 : 34) * area(G), o => hurtFoe(G, o, 13 * ranks(r, 0.2) * damage(G), 0, 0, 0.2 * soft(rank(G, "static")))); show(G, "zap", f.x, f.y); }
     return 2.6;
   },
+  claws(G, r) {
+    const p = G.p, S = sup(G, "claws"), far = (72 + (S ? 38 : extra(r) * 10)) * area(G), f = closest(G, p.x, p.y, far + 10); if (!f) return 0;
+    const n = slash(G, far, Math.atan2(f.y - p.y, f.x - p.x), S ? 4 : 1.1, (S ? 11.5 : 9) * ranks(r, 0.3) * damage(G) * mastery(G), 110); if (S) show(G, "spin", p.x, p.y, far); if (n) sip(G, Math.min(S ? 2.4 : 1.2, n * (S ? 0.6 : 0.3))); return 0.55;
+  },
+  bats(G, r) {
+    const p = G.p, S = sup(G, "bats"), R = red(G, "bats"); if (!closest(G, p.x, p.y, 340)) return 0; const n = batCount(r) + 1 + (S ? 6 : 0) + Math.ceil(rank(G, "night") / 3), turn = G.rand() * 6.283;
+    for (let i = 0; i < n; i++) bat(G, p.x, p.y - 10, turn + i * 6.283 / n, (R ? 11 : 7) * ranks(r, 0.25) * damage(G) * nightly(G), S ? 999 : 2 + extra(r), (S ? 3 : 2.4) * (1 + 0.04 * rank(G, "night")), R); show(G, "flap", p.x, p.y); return 3;
+  },
+  spikes(G, r) { // rows of spikes out of the ground, towards the longest lines of foes
+    const p = G.p, S = sup(G, "spikes"), far = (215 + r * 8) * area(G), some = G.foes.filter(f => f.hp > 0 && !flying(f) && Math.hypot(f.x - p.x, f.y - p.y) < far); if (!some.length) return 0; const turn = G.rand() * 6.283;
+    for (let i = 0, n = S ? 7 : r >= 7 ? 3 : r >= 4 ? 2 : 1; i < n; i++) { const a = S && i ? turn + i * 0.8976 : bestLine(G, some, p, far, 26); if (a === null) break;
+      G.low = true; near(G, p.x, p.y, far, f => { if (onLine(f, p, a, far, 26)) hurtFoe(G, f, (S ? 21 : 15) * ranks(r, 0.3) * damage(G), 0, 0, 0.3 + r * 0.06); }); G.low = false; show(G, "spikes", p.x, p.y, a, far); for (let j = some.length; j--;) if (onLine(some[j], p, a, far, 26)) some.splice(j, 1); if (!some.length && !S) break; }
+    return 2.9;
+  },
+  hex(G, r) {
+    const p = G.p, S = sup(G, "hex"), m = rank(G, "moon"), f = closest(G, p.x, p.y, 330); if (!f) return 0; const n = 1 + extra(r) + Math.ceil(m / 3) + (S ? 3 : 0), a = Math.atan2(f.y - p.y, f.x - p.x); p.swing = 0.25; if (Math.abs(Math.cos(a)) > 0.1) p.face = Math.cos(a) > 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) shoot(G, { kind: "hex", x: p.x, y: p.y - 8, a: a + (i - (n - 1) / 2) * 0.34, t: 0, life: 1.3, r: 9 * area(G), through: S ? 3 : r >= 6 ? 1 : 0, hit: 8 * ranks(r, 0.25) * (1 + 0.08 * m) * damage(G) * mastery(G) }); show(G, "hexed", p.x, p.y); return 1.05;
+  },
+  brew(G, r) {
+    const p = G.p, S = sup(G, "brew"), R = red(G, "brew"), far = (46 + r * 5) * area(G) * (R ? 1.5 : 1); let f = thick(G, 300, far); if (!f) return 0; const at = [f];
+    if (S) for (let i = 2; i--;) { const some = G.foes.filter(o => o.hp > 0 && Math.hypot(o.x - p.x, o.y - p.y) < 330 && at.every(q => Math.hypot(q.x - o.x, q.y - o.y) > far * 1.2)); if (some.length) at.push(some[Math.floor(G.rand() * some.length)]); }
+    for (const o of at) potion(G, p.x, p.y - 6, o, far, 9 * ranks(r, 0.28) * damage(G), R); show(G, "whoosh", p.x, p.y); return 3.8;
+  },
+  cat(G, r) { // comes back by itself, a while after it falls
+    const R = red(G, "cat"), n = count(G, "cat"); if (n >= (R ? 3 : 1)) return 0; const p = G.p, l = rank(G, "lives");
+    addKin(G, "cat", p.x - p.face * 34, p.y + 4, giant(G, "cat", KIN.cat.hp * ranks(r, 0.3) * (1 + 0.12 * l))); show(G, "puff", p.x - p.face * 34, p.y + 4); return R && n < 2 ? 3 : 1;
+  },
+  pumpkin(G, r) {
+    const p = G.p, S = sup(G, "pumpkin"), f = thick(G, 260, 90); if (!f) return 0; const a = Math.atan2(f.y - p.y, f.x - p.x), d = Math.min(150, Math.hypot(f.x - p.x, f.y - p.y) * 0.7 + 20);
+    for (const q of S ? [0, 2.1, -2.1] : [0]) { addKin(G, "pumpkin", p.x + Math.cos(a + q) * d, p.y + Math.sin(a + q) * d, { hp: KIN.pumpkin.hp * ranks(r, 0.3), life: 3.4 }); show(G, "puff", p.x + Math.cos(a + q) * d, p.y + Math.sin(a + q) * d); } return 6 - r * 0.25;
+  },
   igor(G) { if (!count(G, "igor")) addKin(G, "igor", G.p.x - 30, G.p.y, {}); return 2; },
 };
+function potion(G, x, y, f, r, hit, deep, kin) { // a bottle. Where it breaks, it leaves a puddle
+  shoot(G, { kind: "potion", kin, x, y, x0: x, y0: y, tx: f.x + f.kx * 0.1, ty: f.y + f.ky * 0.1, a: 0, t: 0, life: 0.6, r, hit: hit * (1 + 0.08 * rank(G, "spice")), deep });
+}
 function onLine(f, p, a, far, wide = 20) { const dx = f.x - p.x, dy = f.y - p.y, along = dx * Math.cos(a) + dy * Math.sin(a); return along > 0 && along < far && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < wide + f.r; }
 function bestLine(G, some, p, far, wide) { // the direction with the longest line of foes
   let best = null, most = 0; for (let j = 0; j < 8 && some.length; j++) { const f = some[Math.floor(G.rand() * some.length)], a = Math.atan2(f.y - p.y, f.x - p.x); let n = 0; for (const o of some) if (onLine(o, p, a, far, wide)) n++; if (n > most) { most = n; best = a; } } return best;
@@ -1156,6 +1270,17 @@ const PRESS = { // skills with a button. They say how long until the next use, o
     all.forEach((b, i) => { const a = p.look + i * 6.283 / all.length, d = 66 + (i % 2) * 14; b.x = p.x + Math.cos(a) * d; b.y = p.y + Math.sin(a) * d; if (b.half) b.a = a + 1.571; walk(G, b, 0, 0, b.r); b.hp = Math.min(b.max, b.hp + b.max * (0.1 + r * 0.08)); });
     show(G, "pack", p.x, p.y, 100); return 17 - r * 1.5;
   },
+  feast(G, r) { feast(G, 1); if (red(G, "feast")) G.tide = { t: 0.55, n: 0 }; return 9 - r * 0.45; },
+  mist(G, r) { const p = G.p; p.mist = (1.6 + r * 0.15) * (sup(G, "mist") ? 1.4 : 1); show(G, "mist", p.x, p.y); return 11 - r * 0.6; },
+  charm(G, r) {
+    const p = G.p, S = sup(G, "charm"), far = (150 + r * 12) * area(G) * (S ? 1.45 : 1); near(G, p.x, p.y, far, f => hurtFoe(G, f, (S ? 30 : 4) * ranks(r, 0.3) * damage(G), 0, 0, 2 + r * 0.25)); show(G, "charm", p.x, p.y, far); return 12 - r * 0.6;
+  },
+  frog(G, r) {
+    const p = G.p, S = sup(G, "frog"), far = (130 + r * 10) * area(G) * (S ? 1.45 : 1), secs = (2.2 + r * 0.2) * last(G);
+    show(G, "frog", p.x, p.y, far, secs); near(G, p.x, p.y, far, f => { hurtFoe(G, f, (S ? 30 : 13) * ranks(r, 0.3) * damage(G), 0, 0, secs / last(G)); }); turnFrogs(G, p.x, p.y, far, secs); return 9.5 - r * 0.45;
+  },
+  broom(G, r) { G.p.broom = { t: (1.3 + r * 0.1) * (sup(G, "broom") ? 1.35 : 1), a: G.p.look, drop: 0 }; show(G, "dive", G.p.x, G.p.y); return 11 - r * 0.55; },
+  altar: (G, r) => raiseBase(G, "altar", r), cauldron: (G, r) => raiseBase(G, "cauldron", r),
   nest: (G, r) => raiseBase(G, "nest", r), crypt: (G, r) => raiseBase(G, "crypt", r), coil: (G, r) => raiseBase(G, "coil", r), drum: (G, r) => raiseBase(G, "drum", r),
   dyna(G, r) { // flies to where the most foes are
     const p = G.p, far = (100 + r * 8) * area(G) * (1 + 0.08 * rank(G, "bang")) * (sup(G, "dyna") ? 1.5 : 1), best = thick(G, 240, far); if (!best) return 0;
@@ -1171,12 +1296,13 @@ const PRESS = { // skills with a button. They say how long until the next use, o
     if (!S) { G.noCloud = 3; G.cloud = 0; } show(G, "chain", p.x, p.y, ...path); return 13;
   }
 };
+function turnFrogs(G, x, y, far, secs) { near(G, x, y, far, f => { if (!f.elite && !FOES[f.kind].rail && !FOES[f.kind].boss) f.frog = G.t + secs; }); } // everybody's hits hurt frogs more, so every device does this
 const MANY = { skel: r => 3 + (r >= 3 ? 1 : 0) + (r >= 5 ? 1 : 0), tower: () => 2 }; // buttons you can save up: how many times
 
 /* ---- helpers and buildings. They live in G.brood, together with the eggs and babies ---- */
 const count = (G, type) => G.brood.reduce((n, b) => n + (b.type === type ? 1 : 0), 0);
 const towerRoom = G => 2 + Math.floor(Math.min(rank(G, "tower"), 5) / 2) + Math.ceil(Math.min(rank(G, "builder"), 5) / 2);
-const skelRoom = G => 2 + many(rank(G, "skel")) + many(rank(G, "legion")) + (sup(G, "skel") ? 5 : 0) + (sup(G, "crypt") ? 4 : 0);
+const skelRoom = G => 3 + many(rank(G, "skel")) + many(rank(G, "legion")) + (sup(G, "skel") ? 5 : 0) + (sup(G, "crypt") ? 4 : 0);
 const isFull = (G, id) => KIN[id] && KIN[id].struct ? !!toImprove(G, id) && isBest(G, toImprove(G, id)) : id === "egg" ? !eggRoom(G) : id === "skel" ? count(G, "skel") + count(G, "archer") >= skelRoom(G) : id === "golem" || id === "creature" ? count(G, id) > 0 && !(id === "creature" && red(G, id) && !count(G, "bride")) : false;
 const giant = (G, id, hp) => sup(G, id) ? { size: GIANT[id][0], r: KIN[id].r * GIANT[id][0], hp: hp * GIANT[id][1] } : { hp };
 function addKin(G, type, x, y, o) {
@@ -1302,7 +1428,7 @@ function helped(G, type, o) { // how much the best building of this sort helps t
 }
 const hard = (G, b) => kinHit(G) / (1 + (G.base.nest || 0)) * (1 + helped(G, "nest", b)) * (1 + TUNE.better.hit * grown(b.lv)) * newer(G, TUNE.modern.hit) * (1 + 0.06 * rank(G, "mason")) * (1 + TUNE.fortHit * (b.fort || 0)); // how hard a building hits
 const soon = (G, b) => wait(G) / (1 - (G.base.coil || 0)) * (1 - helped(G, "coil", b)); // and how long it waits in between
-const wide = (G, b) => area(G) * (1 + TUNE.better.reach * (b.lv - 1));
+const wide = (G, b) => area(G) / (1 + (G.base.cauldron || 0)) * (1 + helped(G, "cauldron", b)) * (1 + TUNE.better.reach * (b.lv - 1));
 function hurtKin(G, b, hit) { if (b.in) return; b.hp -= hit * (KIN[b.type].struct ? 1 - helped(G, "drum", b) : 1); b.flash = 0.12; }
 function mend(G, b, dt) { // stand next to a building to repair it. Anybody can
   if (G.t > (b.look || 0)) { b.look = G.t + 0.5; const t = G.town; b.fort = t && !b.on && Math.hypot(b.x - t.tx, b.y - t.ty) < TUNE.ring + 25 ? t.lv : sup(G, "pack") ? fortStep(G, fortAt(G, b.x, b.y)) : 0; }
@@ -1323,6 +1449,11 @@ function workBase(G, b) { // what these buildings do by themselves. The super ve
   } else if (b.type === "drum") {
     const far = (S ? 165 : 115) * wide(G, b); if (!closest(G, b.x, b.y, far)) return;
     near(G, b.x, b.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 12 : 5) * ranks(r, 0.3) * hit, dx / d * 130, dy / d * 130, 0.5 + r * 0.08); }); b.cd = (S ? 2.4 : 3.4) * again; b.puff = 0.35;
+  } else if (b.type === "altar") {
+    if (!closest(G, b.x, b.y, 290 * wide(G, b))) return; const n = 1 + extra(r) + (S ? 2 : 0) + Math.ceil(rank(G, "night") / 4), turn = G.rand() * 6.283; for (let i = 0; i < n; i++) bat(G, b.x, b.y - 24, turn + i * 6.283 / n, (S ? 11 : 6.5) * ranks(r, 0.25) * nightly(G) * hit, 2, 2, false, true); b.cd = 2.6 * again; b.puff = 0.35;
+  } else if (b.type === "cauldron") {
+    const far = (40 + r * 3) * wide(G, b), some = []; near(G, b.x, b.y, 210 * wide(G, b), f => { some.push(f); }); if (!some.length) return;
+    for (let i = S ? 3 : 1; i--;) potion(G, b.x, b.y - 22, some[Math.floor(G.rand() * some.length)], far, 8 * ranks(r, 0.28) * hit, false, true); b.cd = 2.8 * again; b.puff = 0.35;
   } else if (count(G, "skel") + count(G, "archer") < skelRoom(G) && closest(G, b.x, b.y, 330)) { raise(G, b.x, b.y + 26, 1); if (S && !isFull(G, "skel")) raise(G, b.x + 24, b.y + 26, 1); b.cd = (8 - r * 0.6) * again; b.puff = 0.35; }
 }
 function spotOn(b, x, y) { // the closest spot of something. A wall is a line, everything else is a point
@@ -1330,6 +1461,8 @@ function spotOn(b, x, y) { // the closest spot of something. A wall is a line, e
   const c = Math.cos(b.a), s = Math.sin(b.a), q = Math.max(-b.half, Math.min(b.half, (x - b.x) * c + (y - b.y) * s)); return [b.x + c * q, b.y + s * q];
 }
 function fallen(G, b) { // one of your helpers or buildings is gone
+  if (b.type === "pumpkin") return blast(G, b.x, b.y, (74 + rank(G, "pumpkin") * 6) * area(G), 24 * ranks(rank(G, "pumpkin"), 0.3) * (1 + 0.06 * rank(G, "warts")) * kinHit(G));
+  if (b.type === "cat" && G.skills.cat) { const s = G.skills.cat; s.cd = s.full = Math.max(s.cd, (13 - s.rank * 0.6) * (1 - 0.06 * rank(G, "lives")) * wait(G)); }
   const k = KIN[b.type], burst = k.speed ? rank(G, "burst") : 0, over = k.struct ? rank(G, "over") : 0;
   if (b.type === "egg" || b.type === "baby") return show(G, b.egg ? "crack" : "lost", b.x, b.y);
   if (burst) blast(G, b.x, b.y, (52 + burst * 7) * area(G), 10 * ranks(burst, 0.35) * kinHit(G)); else if (over) blast(G, b.x, b.y, (60 + over * 6) * area(G), 13 * ranks(over, 0.35) * kinHit(G)); else show(G, "fall", b.x, b.y);
@@ -1379,8 +1512,8 @@ function sunfire(G, b, f, hit) { // the flame jumps on: from the foe closest to 
   }
   for (const o of b.spots || []) near(G, o.x, o.y, 64 * area(G), q => hurtFoe(G, q, hit * 0.9));
 }
-const DARTS = { ball: 270, rivet: 520, bolt: 520, arrow: 430, flak: 420, body: 430, keg: 330, rocket: 400, ghost: 290, trunk: 400, roller: 420, bone: 460, pebble: 360 }; // things that fly straight, and how fast
-const LOBS = new Set(["boulder", "dyna", "shell", "bomb", "meteor"]), SEEKS = { rocket: 420, ghost: 380 }; // things that come down on one spot, and things that chase foes this close
+const DARTS = { ball: 270, rivet: 520, bolt: 520, arrow: 430, flak: 420, body: 430, keg: 330, rocket: 400, ghost: 290, trunk: 400, roller: 420, bone: 460, pebble: 360, bat: 265, hex: 340 }; // things that fly straight, and how fast
+const LOBS = new Set(["boulder", "dyna", "shell", "bomb", "meteor", "potion"]), SEEKS = { rocket: 420, ghost: 380, bat: 360, hex: 300 }; // things that come down on one spot, and things that chase foes this close
 function seek(G, s, dt) { // steer to the closest foe it hasn't hit yet. Rockets like flyers best
   if (!(s.look > s.t)) { s.look = s.t + 0.15; let d = SEEKS[s.kind] ** 2; s.at = null; for (const f of G.foes) { if (f.hp <= 0 || s.seen.has(f.id)) continue; const q = ((f.x - s.x) ** 2 + (f.y - s.y) ** 2) * (s.kind === "rocket" && flying(f) ? 0.3 : 1); if (q < d) { d = q; s.at = f; } } }
   if (s.at && s.at.hp > 0) s.a += Math.max(-9 * dt, Math.min(9 * dt, angleGap(Math.atan2(s.at.y - s.y, s.at.x - s.x), s.a)));
@@ -1392,12 +1525,13 @@ function moveShots(G, dt) {
     if (LOBS.has(s.kind)) {
       const q = Math.min(1, s.t / s.life); s.x = s.x0 + (s.tx - s.x0) * q; s.y = s.y0 + (s.ty - s.y0) * q; if (q < 1) continue;
       s.gone = true; if (s.kind === "dyna" && !s.show && red(G, "dyna")) { lay(G, "hole", s.x, s.y, s.r * 1.25, 1.6, s.hit * 0.12, 0); Object.assign(G.flames[G.flames.length - 1], { boom: s.hit * 1.15, far: s.r }); continue; }
+      if (s.kind === "potion") { G.fx.push(["splash", s.x, s.y, s.r]); if (!s.show) { near(G, s.x, s.y, s.r, f => hurtFoe(G, f, s.hit)); lay(G, "brew", s.x, s.y, s.r, (s.deep ? 6.5 : 3.2) * last(G) * (1 + 0.08 * rank(G, "spice")), s.hit * 0.95, s.deep ? 2 : 0); } continue; }
       G.fx.push([s.kind === "dyna" ? s.show && s.r > 230 ? "puff" : "blast" : s.kind === "boulder" ? "crash" : "pow", s.x, s.y, s.r]); if (!s.show) { G.heavy = s.kind === "boulder" && !s.kin; near(G, s.x, s.y, s.r, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit, dx / d * 220, dy / d * 220); }); G.heavy = false; } if (s.burn) lay(G, "fire", s.x, s.y, s.r * 0.6, 2.5 * last(G), 9 * damage(G), 0); if (s.kind === "dyna" && !s.show && sup(G, "dyna")) lay(G, "fire", s.x, s.y, s.r * 0.7, 3 * last(G), 14 * damage(G), 0); continue;
     } else { if (SEEKS[s.kind]) seek(G, s, dt); const v = DARTS[s.kind]; s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt; if (s.t > s.life) s.gone = true; }
     if (!s.gone) near(G, s.x, s.y, s.r, (f, dx, dy) => {
       if (s.gone || s.seen.has(f.id)) return; s.seen.add(f.id);
       const dart = DARTS[s.kind], push = s.kind === "trunk" || s.kind === "roller" ? 330 : s.kind === "body" ? 190 : 60;
-      const twice = s.kind === "flak" && flying(f) ? 2 : 1; G.heavy = s.kind === "trunk" || s.kind === "roller"; if (!s.show) hurtFoe(G, f, s.hit * twice, dart ? Math.cos(s.a) * push : dx * 5, dart ? Math.sin(s.a) * push : dy * 5); else if (!dart) return; G.heavy = false;
+      const twice = s.kind === "flak" && flying(f) ? 2 : 1; G.heavy = s.kind === "trunk" || s.kind === "roller"; if (!s.show) hurtFoe(G, f, s.hit * twice, dart ? Math.cos(s.a) * push : dx * 5, dart ? Math.sin(s.a) * push : dy * 5); else if (!dart) return; G.heavy = false; if (s.drain && !s.show) sip(G, 0.4);
       if (dart && s.through-- <= 0) s.gone = true; if (s.kind === "body") G.fx.push(["bonk", f.x, f.y, s.gone && !s.show ? 1 : 0]); // 1 = it knocked over three
       if (s.kind === "flak" && s.gone) { const far = s.r * 6; G.fx.push(["crash", s.x, s.y, far]); if (!s.show) near(G, s.x, s.y, far, o => { if (o !== f) hurtFoe(G, o, s.hit * (flying(o) ? 2 : 1), dx, dy); }); }
     });
@@ -1427,7 +1561,7 @@ function hole(G, f) { // pulls everybody in, flyers too. Then it blows up
   if (f.show) return; G.low = false; if (f.tick <= 0) { f.tick += 0.2; near(G, f.x, f.y, f.r, (o, dx, dy) => hurtFoe(G, o, f.hit, -dx * 2.3, -dy * 2.3, 0.3)); }
   if (f.t <= 0) { blast(G, f.x, f.y, f.far, f.boom); lay(G, "fire", f.x, f.y, f.far * 0.7, 3 * last(G), 14 * damage(G), 0); } G.low = true;
 }
-const SUPER_HIT = { skel: 1.4, golem: 2, creature: 1.7, steamer: 2 };
+const SUPER_HIT = { skel: 1.4, golem: 2, creature: 1.7, steamer: 2, cat: 1.8 };
 function fight(G, b, i, k, dt) { // a helper looks for trouble, close to you
   if (b.cr && b.type === "skel") return ride(G, b, i, k, dt); if (b.cr && b.type === "golem") k = BONE_DRAGON;
   const p = G.p, far = Math.hypot(b.x - p.x, b.y - p.y), marked = G.mark && G.t < G.mark.t ? G.byId.get(G.mark.id) : null;
@@ -1437,7 +1571,7 @@ function fight(G, b, i, k, dt) { // a helper looks for trouble, close to you
   if (b.on) { const v = far > 340 ? Math.max(k.speed, 240) : k.speed; if (b.type === "golem" && b.cr) { b.x += dx / d * v * dt; b.y += dy / d * v * dt; } else walk(G, b, dx / d * v * dt, dy / d * v * dt, b.r); b.step += dt * k.speed / 11; }
   if (Math.abs(dx) > 4) b.face = dx > 0 ? 1 : -1;
   if (!f || b.cd > 0 || Math.hypot(f.x - b.x, f.y - b.y) > k.reach + f.r) return;
-  const id = skillOf(b), r = id === "mutant" ? rank(G, "mutagen") : rank(G, id), hit = k.hit * ranks(r, 0.25) * kinHit(G) * (id === "skel" ? mastery(G) : 1) * (id === "pack" ? 1 + (b.lv || 1) * 0.05 : 1) * (sup(G, id) ? SUPER_HIT[id] || 1 : 1), q = Math.atan2(f.y - b.y, f.x - b.x);
+  const id = skillOf(b), r = id === "mutant" ? rank(G, "mutagen") : rank(G, id), hit = k.hit * ranks(r, 0.25) * kinHit(G) * (id === "skel" ? mastery(G) : id === "cat" ? mastery(G) * (1 + 0.06 * rank(G, "lives")) : 1) * (id === "pack" ? 1 + (b.lv || 1) * 0.05 : 1) * (sup(G, id) ? SUPER_HIT[id] || 1 : 1), q = Math.atan2(f.y - b.y, f.x - b.x);
   b.cd = k.gap * (0.9 + G.rand() * 0.2); b.puff = 0.25; b.a = q;
   if (id === "pack") { near(G, b.x, b.y, k.splash * b.size * area(G), (o, ox, oy) => { const e = Math.hypot(ox, oy) || 1; hurtFoe(G, o, hit, ox / e * k.push, oy / e * k.push, 0.5); }); show(G, "stomp", b.x, b.y, k.splash * b.size * area(G)); }
   else if (k.dart === "bone") for (const e of [-0.24, 0, 0.24]) shoot(G, { kind: "bone", kin: true, x: b.x, y: b.y - 34, a: Math.atan2(f.y - b.y + 34, f.x - b.x) + e, t: 0, life: 0.7, r: 12, through: 3, hit });
@@ -1519,7 +1653,7 @@ function moveBrood(G, dt) {
   onTitan(G, dt); marriage(G, dt);
   G.brood.forEach((b, i) => {
     b.age += dt; b.flash -= dt; b.cd -= dt; b.cr = red(G, skillOf(b)); const k = KIN[b.type]; if (k.struct) { mend(G, b, dt); if (sup(G, "pack") && !b.in) follow(G, b, i, dt); } if (skillOf(b) === "creature" && sup(G, "creature")) b.hp = Math.min(b.max, b.hp + b.max * 0.04 * dt);
-    if (b.type !== "egg" && b.type !== "baby") { b.puff -= dt; if (b.life && b.age > b.life) { b.hp = 0; b.faded = true; } if (b.type === "igor") fetch(G, b, dt); else if (b.type === "cloud") creep(G, b, dt); else if (b.type === "phoenix") burn(G, b, dt); else if (k.speed) fight(G, b, i, k, dt); else guard(G, b, k); return; }
+    if (b.type !== "egg" && b.type !== "baby") { b.puff -= dt; if (b.life && b.age > b.life) { b.hp = 0; b.faded = true; } if (b.type === "igor") fetch(G, b, dt); else if (b.type === "cloud") creep(G, b, dt); else if (b.type === "phoenix") burn(G, b, dt); else if (k.speed) fight(G, b, i, k, dt); else if (k.struct) guard(G, b, k); return; }
     if (b.egg) { if (b.age >= b.hatch) { b.egg = false; b.type = "baby"; b.age = 0; b.r = 10; b.hp = b.max = TUNE.babyHealth * ranks(r, 0.25) * kinHealth(G); show(G, "hatch", b.x, b.y); } return; }
     const size = 1 + Math.min(1.2, b.age / 60 * 0.35 * bond) + (sup(G, "egg") ? red(G, "egg") ? 0.3 : 0.6 : 0); // Brood Bond
     if (size > (b.size || 1)) { const more = TUNE.babyHealth * ranks(r, 0.25) * kinHealth(G) * (size - (b.size || 1)); b.max += more; b.hp += more; }
@@ -1537,7 +1671,7 @@ function moveBrood(G, dt) {
     }
     b.puff = (b.puff || 0) - dt;
   });
-  const gone = G.brood.filter(b => b.hp <= 0); if (gone.length) { G.brood = G.brood.filter(b => b.hp > 0); for (const b of gone) if (b.faded) show(G, "fall", b.x, b.y); else fallen(G, b); }
+  const gone = G.brood.filter(b => b.hp <= 0); if (gone.length) { G.brood = G.brood.filter(b => b.hp > 0); for (const b of gone) if (b.faded && b.type !== "pumpkin") show(G, "fall", b.x, b.y); else fallen(G, b); }
   if (G.risen) { for (const b of G.risen) if (!isFull(G, "skel")) raise(G, b.x, b.y, 0.6); G.risen = null; }
   G.by = "";
 }
@@ -1597,15 +1731,16 @@ const eraAt = (G, t) => G.trip + Math.min(TUNE.ages - 1, Math.floor(t / TUNE.era
 function step(G, input) {
   if (G.over || G.choices && G.role === ALONE) return; // alone, the game waits while you choose. In a group it goes on
   const dt = TUNE.dt, p = G.p;
-  G.t += dt; p.safe -= dt; p.brave -= dt; p.swing -= dt;
+  G.t += dt; p.safe -= dt; p.brave -= dt; p.swing -= dt; p.blood = Math.min(p.max * 0.05, p.blood + p.max * 0.019 * dt);
+  if (G.tide && !p.down && (G.tide.t -= dt) <= 0) { feast(G, 1 + 0.25 * ++G.tide.n); if (G.tide.n > 1) G.tide = null; else G.tide.t = 0.55; }
   const era = eraAt(G, G.t);
   if (era > G.era) { const was = newer(G, TUNE.modern.hp); G.era = era; G.fx.push(["era", p.x, p.y, era]); modernize(G, was); }
   if (p.down) waitForHelp(G, dt);
   else {
     const r = rank(G, "momentum"); if (r) p.pow = p.moving ? Math.min(1, p.pow + dt / 2.5) : Math.max(0, p.pow - dt / 1.5);
-    let { x, y } = input; if (p.fly) { fly(G, input, dt); x = y = 0; } else if (p.rush) { charge(G, input, dt); x = y = 0; } const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
-    p.moving = d > 0.08 || !!p.rush || !!p.fly;
-    if (d > 0.08) { const v = walkSpeed(G); walk(G, p, x * v * dt, y * v * dt, 13); p.step += dt * 12; p.look = Math.atan2(y, x); if (Math.abs(x) > 0.1) p.face = x > 0 ? 1 : -1; }
+    let { x, y } = input; if (p.mist > 0) drift(G, dt); if (p.broom) { ride2(G, input, dt); x = y = 0; } else if (p.fly) { fly(G, input, dt); x = y = 0; } else if (p.rush) { charge(G, input, dt); x = y = 0; } const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+    p.moving = d > 0.08 || !!p.rush || !!p.fly || !!p.broom;
+    if (d > 0.08) { const v = walkSpeed(G) * (p.mist > 0 ? 1.4 : 1); walk(G, p, x * v * dt, y * v * dt, 13); p.step += dt * 12; p.look = Math.atan2(y, x); if (Math.abs(x) > 0.1) p.face = x > 0 ? 1 : -1; }
     p.hp = Math.min(p.max, p.hp + healing(G) * dt);
   }
   moveMates(G, dt);
@@ -1643,16 +1778,16 @@ function moveMates(G, dt) {
   }
 }
 function row(G) { // where I am and how I'm doing
-  const p = G.p, v = p.fly ? HOP.speed : p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
+  const p = G.p, v = p.fly ? HOP.speed : p.broom ? BROOM : p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
   return [G.me, R0(p.x), R0(p.y), R0(Math.cos(p.look) * v), R0(Math.sin(p.look) * v), R2(p.look), p.face, p.moving ? 1 : 0, Math.ceil(p.hp), R0(p.max), p.down ? 1 : 0, R2(p.rev), p.safe > 0 ? 1 : 0, p.brave > 0 ? 1 : 0, G.level,
-    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, (b.shoots ? 1 : 0) + (b.cr ? 2 : 0) + (b.in ? 4 : 0), b.rank || 0, b.lv || 1]), R0(G.cloud), p.fly ? 1 : p.rush && p.rush.ball ? 1 + R2(p.rush.ball) : 0];
+    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, (b.shoots ? 1 : 0) + (b.cr ? 2 : 0) + (b.in ? 4 : 0), b.rank || 0, b.lv || 1]), R0(G.cloud), p.fly || p.broom ? 1 : p.rush && p.rush.ball ? 1 + R2(p.rush.ball) : 0, p.mist > 0 ? 1 : 0];
 }
 function hearRow(G, r) {
   const q = G.mates.find(q => q.slot === r[0]); if (!q) return;
   [, q.nx, q.ny, q.vx, q.vy, q.look, q.face, q.moving, q.hp, q.max, q.down, q.rev, q.safe, q.brave, q.level] = r; q.down = !!q.down; q.moving = !!q.moving;
   if (!q.seen || Math.hypot(q.nx - q.x, q.ny - q.y) > 220) { q.x = q.nx; q.y = q.ny; } q.seen = true; q.away = false; if (q.down) q.breath = null;
   const was = new Map(q.brood.map(b => [b.id, b]));
-  q.cloud = r[16] || 0; q.fly = r[17] === 1; q.ball = r[17] > 1 ? r[17] - 1 : 0;
+  q.cloud = r[16] || 0; q.fly = r[17] === 1; q.ball = r[17] > 1 ? r[17] - 1 : 0; q.mist = r[18] ? 1 : 0;
   q.brood = r[15].map(([id, kind, x, y, size, hp, face, a, k, shoots, rank, lv]) => {
     const type = KINDS[kind], wall = type === "wall" || type === "bones", b = was.get(id) || { id, x, y, step: 0, puff: 0, show: true, flash: 0, a: 0 };
     return Object.assign(b, { type, nx: x, ny: y, egg: type === "egg", age: type === "egg" ? k : 9, hatch: 1, size: wall ? 1 : size, half: wall ? size : 0, r: type === "baby" ? 10 * size : KIN[type].r * (wall ? 1 : size), hp, max: 1, face, on: k === 1, shoots: !!(shoots & 1), cr: !!(shoots & 2), in: !!(shoots & 4), rank, lv }, a < 9 ? { a, puff: 0.2 } : null, wall ? { a: k } : null);
@@ -1729,7 +1864,7 @@ function joinRun(w, o) { // a new guest, maybe with a checkpoint of this age (o.
 }
 
 /* ---- 1l. checkpoints: what a monster has at the start of an age, small enough to keep and to send ---- */
-const PASSING = ["mutant", "bones", "igor", "balloon", "cloud", "phoenix", "titan", "bride"]; // helpers that don't last, or come back by themselves
+const PASSING = ["mutant", "pumpkin", "bones", "igor", "balloon", "cloud", "phoenix", "titan", "bride"]; // helpers that don't last, or come back by themselves
 const strong = (G, type) => kinHealth(G) * (KIN[type].speed ? 1 + 0.05 * (G.level - 1) : 1); // see addKin
 function snapshot(G) {
   const team = G.here.filter(q => Math.hypot(q.x - G.p.x, q.y - G.p.y) < 600), at = team.length ? team : [G.p], x = at.reduce((n, q) => n + q.x, 0) / at.length, y = at.reduce((n, q) => n + q.y, 0) / at.length; // places count from the middle of the group, so everybody's buildings fit together again
@@ -1758,7 +1893,7 @@ function settle(G, kin) { // the buildings and the helpers, all in good health
   }
 }
 
-return { BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, redMost, redsLeft, willRed, titleOf, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { turnFrogs, isFrog, BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, redMost, redsLeft, willRed, titleOf, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -1805,7 +1940,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 24; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 25; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1908,6 +2043,15 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   charge: [0, () => { beep(70, 190, 0.45, "sawtooth", 0.11); beep(110, 45, 0.3, "square", 0.07, 0.1); }],
   cleave: [0, () => { beep(900, 160, 0.2, "triangle", 0.09); beep(120, 50, 0.2, "square", 0.05, 0.08); }],
   phase: [0, () => { beep(90, 230, 0.35, "sawtooth", 0.11); beep(230, 60, 0.6, "sawtooth", 0.11, 0.3); }],
+  flap: [0.2, () => [0, 0.07, 0.14].forEach(t => beep(900, 500, 0.05, "triangle", 0.03, t))],
+  spikes: [0.1, () => { beep(130, 420, 0.13, "sawtooth", 0.035); beep(420, 700, 0.07, "square", 0.015, 0.1); }],
+  feast: [0, () => { beep(500, 90, 0.5, "sawtooth", 0.05); [220, 262, 330].forEach((f, i) => beep(f, f * 1.5, 0.3, "triangle", 0.06, 0.15 + i * 0.08)); }],
+  mist: [0, () => beep(260, 900, 0.45, "sine", 0.06)],
+  miss: [0.1, () => beep(700, 1100, 0.08, "sine", 0.05)],
+  charm: [0, () => [520, 490, 460, 430, 400].forEach((f, i) => beep(f, f * 1.12, 0.16, "sine", 0.06, i * 0.11))],
+  hexed: [0.15, () => beep(620, 1250, 0.1, "triangle", 0.035)],
+  frog: [0, () => [0, 0.16, 0.32].forEach((t, i) => beep(150 + i * 25, 330 + i * 40, 0.11, "square", 0.04, t))],
+  splash: [0.1, () => { beep(800, 200, 0.12, "triangle", 0.05); beep(300, 700, 0.1, "sine", 0.05, 0.08); }],
   zap: [0.08, () => beep(1500, 200, 0.12, "sawtooth", 0.03)],
   chain: [0, () => [1600, 1200, 1700, 900].forEach((f, i) => beep(f, f / 4, 0.12, "sawtooth", 0.04, i * 0.05))],
   clang: [0.12, () => beep(1300, 900, 0.07, "square", 0.02)],
@@ -2335,7 +2479,36 @@ function scientist(x, y, face, o = {}) { // a white coat, goggles and hair that 
   });
 }
 function flask(x, y, s = 1) { pencil([[x - 2.5 * s, y - 10 * s], [x + 2.5 * s, y - 10 * s], [x + 2.5 * s, y - 4 * s], [x + 8 * s, y + 7 * s], [x - 8 * s, y + 7 * s], [x - 2.5 * s, y - 4 * s]], { close: true, fill: "#e7f3f5", w: 2, seed: 452, amp: 0.8 }); pencil([[x - 5 * s, y + 1 * s], [x + 5 * s, y + 1 * s], [x + 7 * s, y + 6 * s], [x - 7 * s, y + 6 * s]], { close: true, fill: "#7ed957", w: 0, seed: 453, amp: 0.4 }); }
-const FIGURES = { dragon, ogre, necro, dwarf, sci: scientist };
+function vampire(x, y, face, o = {}) { // a cape with a high red collar, slick hair and two sharp teeth
+  stand(x, y, face, o, (b, leg) => {
+    const skin = o.hurt ? "#ffb9a5" : "#e9e6f0", k = o.swing || 0;
+    pencil([[-9, -20], [9, -20], [20, 6 + leg / 3], [23, 17], [14, 14], [7, 20], [-3, 15], [-11, 21], [-17, 15], [-25, 18 - leg / 3], [-20, 2]], { close: true, fill: "#4a4250", seed: 1200 + b, w: 2.8 });
+    for (const m of [-1, 1]) pencil([[m * 5, 8], [m * 5 + leg * m * 0.7, 20], [m * 5 + 5 + leg * m * 0.7, 20]], { w: 5.5, seed: 1202 + m });
+    pencil([[-6, -18], [8, -18], [9, 8], [-7, 8]], { close: true, fill: "#fffaf0", seed: 1204, w: 2.2 }); pencil([[-6, -17], [1, -8], [-7, 8]], { close: true, fill: "#b23a48", seed: 1205, w: 1.8 }); pencil([[8, -17], [2, -8], [9, 8]], { close: true, fill: "#b23a48", seed: 1206, w: 1.8 });
+    pencil([[-13, -14], [-17, -36], [-4, -20], [7, -20], [19, -35], [14, -14]], { close: true, fill: "#d9483b", seed: 1207 + b, w: 2.6 });
+    pencil([[-9, -40], [12, -40], [13, -27], [4, -17], [-7, -25]], { close: true, fill: skin, seed: 1209, w: 2.6 }); pencil([[-9, -33], [-13, -37], [-9, -40]], { close: true, fill: skin, seed: 1210, w: 2 });
+    pencil([[-11, -34], [-12, -46], [1, -51], [14, -45], [14, -36], [9, -41], [4, -36], [-1, -41]], { close: true, fill: "#2f2b2e", seed: 1211 + b, w: 2.4 });
+    g.fillStyle = "#d9483b"; g.fillRect(2, -34, 3.4, 3.4); g.fillRect(8.4, -34, 3.4, 3.4); pencil([[1, -37], [5, -35.5]], { w: 1.8, amp: 0.2, seed: 1213 }); pencil([[12.5, -37], [8.5, -35.5]], { w: 1.8, amp: 0.2, seed: 1214 });
+    if (o.open) pencil([[1, -28], [11, -28], [6, -21]], { close: true, fill: "#7c2430", seed: 1215, w: 1.8 }); else pencil([[1, -27], [11, -27]], { w: 1.8, amp: 0.3, seed: 1215 }); for (const q of [2.4, 7.6]) pencil([[q, -27.5], [q + 2.6, -27.5], [q + 1.3, -22.5]], { close: true, fill: "#fff", w: 1.1, amp: 0.2, seed: 1216 });
+    const hx = 21 + k * 10, hy = -6 - k * 13; pencil([[8, -13], [15, -5], [hx, hy]], { w: 7.5, seed: 1217 }); pencil([[8, -13], [15, -5], [hx, hy]], { w: 4, col: "#4a4250", seed: 1217 }); for (const q of [-4, 0, 4]) pencil([[hx, hy], [hx + 8, hy + q - 1]], { w: 2.6, col: k > 0 ? "#d9483b" : INK, seed: 1218 + q, amp: 0.4 });
+  });
+}
+function broomShape() { pencil([[-30, 2], [34, -3]], { w: 6, seed: 1240 }); pencil([[-30, 2], [34, -3]], { w: 2.8, col: "#c98d5b", seed: 1240 }); pencil([[-26, -3], [-50, -10], [-54, 2], [-50, 13], [-26, 7]], { close: true, fill: "#e0b45c", seed: 1241, w: 2.4 }); for (const q of [-5, 2, 8]) pencil([[-29, 2], [-49, q]], { w: 1.6, seed: 1242 + q }); pencil([[-28, -4], [-27, 8]], { w: 4, col: RED, seed: 1249 }); }
+function witch(x, y, face, o = {}) { // a pointed hat, a long nose and a crooked wand
+  stand(x, y, face, o, (b, leg) => {
+    const skin = o.hurt ? "#ffb9a5" : "#a9cf7f", dress = "#7a4f94", k = o.swing || 0;
+    if (!o.broom) for (const m of [-1, 1]) pencil([[m * 5, 10], [m * 5 + leg * m * 0.7, 20], [m * 5 + 6 + leg * m * 0.7, 20]], { w: 4.6, seed: 1220 + m });
+    pencil([[-8, -17], [8, -17], [13, 3], [17, 13 + leg / 3], [6, 11], [0, 15], [-8, 11], [-17, 14 - leg / 3], [-12, 2]], { close: true, fill: dress, seed: 1222 + b, w: 2.8 }); pencil([[-10, -3], [11, -3]], { w: 4, col: "#f0a030", seed: 1224 });
+    if (o.broom) { g.save(); g.translate(2, 12); broomShape(); g.restore(); pencil([[4, 6], [14, 12], [10, 21], [16, 21]], { w: 5, seed: 1225 }); }
+    for (const [a, c] of [[-13, 0], [-10, 1], [10, 2]]) pencil([[a * 0.8, -36], [a * 1.3, -24], [a * 1.1, -13]], { w: 6, col: "#e08a3c", seed: 1226 + c });
+    ring(1, -28, 11, { fill: skin, w: 2.6, seed: 1229 }); pencil([[9, -31], [20, -25], [9, -23]], { close: true, fill: skin, seed: 1230, w: 2.2 }); g.fillStyle = INK; g.beginPath(); g.arc(2, -30, 2.2, 0, 6.3); g.arc(8.4, -31, 2.2, 0, 6.3); g.fill(); g.fillStyle = "#6d8f45"; g.beginPath(); g.arc(15, -28.6, 1.5, 0, 6.3); g.fill();
+    if (o.open) pencil([[1, -23], [9, -22], [5, -17]], { close: true, fill: "#5a2f3f", w: 1.6, seed: 1231 }); else pencil([[0, -23], [5, -20.5], [10, -21.5]], { w: 1.8, amp: 0.3, seed: 1231 });
+    pencil([[-10, -38], [-5, -58], [-15, -70], [4, -63], [12, -38]], { close: true, fill: "#4a3f5e", seed: 1232 + b, w: 2.8 }); pencil([[-9, -42], [11, -42]], { w: 5, col: "#f0a030", seed: 1234 }); pencil([[-23, -36], [0, -41], [24, -37], [1, -33]], { close: true, fill: "#4a3f5e", seed: 1235 + b, w: 2.6 });
+    const hx = 19 + k * 5, hy = -4 - k * 12; pencil([[7, -12], [13, -5], [hx, hy]], { w: 7, seed: 1237 }); pencil([[7, -12], [13, -5], [hx, hy]], { w: 3.6, col: dress, seed: 1237 }); ring(hx, hy, 3, { fill: skin, w: 1.8, seed: 1238 });
+    if (!o.broom) { pencil([[hx - 1, hy + 4], [hx + 3, hy - 7], [hx + 7, hy - 15]], { w: 3.2, seed: 1239, col: "#7c5636" }); star(hx + 8, hy - 18, k > 0 ? 9 : 5.5, "#b6f26b"); }
+  });
+}
+const FIGURES = { dragon, ogre, necro, dwarf, sci: scientist, vamp: vampire, witch };
 const monster = (kind, x, y, face, o) => FIGURES[kind](x, y, face, o);
 
 function skeleton(leg, act, hot, bow) { // feet at y = 18
@@ -2352,6 +2525,15 @@ const BODY = { // helpers. leg: -1 to 1, act = hitting, hot = being hit. Feet at
   mutant: (l, a, h) => { const f = h ? "#ffd2c4" : "#8fd06f"; pencil([[-4, 6], [-6 - l * 5, 18]], { w: 3.4, seed: 490 }); pencil([[4, 6], [6 + l * 5, 18]], { w: 3.4, seed: 491 }); pencil([[-11, -4], [-6, -17], [6, -19], [13, -8], [10, 7], [-9, 8]], { close: true, fill: f, seed: 492 }); for (const [x, y, r] of [[-2, -10, 3], [6, -12, 4], [2, -4, 2.4]]) { ring(x, y, r, { fill: PAPER, w: 1.6, seed: 493 + x }); g.fillStyle = INK; g.fillRect(x, y - 1, 2, 2); } pencil([[10, -4], [a ? 22 : 17, a ? -8 : 4]], { w: 3.4, seed: 496 }); },
   igor: (l, a, h) => { pencil([[-2, 6], [-5 - l * 5, 18]], { w: 3, seed: 497 }); pencil([[3, 6], [5 + l * 5, 18]], { w: 3, seed: 498 }); pencil([[-10, 8], [-13, -8], [-6, -16], [5, -9], [8, 8]], { close: true, fill: "#8d8172", seed: 499 }); ring(9, -7, 7, { fill: "#cfe0b4", w: 2.2, seed: 500 }); g.fillStyle = INK; g.fillRect(9, -9, 2, 3); g.fillRect(13, -8, 2, 2.4); pencil([[-8, 0], [-17, -3], [-20, 8], [-12, 13], [-7, 8]], { close: true, fill: "#c98d5b", seed: 501 }); }
 };
+BODY.cat = (l, a, h) => { // a black cat, ready to jump
+  const f = h ? "#ffd2c4" : "#4a4550", c = { close: true, fill: f, w: 2.4 }; pencil([[-13, 2], [-24, -4], [-22, -17], [-16, -19]], { w: 5.5, seed: 1250 }); for (const [x, m] of [[-10, 1], [-5, -1], [6, -1], [11, 1]]) pencil([[x, 4], [x + l * m * 4 + (a && x > 0 ? 7 : 0), 17]], { w: 5, seed: 1251 + x, col: h ? RED : INK });
+  pencil([[-14, -5], [-4, -8], [9, -9], [14, -2], [11, 7], [-13, 7]], { ...c, seed: 1262 }); pencil([[6, -10], [5, -23], [11, -18], [16, -18], [21, -23], [22, -10], [15, -4]], { ...c, seed: 1263 }); g.fillStyle = "#e8f25a"; g.beginPath(); g.ellipse(11, -13, 2.4, 2.8, 0, 0, 6.3); g.ellipse(18, -13, 2.4, 2.8, 0, 0, 6.3); g.fill(); g.fillStyle = INK; g.fillRect(10.6, -15, 1.4, 4); g.fillRect(17.6, -15, 1.4, 4);
+  for (const y of [-8, -6]) pencil([[18, y], [28, y - 2]], { w: 1.2, amp: 0.3, seed: 1264 - y }); if (a) for (const y of [-4, 1, 6]) pencil([[24, y], [32, y - 5]], { w: 2.2, col: "#cfc9bd", seed: 1275 + y });
+};
+BODY.pumpkin = (l, a, h) => { // with a grin that glows
+  const f = h ? "#ffd2c4" : "#ee8a2e"; ring(-8, 4, 12, { fill: f, w: 2.6, seed: 1280, flat: 1.08 }); ring(9, 4, 12, { fill: f, w: 2.6, seed: 1281, flat: 1.08 }); ring(0, 4, 12, { fill: f, w: 2.4, seed: 1282, flat: 1.14 }); pencil([[-1, -9], [1, -17], [7, -18]], { w: 5, col: "#5f7f43", seed: 1283 });
+  const c = { close: true, fill: "#fff09a", w: 1.8, amp: 0.5 }; pencil([[-10, 1], [-6, -6], [-2, 1]], { ...c, seed: 1284 }); pencil([[3, 1], [7, -6], [11, 1]], { ...c, seed: 1285 }); pencil([[-12, 5], [-6, 7], [-3, 5], [1, 7], [5, 5], [8, 7], [13, 5], [6, 13], [-5, 13]], { ...c, seed: 1286 });
+};
 function towerBase(big, iron) { pencil([[-13, 14], [-9, -14], [9, -14], [13, 14]], { close: true, fill: iron ? "#93a7b5" : "#a57b50", seed: 505, w: 2.8 }); pencil([[-11, 4], [10, -8]], { w: 2, seed: 506 }); pencil([[11, 4], [-10, -8]], { w: 2, seed: 507 }); pencil([[-15, -14], [15, -14], [13, -20], [-13, -20]], { close: true, fill: big ? "#c8564b" : STEEL, seed: 508, w: 2.6 }); }
 function towerGun(big) { if (big) { pencil([[-8, -8], [21, -7], [21, 7], [-8, 8]], { close: true, fill: "#6d6a68", seed: 509, w: 2.6 }); return; } pencil([[-9, 0], [20, 0]], { w: 5, seed: 510 }); pencil([[-9, 0], [20, 0]], { w: 2, col: "#c98d5b", seed: 510 }); pencil([[5, -14], [12, -6], [13, 0], [12, 6], [5, 14]], { w: 3, seed: 511 }); pencil([[5, -14], [-5, 0], [5, 14]], { w: 1.3, seed: 512 }); }
 const BASE_ART = { // on = it's doing something right now
@@ -2361,6 +2543,13 @@ const BASE_ART = { // on = it's doing something right now
   coil: on => { pencil([[-15, 16], [-11, 4], [11, 4], [15, 16]], { close: true, fill: "#a57b50", seed: 720, w: 2.8 }); pencil([[0, 5], [0, -26]], { w: 7, seed: 721 }); for (const y of [0, -7, -14, -21]) pencil([[-9, y], [9, y - 3]], { w: 4, col: "#c9773e", seed: 722 - y }); ring(0, -33, 9, { fill: on ? "#fff3a0" : "#bfe9f5", seed: 727 }); if (on) for (const a of [-2.6, -1.57, -0.5]) pencil([[Math.cos(a) * 11, -33 + Math.sin(a) * 11], [Math.cos(a + 0.25) * 17, -33 + Math.sin(a + 0.25) * 17], [Math.cos(a) * 23, -33 + Math.sin(a) * 23]], { w: 2.6, col: "#2f7f98", seed: 728 }); },
   drum: on => { pencil([[-20, -9], [-15, 16], [15, 16], [20, -9]], { close: true, fill: "#a5713f", seed: 730, w: 2.8 }); for (const x of [-12, 0, 12]) pencil([[x - 5, -6], [x, 14], [x + 5, -6]], { w: 1.8, seed: 731 + x }); ring(0, -10, 20, { fill: "#f1ddb5", flat: 0.38, seed: 736 }); for (const m of [-1, 1]) { pencil([[m * 27, on ? -20 : -33], [m * 8, on ? -12 : -24]], { w: 4, seed: 737 + m }); ring(m * 8, on ? -12 : -24, 4, { fill: BONE, w: 2, seed: 740 + m }); } }
 };
+BASE_ART.altar = on => { pencil([[-25, 16], [-22, 8], [22, 8], [25, 16]], { close: true, fill: "#8d8593", seed: 1290, w: 2.8 }); pencil([[-15, 8], [-11, -8], [11, -8], [15, 8]], { close: true, fill: "#b3aab8", seed: 1291, w: 2.8 }); pencil([[-20, -8], [-17, -16], [17, -16], [20, -8]], { close: true, fill: "#8d8593", seed: 1292, w: 2.6 }); ring(0, -17, 14, { fill: on ? "#ff5a4a" : "#b23a48", flat: 0.34, w: 2.2, seed: 1293 }); pencil([[-3, -12], [-2, -2], [1, -11]], { close: true, fill: "#b23a48", w: 0, seed: 1294 }); for (const x of [-22, 22]) { pencil([[x, 8], [x, -13]], { w: 6, seed: 1295 + x }); pencil([[x, 8], [x, -13]], { w: 3, col: BONE, seed: 1295 + x }); flameShape(x, -20, on ? 0.9 : 0.6, 1297 + x); } batShape(0, on ? -40 : -34, on ? 0.9 : 0.7, on ? 1 : 0); };
+BASE_ART.cauldron = on => { for (const x of [-12, 12]) pencil([[x, 10], [x * 1.3, 18]], { w: 5, seed: 1300 + x }); flameShape(-6, 13, 0.7, 1301); flameShape(6, 13, 0.7, 1302); pencil([[-19, -13], [-24, 0], [-15, 13], [15, 13], [24, 0], [19, -13]], { close: true, fill: "#5d5a66", seed: 1303, w: 2.8 }); ring(0, -13, 21, { fill: "#7ed957", flat: 0.32, w: 3, seed: 1304 }); for (const [x, y, q] of on ? [[-9, -20, 6], [6, -27, 7], [12, -17, 4], [-3, -36, 4]] : [[-7, -16, 4.5], [7, -18, 3.5]]) ring(x, y, q, { fill: "#c4f58f", w: 1.8, seed: 1305 + x }); pencil([[9, -12], [23, -34]], { w: 5, seed: 1310 }); pencil([[9, -12], [23, -34]], { w: 2.2, col: "#c98d5b", seed: 1310 }); };
+function batShape(x, y, s, up) { const w = up ? -9 : 4; g.save(); g.translate(x, y); g.scale(s, s); for (const m of [-1, 1]) pencil([[m * 2, -3], [m * 11, -8 + w], [m * 21, -2 + w], [m * 15, 1 + w / 2], [m * 11, 5 + w / 2], [m * 7, 3], [m * 2, 5]], { close: true, fill: "#5b4a6b", w: 2, seed: 1315 + m, amp: 0.7 }); pencil([[-4, 4], [-5, -9], [-1, -5], [1, -5], [5, -9], [4, 4], [0, 8]], { close: true, fill: "#4a3d58", w: 2, seed: 1318, amp: 0.6 }); g.fillStyle = "#ff6a5a"; g.fillRect(-3, -3, 2, 2.4); g.fillRect(1.2, -3, 2, 2.4); g.restore(); }
+function frogShape(jump) { const c = { close: true, fill: "#7fc25a", w: 2.2 }; for (const m of [-1, 1]) pencil(jump ? [[m * 7, 4], [m * 15, 11], [m * 10, 19]] : [[m * 7, 6], [m * 15, 3], [m * 14, 14], [m * 19, 15]], { w: 4.6, col: "#4f8a35", seed: 1320 + m }); pencil([[-12, 4], [-8, -6], [8, -6], [12, 4], [8, 14], [-8, 14]], { ...c, seed: 1322 }); for (const m of [-6, 6]) { ring(m, -8, 4.6, { fill: "#f6f2c0", w: 2, seed: 1323 + m }); g.fillStyle = INK; g.beginPath(); g.arc(m + 1, -8, 1.9, 0, 6.3); g.fill(); } pencil([[-8, 2], [0, 5], [8, 2]], { w: 2, seed: 1330 }); }
+function potionShape(col = "#8fe04f") { pencil([[-4, -15], [4, -15], [4, -7], [12, 5], [7, 14], [-7, 14], [-12, 5], [-4, -7]], { close: true, fill: "#e7f3f5", w: 2.4, seed: 1332 }); pencil([[-9, 2], [9, 2], [11, 6], [7, 13], [-7, 13], [-11, 6]], { close: true, fill: col, w: 0, seed: 1333, amp: 0.5 }); pencil([[-5, -16], [5, -16]], { w: 5, col: "#a5713f", seed: 1334 }); }
+function dropShape(x, y, s, col = "#c8394a") { pencil([[x, y - 12 * s], [x + 7 * s, y + 1 * s], [x + 4 * s, y + 8 * s], [x - 4 * s, y + 8 * s], [x - 7 * s, y + 1 * s]], { close: true, fill: col, w: 2.2, seed: 1336 + x, amp: 0.8 }); }
+function thornShape(h) { pencil([[-6, 8], [-2, -h * 0.5], [1, -h], [4, -h * 0.4], [7, 8]], { close: true, fill: "#c8394a", w: 2.2, seed: 1340 + h }); }
 BASE_ART.gun = on => { const k = on ? -5 : 0; pencil([[-24, 15], [-18, 1], [16, 1], [22, 15]], { close: true, fill: "#7d868e", seed: 770, w: 2.8 }); for (const x of [-16, 0, 15]) ring(x, 13, 4.5, { fill: "#4c4a50", w: 2.2, seed: 771 + x }); g.save(); g.translate(k, 0); g.rotate(-0.42); pencil([[-17, -13], [27, -10], [27, 3], [-17, 6]], { close: true, fill: "#5d6a72", seed: 775, w: 2.8 }); pencil([[26, -13], [34, -13], [34, 6], [26, 6]], { close: true, fill: STEEL, seed: 776, w: 2.6 }); for (const x of [-4, 9]) pencil([[x, -12], [x, 4]], { w: 3.4, col: GOLD, seed: 777 + x }); ring(-17, -3, 5.5, { fill: STEEL, w: 2.4, seed: 779 }); g.restore(); if (on) burstShape(30, -28, 15, "#ffb04a"); };
 function rocketRack() { for (const y of [-9, 0, 9]) { pencil([[-13, y - 4], [14, y - 4], [14, y + 4], [-13, y + 4]], { close: true, fill: "#5d6a72", seed: 781 + y, w: 2.2 }); pencil([[13, y - 3.5], [23, y], [13, y + 3.5]], { close: true, fill: "#d0564a", seed: 782 + y, w: 2 }); } }
 BODY.rider = (l, a, h) => { // a skeleton with a lance on a bone horse
@@ -2382,7 +2571,7 @@ BODY.bride = (l, a, h) => { // tall hair with a white streak, a torn wedding dre
   const f = h ? "#ffd2c4" : "#b5d3a0", c = { close: true, seed: 1050, w: 2.6 }; pencil([[-6, -20], [9, -20], [20 + l * 2, 19], [8, 15], [1, 20], [-7, 15], [-18 + l * 2, 19]], { ...c, fill: "#f4efe6" }); for (const y of a ? [-16, -11] : [-13, -5]) { pencil([[7, y], [25, y + (a ? -2 : 5)]], { w: 7, seed: 1052 }); pencil([[7, y], [25, y + (a ? -2 : 5)]], { w: 3.8, col: f, seed: 1052 }); } if (a) for (const y of [-20, -10]) pencil([[27, y], [33, y - 4], [37, y + 3], [44, y - 2]], { w: 2.6, col: "#2f7f98", seed: 1053 + y });
   pencil([[-10, -26], [-13, -50], [2, -56], [17, -50], [13, -26]], { ...c, fill: "#2f2b2e", seed: 1055 }); for (const x of [-7, 11]) pencil([[x, -30], [x - 1, -39], [x + 2, -48]], { w: 3, col: "#f4efe6", seed: 1056 + x }); pencil([[-5, -38], [10, -38], [10, -22], [2, -18], [-5, -22]], { ...c, fill: f, seed: 1058 }); g.fillStyle = INK; g.fillRect(1, -33, 3, 3); g.fillRect(7, -33, 3, 3); pencil([[2, -25], [8, -25]], { w: 2.6, col: "#b8322a", seed: 1059 }); pencil([[-7, -19], [-3, -19]], { w: 4, seed: 1060 });
 };
-const BASE_GLOW = { nest: "240,138,36", crypt: "95,160,70", coil: "47,127,152", drum: "165,113,63" };
+const BASE_GLOW = { nest: "240,138,36", crypt: "95,160,70", coil: "47,127,152", drum: "165,113,63", altar: "178,58,72", cauldron: "110,175,70" };
 const FORT = ["", "CAMP", "FORT", "CASTLE"];
 function drawPaths() { // paths between the buildings of a camp. Stone ones in a castle
   const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y); g.save(); g.lineCap = "round";
@@ -2570,7 +2759,32 @@ Object.assign(ICONS, { // the trophies page of the store
   planner: () => { pencil([[-15, 16], [-13, -4], [-4, -4], [-4, -14], [10, -14], [10, 16]], { close: true, fill: "#cfd6da", seed: 940 }); pencil([[-3, 16], [-3, 6], [4, 6], [4, 16]], { close: true, fill: "#8a5f3a", seed: 941, w: 2.2 }); pencil([[3, -14], [3, -22], [13, -19], [3, -17]], { w: 2.2, seed: 942, col: RED }); },
   entrance: () => { star(0, 0, 19, FIRE); star(0, 0, 10, "#f6d766"); }
 });
-for (const k in MONSTERS) ICONS["m_" + k] = () => { monster(k, k === "dragon" ? 2 : 0, 7, 1, { size: k === "ogre" ? 0.55 : 0.62, still: true }); };
+const clawMarks = (n, col) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 11; pencil([[x + 7, -17], [x + 1, -2], [x - 8, 16], [x + 5, 1]], { close: true, fill: col, w: 2, seed: 1350 + i }); } }, catFace = (s = 1) => { g.save(); g.scale(s, s); pencil([[-14, -4], [-15, -19], [-6, -12], [6, -12], [15, -19], [14, -4], [8, 9], [-8, 9]], { close: true, fill: "#4a4550", w: 2.4, seed: 1355 }); g.fillStyle = "#e8f25a"; g.beginPath(); g.ellipse(-6, -3, 3, 3.6, 0, 0, 6.3); g.ellipse(6, -3, 3, 3.6, 0, 0, 6.3); g.fill(); g.fillStyle = INK; g.fillRect(-6.8, -6, 1.6, 6); g.fillRect(5.2, -6, 1.6, 6); for (const m of [-1, 1]) pencil([[m * 4, 4], [m * 19, 2]], { w: 1.6, col: "#8d8172", seed: 1357 + m }); g.restore(); };
+Object.assign(ICONS, {
+  claws: () => clawMarks(3, "#d9483b"),
+  bats: () => { batShape(-4, -7, 0.85, 1); batShape(6, 9, 0.75, 0); },
+  spikes: () => { for (const [x, h] of [[-13, 14], [12, 17], [0, 26]]) { g.save(); g.translate(x, 6); thornShape(h); g.restore(); } pencil([[-20, 15], [20, 15]], { w: 3, seed: 1360 }); },
+  feast: () => { dropShape(0, 2, 1.7); for (const [x, y] of [[-15, -10], [15, -10], [-15, 12], [15, 12]]) dropShape(x, y, 0.6); },
+  mist: () => { for (const [y, a] of [[-11, 0], [0, 5], [11, -2]]) pencil([[-18 + a, y + 2], [-10 + a, y - 4], [-2 + a, y + 3], [6 + a, y - 4], [14 + a, y + 2]], { w: 6, col: "#a79ab8", seed: 1362 + y }); g.fillStyle = RED; g.fillRect(-5, -6, 4, 4); g.fillRect(4, -6, 4, 4); },
+  charm: () => { ring(0, 0, 18, { fill: "#f1d9ee", w: 2.6, seed: 1370 }); const p = []; for (let i = 0; i < 26; i++) p.push([Math.cos(i * 0.5) * i * 0.6, Math.sin(i * 0.5) * i * 0.6]); pencil(p, { w: 3, col: "#a03a86", seed: 1371, amp: 0.4 }); },
+  altar: () => { g.translate(0, 8); g.scale(0.7, 0.7); BASE_ART.altar(false); },
+  hex: () => { for (const [x, y, q] of [[-15, 9, 3], [-9, 5, 4.5], [-2, 1, 6]]) ring(x, y, q, { fill: "#d5f7a8", w: 1.6, col: "#5a9a35", seed: 1373 + x }); star(8, -6, 13, "#8fe04f"); },
+  brew: () => potionShape(),
+  cat: () => catFace(1.1),
+  frog: () => { g.translate(0, -2); g.scale(1.2, 1.2); frogShape(0); },
+  broom: () => { g.rotate(-0.55); g.scale(0.52, 0.72); g.translate(9, 0); broomShape(); },
+  pumpkin: () => { g.scale(0.9, 0.9); BODY.pumpkin(0, 0, 0); },
+  cauldron: () => { g.translate(0, 5); g.scale(0.72, 0.72); BASE_ART.cauldron(false); },
+  fangs: () => { pencil([[-18, -10], [18, -10], [15, -3], [-15, -3]], { close: true, fill: "#d98a94", w: 2.4, seed: 1380 }); for (const x of [-9, 9]) pencil([[x - 5, -4], [x + 5, -4], [x, 17]], { close: true, fill: "#fffdf4", w: 2.4, seed: 1381 + x }); dropShape(9, 19, 0.35); },
+  thirst: () => { pencil([[-12, -14], [12, -14], [9, 1], [3, 5], [-3, 5], [-9, 1]], { close: true, fill: "#f0d46a", w: 2.4, seed: 1384 }); pencil([[-11, -10], [11, -10], [9, -3], [-9, -3]], { close: true, fill: "#c8394a", w: 0, seed: 1385 }); pencil([[0, 5], [0, 14]], { w: 5, seed: 1386 }); pencil([[-9, 16], [9, 16]], { w: 5, seed: 1387 }); },
+  night: () => { pencil([[4, -18], [-9, -13], [-15, 0], [-9, 13], [5, 17], [-3, 8], [-6, 0], [-3, -10]], { close: true, fill: "#f6d766", w: 2.4, seed: 1388 }); batShape(8, -1, 0.62, 1); },
+  cape: () => { pencil([[-8, -15], [8, -15], [18, 14], [9, 10], [0, 16], [-9, 10], [-18, 14]], { close: true, fill: "#4a4250", w: 2.6, seed: 1390 }); pencil([[-9, -9], [-13, -20], [0, -13], [13, -20], [9, -9]], { close: true, fill: "#d9483b", w: 2.4, seed: 1391 }); },
+  spice: () => { pencil([[-9, -8], [9, -8], [12, 16], [-12, 16]], { close: true, fill: "#e7f3f5", w: 2.4, seed: 1393 }); pencil([[-10, 3], [10, 3], [11, 15], [-11, 15]], { close: true, fill: "#e8863a", w: 0, seed: 1394 }); pencil([[-9, -8], [-7, -17], [7, -17], [9, -8]], { close: true, fill: STEEL, w: 2.4, seed: 1395 }); skull(0, 6, 0.55); },
+  moon: () => { ring(0, 0, 17, { fill: "#f8e9a0", w: 2.6, seed: 1397 }); for (const [x, y, q] of [[-6, -5, 4], [6, 3, 5], [-4, 8, 2.6]]) ring(x, y, q, { fill: "#e8d27a", w: 1.4, seed: 1398 + x }); },
+  lives: () => { g.save(); g.translate(-3, -3); catFace(0.9); g.restore(); write("9", 13, 18, 22, { bold: true, col: RED }); },
+  warts: () => { ring(0, 0, 16, { fill: "#a9cf7f", w: 2.6, seed: 1401 }); for (const [x, y, q] of [[-6, -6, 4.5], [7, -2, 3.5], [-2, 7, 4], [6, -11, 2.4]]) ring(x, y, q, { fill: "#6d8f45", w: 1.6, seed: 1402 + x }); }
+});
+for (const k in MONSTERS) ICONS["m_" + k] = () => { monster(k, k === "dragon" ? 2 : 0, 7, 1, { size: k === "ogre" ? 0.55 : k === "witch" ? 0.5 : 0.62, still: true }); };
 const icon = (id, x, y, size = 1) => stamp(picture("icon-" + id + (size > 1.3 ? "L" : ""), 60 * (size > 1.3 ? 2 : 1), 60 * (size > 1.3 ? 2 : 1), () => { if (size > 1.3) g.scale(2, 2); ICONS[id](); }), x, y, 1, size > 1.3 ? size / 2 : size);
 const gemPicture = n => picture("gem" + n, 26, 26, () => pencil([[0, -9], [7, -2], [0, 10], [-7, -2]], { close: true, fill: ["#7cc4d8", "#7cc4d8", "#8fd06f", "#c58be0"][n], seed: 80, w: 2, amp: 0.8 }));
 const coinPicture = () => picture("coin", 34, 34, () => { ring(0, 0, 11, { fill: "#f6c945", col: "#8a6412", seed: 81, w: 2.6 }); pencil([[0, -5], [0, 5]], { w: 3, col: "#8a6412", amp: 0.4 }); });
@@ -2734,6 +2948,13 @@ function happen(e) { // the rules tell us what happened
   if (k === "phase") { shake = 0.4; banner = { t: 0.6, small: (PHASES[a] || {})[b] || (b > 2 ? "One third left. Now it's furious!" : "One third gone!") }; for (let i = 0; i < 10; i++) bit({ k: "smoke", x, y: y - 20, vx: Math.cos(i * 0.63) * 190, vy: Math.sin(i * 0.63) * 150, life: 0.6 }); }
   if (k === "charge") for (let i = 0; i < 6; i++) bit({ k: "smoke", dust: true, x, y: y + 14, vx: Math.cos(i) * 90, vy: Math.sin(i) * 50, life: 0.4 });
   if (k === "cleave") { bit({ k: "arc", x, y, a, r: b, life: 0.28, col: "#aeb4bd" }); if (!farAway(x, y)) shake = Math.max(shake, 0.12); }
+  if (k === "miss") bit({ k: "text", x, y: y - 44, vy: -46, life: 0.7, say: "Missed!", col: "#6b5a8e" });
+  if (k === "mist") for (let i = 0; i < 10; i++) bit({ k: "smoke", dust: true, x, y, vx: Math.cos(i * 0.63) * 130, vy: Math.sin(i * 0.63) * 90, life: 0.5 });
+  if (k === "feast") { bit({ k: "wave", x, y, r: a, life: 0.5, col: "#c8394a" }); for (let i = 4; i + 1 < e.length; i += 2) bit({ k: "drink", x: e[i], y: e[i + 1], x1: x, y1: y, life: 0.55 }); }
+  if (k === "spikes") for (let d = 34, i = 0; d < b; d += 27, i++) bit({ k: "thorn", x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, wait: i * 0.02, r: 24 + i % 3 * 7, life: 0.6 + i * 0.02 });
+  if (k === "charm") { bit({ k: "wave", x, y, r: a, life: 0.6, col: "#a03a86" }); bit({ k: "swirl", x, y, r: a, life: 0.8 }); }
+  if (k === "frog") { Rules.turnFrogs(G, x, y, a, b); bit({ k: "wave", x, y, r: a, life: 0.55, col: "#5a9a35" }); for (let i = 0; i < 12; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.524) * a * 1.4, vy: Math.sin(i * 0.524) * a * 1.4, life: 0.5 }); }
+  if (k === "splash") for (let i = 0; i < 8; i++) bit({ k: "blob", x, y, vx: Math.cos(i * 0.785) * a * 1.5, vy: Math.sin(i * 0.785) * a, life: 0.4 });
   if (k === "blink") bit({ k: "wave", x, y, r: 26, life: 0.3, col: "#8f7cc4" });
   if (k === "win") { bank.wins++; opened = !G.from && bank.beaten <= G.trip; if (opened) bank.beaten = G.trip + 1; save(); shake = 0.6; for (let i = 0; i < 28; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.9) * (90 + i * 9), vy: Math.sin(i * 0.9) * (90 + i * 9), life: 2.6 }); }
   if (k === "chest") { chests.push(machine(a > 1, b)); bit({ k: "chest", x, y, life: 2.2 }); for (let i = 0; i < 14; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.449) * 170, vy: Math.sin(i * 0.449) * 170, life: 0.9 }); }
@@ -2789,6 +3010,10 @@ function drawBits() {
     if (b.k === "pop") for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3, r = 7 + q * 17; pencil([[b.x + Math.cos(a) * r, b.y + Math.sin(a) * r], [b.x + Math.cos(a) * (r + 7), b.y + Math.sin(a) * (r + 7)]], { w: 2.2, amp: 0.5 }); }
     if (b.k === "hat") { g.fillStyle = b.col; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.ellipse(b.x, b.y, 6, 3.5, b.t * 12, 0, 6.3); g.fill(); g.stroke(); }
     if (b.k === "smoke") { g.fillStyle = q < 0.4 && !b.dust ? FIRE : "#cbbfae"; g.beginPath(); g.arc(b.x, b.y, 4 + q * 7, 0, 6.3); g.fill(); }
+    if (b.k === "blob") { g.fillStyle = "#8fe04f"; g.strokeStyle = "#4f8a35"; g.lineWidth = 1.6; g.beginPath(); g.arc(b.x, b.y - Math.sin(q * 3.14) * 16, 5 * (1.2 - q), 0, 6.3); g.fill(); g.stroke(); }
+    if (b.k === "drink") for (let i = 0; i < 3; i++) { const u = q * 1.25 - i * 0.12; if (u > 0 && u < 1) stamp(picture("drop", 24, 30, () => dropShape(0, 0, 0.8)), b.x + (b.x1 - b.x) * u, b.y + (b.y1 - 12 - b.y) * u - Math.sin(u * 3.14) * 20, 1, 1.05 - i * 0.2); }
+    if (b.k === "thorn" && b.t > b.wait) { const u = Math.min(1, (b.t - b.wait) * 9); g.save(); g.translate(b.x, b.y + 12); g.scale(1, u); stamp(picture("thorn" + b.r, 24, 100, () => thornShape(b.r)), 0, -8); g.restore(); }
+    if (b.k === "swirl") { g.strokeStyle = "#a03a86"; g.lineWidth = 4; g.lineCap = "round"; for (const m of [0, 2.094, 4.189]) { g.beginPath(); for (let i = 0; i < 16; i++) { const u = i / 15, z = m + u * 3 + b.t * 6; g.lineTo(b.x + Math.cos(z) * b.r * u, b.y + Math.sin(z) * b.r * u); } g.stroke(); } }
     if (b.k === "star") write("*", b.x, b.y + 8, 24, { col: GOLD, bold: true });
     if (b.k === "text") write(b.say, b.x, b.y, 18, { col: b.col, bold: true });
     if (b.k === "arc") { const a0 = b.a - 1.4 + q * 0.5; g.strokeStyle = b.col || GREEN; g.lineWidth = 15 * (1 - q); g.lineCap = "round"; g.beginPath(); g.arc(b.x, b.y, b.r * 0.8, a0, b.a + 1.4); g.stroke(); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.arc(b.x, b.y, b.r * 0.9, a0, b.a + 1.4); g.stroke(); }
@@ -2878,7 +3103,11 @@ function drawField() {
   for (const s of G.stones) if (s.line && s.wait > 0) drawLane(s); for (const q of G.rails) drawRails(q); for (const f of G.foes) if (f.act) drawAct(f);
   for (const f of G.flames) if (f.kind === "trap" && seen(f)) { g.globalAlpha = Math.min(0.95, f.t); g.fillStyle = f.level > 1 ? "rgba(50,44,40,.5)" : "rgba(120,100,80,.16)"; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.8, 0, 0, 6.3); g.fill(); stamp(picture("spikes", 160, 140, () => { for (let i = 0; i < 13; i++) { const a = i * 2.4, d = Math.sqrt(i / 13) * 62; spike(Math.cos(a) * d, Math.sin(a) * d * 0.8); } }), f.x, f.y, 1, f.r / 68); }
   for (const f of G.flames) if (f.kind === "hole" && seen(f)) drawHole(f);
-  for (const f of G.flames) if (f.kind !== "trap" && f.kind !== "hole" && f.kind !== "crack" && seen(f)) { g.globalAlpha = Math.min(0.85, f.t); g.fillStyle = "rgba(240,138,36,.25)"; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.75, 0, 0, 6.3); g.fill(); const n = f.r > 25 ? 5 : 3; for (let i = 0; i < n; i++) { const a = i * 6.283 / n + f.x; stamp(picture("flame" + (Math.floor(time * 8) + i) % 3, 34, 40, flame3((Math.floor(time * 8) + i) % 3)), f.x + Math.cos(a) * f.r * 0.6, f.y + Math.sin(a) * f.r * 0.4 - 5); } }
+  for (const f of G.flames) if (f.kind === "brew" && seen(f)) { // a puddle with bubbles
+    g.globalAlpha = Math.min(0.8, f.t); stamp(picture("puddle", 220, 170, () => { const p = []; for (let i = 0; i < 22; i++) { const a = i * 0.2856, q = 0.94 + Math.sin(i * 1.9) * 0.06; p.push([Math.cos(a) * 100 * q, Math.sin(a) * 74 * q]); } pencil(p, { close: true, fill: "#9be36a", col: "#4f8a35", w: 3, seed: 1410, amp: 0.8 }); }), f.x, f.y, 1, f.r / 100);
+    for (let i = 0; i < 5; i++) { const a = i * 2.4 + f.x, q = (time * 0.9 + i * 0.31) % 1, d = f.r * (0.2 + i * 0.13); g.strokeStyle = "#4f8a35"; g.fillStyle = "#d5f7a8"; g.lineWidth = 1.6; g.globalAlpha = Math.min(0.9, f.t) * (1 - q * q); g.beginPath(); g.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.7 - q * 7, 2 + q * 6, 0, 6.3); g.fill(); g.stroke(); } g.globalAlpha = 1;
+  }
+  for (const f of G.flames) if (f.kind !== "trap" && f.kind !== "hole" && f.kind !== "crack" && f.kind !== "brew" && seen(f)) { g.globalAlpha = Math.min(0.85, f.t); g.fillStyle = "rgba(240,138,36,.25)"; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.75, 0, 0, 6.3); g.fill(); const n = f.r > 25 ? 5 : 3; for (let i = 0; i < n; i++) { const a = i * 6.283 / n + f.x; stamp(picture("flame" + (Math.floor(time * 8) + i) % 3, 34, 40, flame3((Math.floor(time * 8) + i) % 3)), f.x + Math.cos(a) * f.r * 0.6, f.y + Math.sin(a) * f.r * 0.4 - 5); } }
   g.globalAlpha = 1; for (const b of bits) if (b.k === "canyon") drawCanyon(b);
   drawPaths(); { const id = Rules.buttons(G).find(id => { const q = Rules.plan(G, id); return q && q.b && q.how !== "move" && !Rules.isFull(G, id) && (G.skills[id].n > 0 || G.skills[id].cd <= 0); }), b = id && Rules.plan(G, id).b; if (b) { g.save(); g.strokeStyle = GOLD; g.lineWidth = 3; g.setLineDash([7, 6]); g.lineDashOffset = -time * 20; g.beginPath(); g.arc(b.x, b.y, 34 + b.lv * 3, 0, 6.3); g.stroke(); g.restore(); } } // the one your button improves
   for (const b of [].concat(G.brood, ...G.mates.map(q => q.brood))) if (BASE_GLOW[b.type]) baseGround(b);
@@ -2905,6 +3134,7 @@ function drawField() {
       box(o.x - w / 2, y, w, 9, { w: 2, amp: 0.6, seed: 671 }); g.fillStyle = GOLD; g.fillRect(o.x - w / 2 + 2, y + 2, (w - 4) * Math.max(0, o.hp / o.max), 5); if (o.stun > 0) write("*", o.x, y - 4, 24, { col: GOLD, bold: true }); if (o.aim > 0) write("!", o.x, y - 4, 26, { col: RED, bold: true }); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, y - 18, 0.8);
     }
     else if (o.kind && FOES[o.kind].rail) drawTrain(o);
+    else if (o.kind && Rules.isFrog(G, o)) { const j = Math.abs(Math.sin(time * 5 + o.id)); stamp(picture("frog" + (j > 0.35 ? 1 : 0), 50, 50, () => frogShape(j > 0.35 ? 1 : 0)), o.x, o.y + 2 - j * 12, o.face, Math.max(1, o.r / 13)); if (o.flash > 0) ring(o.x, o.y, 15, { col: RED, w: 2.4, seed: 513 }); }
     else if (o.kind) { const h = lift(o); if (o.fall > 0) stamp(chutePicture(), o.x, o.y - h - 32); stamp(foePicture(o), o.x, o.y - h, o.face); if (o.kind === "shield") stamp(shieldPicture(), o.x + Math.cos(o.dir) * 13, o.y + Math.sin(o.dir) * 8, 1, 0.9); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, o.y - h - 42, 0.7); if (o.stun > 0) write("*", o.x, o.y - h - 24, 20, { col: GOLD, bold: true }); if (o.aim > 0) write("!", o.x, o.y - h - (WIDE[o.kind] ? 40 : 32), 20, { col: RED, bold: true }); }
     else if (o.egg) { const k = o.age / o.hatch; eggShape(o.x + (k > 0.6 ? Math.sin(time * 40) * 1.5 : 0), o.y + 4, 1, k); g.strokeStyle = GOLD; g.lineWidth = 3; g.beginPath(); g.arc(o.x, o.y, 22, -1.57, -1.57 + 6.283 * k); g.stroke(); lifeBar(o, 24); }
     else if (o.type === "phoenix") drawPhoenix(o);
@@ -2924,6 +3154,9 @@ function drawField() {
     else if (LOFT[s.kind]) { // on its way down. A shadow shows where it lands
       const q = Math.min(1, s.t / s.life), [w, art, path] = LOFT[s.kind], [ox, oy] = path(q); g.fillStyle = "rgba(59,56,54,.16)"; g.beginPath(); g.ellipse(s.tx, s.ty + 8, s.r * 0.45 * q + 4, s.r * 0.22 * q + 2, 0, 0, 6.3); g.fill(); stamp(picture("loft-" + s.kind, w, w, art), s.x + ox, s.y + oy);
     }
+    else if (s.kind === "bat") { const up = Math.sin(s.t * 26 + s.a) > 0 ? 1 : 0; stamp(picture("bat" + up, 56, 44, () => batShape(0, 2, 1, up)), s.x, s.y - 8 + Math.sin(s.t * 8 + s.a) * 4, 1, s.r / 14); }
+    else if (s.kind === "hex") { for (let i = 3; i > 0; i--) { g.fillStyle = `rgba(143,224,79,${0.5 - i * 0.12})`; g.beginPath(); g.arc(s.x - Math.cos(s.a) * i * 9, s.y - Math.sin(s.a) * i * 9, s.r * (1 - i * 0.2), 0, 6.3); g.fill(); } g.save(); g.translate(s.x, s.y); g.rotate(s.t * 9); stamp(picture("hex", 36, 36, () => star(0, 0, 11, "#8fe04f")), 0, 0, 1, s.r / 9); g.restore(); }
+    else if (s.kind === "potion") { const q = Math.min(1, s.t / s.life); g.fillStyle = "rgba(59,56,54,.16)"; g.beginPath(); g.ellipse(s.x, s.y + 8, 11, 5, 0, 0, 6.3); g.fill(); g.save(); g.translate(s.x, s.y - Math.sin(q * 3.14) * 80 - 8); g.rotate(s.t * 8); stamp(picture("potion", 40, 44, () => potionShape()), 0, 0, 1, 0.85); g.restore(); }
     else if (s.kind === "ghost") { stamp(picture("ghost", 40, 44, ghostShape), s.x, s.y - 6 + Math.sin(s.t * 9) * 4, Math.cos(s.a) < 0 ? -1 : 1, s.r / 13); }
     else if (s.kind === "trunk") { g.save(); g.translate(s.x, s.y - 10); g.rotate(s.t * (Math.cos(s.a) < 0 ? -10 : 10)); stamp(picture("trunk", 100, 60, trunkShape), 0, 0, 1, s.r / 38); g.restore(); }
     else if (s.kind === "roller") { g.save(); g.translate(s.x, s.y - s.r * 0.3); g.rotate(s.t * (Math.cos(s.a) < 0 ? -11 : 11)); stamp(picture("bigrock", 44, 44, bigRock), 0, 0, 1, s.r / 15); g.restore(); }
@@ -2976,13 +3209,17 @@ function drawPlayer(p) { // you, or one of your friends
     const mx = p.x + face * 20, my = p.y - 12, n = 7;
     for (let i = 1; i <= n; i++) { const d = i / n * b.far * 0.94, q = (time * 9 + i * 0.37) % 1; for (const side of i < 3 ? [0] : i < 5 ? [-0.5, 0.5] : [-0.75, 0, 0.75]) { const a = b.a + side * b.wide, tx = p.x + Math.cos(a) * d, ty = p.y + Math.sin(a) * d, m = Math.max(0, 1 - i / 3); stamp(picture((b.blue ? "blue" : "flame") + (i + Math.floor(time * 12)) % 3, 34, 40, flame3((i + Math.floor(time * 12)) % 3, b.blue ? BLUE : FIRE)), tx + (mx - tx) * m, ty + (my - ty) * m - 4, 1, 0.45 + i / n * 1.05 + q * 0.12); } }
   }
-  const safe = mine ? p.safe > 0 : p.safe; g.globalAlpha = p.away ? 0.35 : safe && !p.fly && Math.floor(time * 20) % 2 ? 0.55 : 1;
+  const safe = mine ? p.safe > 0 : p.safe; g.globalAlpha = p.away ? 0.35 : safe && !p.fly && !p.broom && !(p.mist > 0) && Math.floor(time * 20) % 2 ? 0.55 : 1;
   if ((mine ? p.brave > 0 : p.brave) && !p.away) ring(p.x, p.y - 10, 42, { w: 3, col: "#c9774e", seed: 155 + boil() });
   const up = (p.lift || 0) * 70; if (up > 2) { g.save(); g.globalAlpha = 0.2; g.fillStyle = INK; g.beginPath(); g.ellipse(p.x, p.y + 20, 28 - up / 7, 9 - up / 25, 0, 0, 6.3); g.fill(); g.restore(); }
-  monster(p.kind, p.x, p.y - up, face, { step: p.step, run: p.moving, hurt: mine && p.safe > 0.15 && p.safe <= TUNE.safeTime, open: !!b || p.brave > 0 || !!p.rush, swing: Math.max(0, p.swing) / 0.3 }); g.globalAlpha = 1;
+  const foggy = p.mist > 0; if (foggy) { // Mist Form
+    g.globalAlpha = 0.8; for (let i = 0; i < 6; i++) { const a = time * 2.4 + i * 1.047; g.fillStyle = i % 2 ? "rgba(167,154,184,.75)" : "rgba(205,196,216,.75)"; g.beginPath(); g.ellipse(p.x + Math.cos(a) * 19, p.y - 8 + Math.sin(a * 1.3) * 13, 21, 13, 0, 0, 6.3); g.fill(); }
+    for (let i = 0; i < 3; i++) { const a = -time * 3.3 + i * 2.094, z = Math.sin(time * 24 + i) > 0 ? 1 : 0; stamp(picture("bat" + z, 56, 44, () => batShape(0, 2, 1, z)), p.x + Math.cos(a) * 33, p.y - 14 + Math.sin(a) * 20, 1, 0.7); } g.globalAlpha = 0.45;
+  }
+  monster(p.kind, p.x, p.y - up, face, { broom: p.kind === "witch" && !!(mine ? p.broom : p.fly), step: p.step, run: p.moving, hurt: mine && p.safe > 0.15 && p.safe <= TUNE.safeTime, open: !!b || p.brave > 0 || !!p.rush, swing: Math.max(0, p.swing) / 0.3 }); g.globalAlpha = 1;
   const ball = mine ? p.rush && p.rush.ball : p.ball; if (ball) { const d = 30 + ball * 13; g.save(); g.translate(p.x + Math.cos(p.look) * d, p.y + Math.sin(p.look) * d - ball * 7); g.rotate(time * (Math.cos(p.look) < 0 ? -11 : 11)); stamp(picture("bigrock", 44, 44, bigRock), 0, 0, 1, ball * 1.7); g.restore(); } // Avalanche
   g.fillStyle = "#fff"; g.fillRect(p.x - w / 2, p.y + 27, w, 6); g.fillStyle = p.hp < p.max * 0.3 ? RED : "#6da544"; g.fillRect(p.x - w / 2, p.y + 27, w * p.hp / p.max, 6); g.strokeStyle = INK; g.lineWidth = 1.6; g.strokeRect(p.x - w / 2, p.y + 27, w, 6);
-  if (!mine) write(nameOf(p.slot), p.x, p.y - (p.kind === "ogre" || p.kind === "necro" || p.kind === "sci" ? 62 : 50), 14, { bold: true, col: c.col });
+  if (!mine) write(nameOf(p.slot), p.x, p.y - (p.kind === "witch" ? 78 : p.kind === "dragon" || p.kind === "dwarf" ? 50 : 62), 14, { bold: true, col: c.col });
 }
 
 /* ---- 2i. WHAT LIES ON TOP: bars, slots and the skill buttons ---- */
@@ -3020,7 +3257,7 @@ function drawTop() {
     write(quiet > 0 ? `Quiet for ${Math.ceil(quiet)}: rebuild the ${lv ? FORT[lv].toLowerCase() : "town"}!` : `${lv ? FORT[lv] : "TOWN"}: ${n}${next ? ` of ${next} for a ${FORT[lv + 1].toLowerCase()}` : " buildings"}`, VW / 2, y + 17, 14, { bold: true, max: 200 }); }
   if (stick) { g.globalAlpha = 0.5; ring(stick.x0, stick.y0, 58, { w: 3, col: SOFT, seed: 151 }); g.globalAlpha = 0.8; ring(stick.x0 + stick.x * 48, stick.y0 + stick.y * 48, 25, { fill: PAPER, w: 3, seed: 152 }); g.globalAlpha = 1; }
   else if (touch) { g.globalAlpha = 0.28; ring(120, VH - 110, 58, { w: 3, col: SOFT, seed: 151 }); ring(120, VH - 110, 25, { fill: PAPER, w: 3, seed: 152 }); g.globalAlpha = 1; }
-  if (G.t < 7 && !G.choices) write(`${touch ? "Slide your left thumb to walk" : "Walk with W A S D"}. ${MONSTERS[G.kind].auto ? `Your ${MONSTERS[G.kind].auto} works by itself!` : `${touch ? "Tap the round button" : "Press 1"} to ${MONSTERS[G.kind].tip}!`}`, VW / 2, VH - 60, 20, { bold: true });
+  if (G.t < 7 && !G.choices) write(`${touch ? "Slide your left thumb to walk" : "Walk with W A S D"}. ${MONSTERS[G.kind].auto ? `Your ${MONSTERS[G.kind].auto} ${/s$/.test(MONSTERS[G.kind].auto) ? "work by themselves" : "works by itself"}!` : `${touch ? "Tap the round button" : "Press 1"} to ${MONSTERS[G.kind].tip}!`}`, VW / 2, VH - 60, 20, { bold: true });
   if (banner && banner.small) { const y = net ? 184 : 162; g.globalAlpha = Math.max(0, Math.min(1, (3.4 - banner.t) * 2)); box(VW / 2 - 200, y - 22, 400, 34, { seed: 155, w: 3, fill: "#ffe0d2" }); write(banner.small, VW / 2, y + 2, 18, { bold: true, max: 380, col: RED }); g.globalAlpha = 1; }
   else if (banner && !loot) { const q = banner.t, a = Math.min(1, q * 3, (3.4 - q) * 2, banner.gold ? 1 : 9); g.globalAlpha = Math.max(0, banner.gold ? Math.min(1, (3.4 - q) * 2) : a); box(VW / 2 - 230, 150, 460, 104, { seed: 153, w: 4, fill: banner.red ? "#f9c6ba" : banner.gold ? "#ffe9a8" : PAPER }); write(banner.say, VW / 2, 200, 38, { bold: true, max: 440 }); write(banner.sub, VW / 2, 234, 18, { col: banner.gold ? INK : SOFT, max: 440 }); if (banner.saved) { box(VW / 2 - 90, 258, 180, 30, { seed: 154, w: 2, fill: "#d3ebd2" }); write("Checkpoint saved", VW / 2, 279, 17, { bold: true, col: "#33803d" }); } g.globalAlpha = 1; }
   if (loot) drawMachine();
@@ -3058,10 +3295,10 @@ function drawTrips() { // which five ages?
 }
 function drawPick() { // alone: which monster do you want to be?
   drawGround(0, 900 + time * 14, 300); const mid = VW / 2; write("CHOOSE YOUR MONSTER", mid, 84, 42, { bold: true });
-  const w = Math.min(232, (VW - 24) / 5 - 10);
+  const w = Math.min(232, (VW - 16) / Object.keys(MONSTERS).length - 8);
   Object.keys(MONSTERS).forEach((k, i, all) => {
-    const m = MONSTERS[k], x = mid + (i - (all.length - 1) / 2) * (w + 10), y = 322; button("", x, y, w, 400, () => start(k), { fill: k === bank.kind ? "#f6edc6" : undefined });
-    monster(k, x, y - 92, 1, { size: 1.55, open: Math.sin(time * 1.3 + i * 2) > 0.6, swing: ["ogre", "necro", "dwarf"].includes(k) ? Math.max(0, Math.sin(time * 2 + i)) : 0 }); write(m.name, x, y - 10, 24, { bold: true, max: w - 14 }); if (soloAge) write(`Level ${levelAt(k, soloAge, soloTrip)}`, x, y - 178, 17, { bold: true, col: "#33803d" }); wrap(m.say, x, y + 16, 14, w - 18, { col: SOFT });
+    const m = MONSTERS[k], x = mid + (i - (all.length - 1) / 2) * (w + 8), y = 322; button("", x, y, w, 400, () => start(k), { fill: k === bank.kind ? "#f6edc6" : undefined });
+    monster(k, x, y - 88, 1, { size: Math.min(k === "witch" ? 1.4 : 1.55, w / (k === "witch" ? 104 : 90)), open: Math.sin(time * 1.3 + i * 2) > 0.6, swing: ["ogre", "necro", "dwarf", "vamp", "witch"].includes(k) ? Math.max(0, Math.sin(time * 2 + i)) : 0 }); write(m.name, x, y - 10, 24, { bold: true, max: w - 14 }); if (soloAge) write(`Level ${levelAt(k, soloAge, soloTrip)}`, x, y - 178, 17, { bold: true, col: "#33803d" }); wrap(m.say, x, y + 16, 14, w - 18, { col: SOFT });
     write(`Health ${m.health}`, x, y + 126, 15, { bold: true }); write(`Speed ${m.speed}`, x, y + 146, 15, { bold: true }); icon(m.start, x - w / 2 + 24, y + 172, 0.6); write(SKILLS[m.start].name, x + 14, y + 178, 14, { bold: true, max: w - 56 });
   });
   ageRow(552, soloAge, soloTrip, i => { soloAge = i; }); if (soloAge) write(practice, mid, 590, 15, { col: SOFT, max: VW - 40 }); button("BACK", mid - 190, 614, 150, 42, () => { state = "title"; }, { size: 20 }); button(`JOURNEY ${soloTrip + 1}: ${ERAS[soloTrip].name} to ${ERAS[soloTrip + TUNE.ages - 1].name}`, mid + 90, 614, 390, 42, () => { state = "trips"; }, { size: 17 });
@@ -3070,7 +3307,7 @@ function drawTitle() {
   drawGround(0, 900 + time * 14, 300); const mid = VW / 2;
   write("SURVIVAL AS A MONSTER", mid, 112, 54, { bold: true, max: VW - 60 }); write("The villagers are coming. Again.", mid, 150, 21, { col: SOFT });
   for (let i = 0; i < 6; i++) { const f = { kind: ["club", "pitch", "sword", "soldier", "robot", "alien"][i], step: time * 7 + i, aim: 0, flash: 0 }; stamp(foePicture(f), mid + 218 + i * 34, 330 + (i % 2) * 44, -1, 1.2); }
-  const hit = Math.max(0, Math.sin(time * 2)); ogre(mid - 352, 326, 1, { size: 1.5, swing: hit }); scientist(mid - 252, 334, 1, { size: 1.45, open: Math.sin(time) > 0.5 }); necro(mid - 160, 334, 1, { size: 1.45, swing: Math.max(0, Math.sin(time * 2 + 1)) }); dwarf(mid - 76, 338, 1, { size: 1.5, swing: Math.max(0, Math.sin(time * 2 + 2)) }); dragon(mid + 58, 332, 1, { size: 1.8, open: Math.sin(time * 1.3) > 0.55 }); if (Math.sin(time * 1.3) > 0.55) for (let i = 0; i < 4; i++) flameShape(mid + 130 + i * 20, 298 + rnd(i + Math.floor(time * 9)) * 10, 0.7 + i * 0.2, i + Math.floor(time * 9));
+  const hit = Math.max(0, Math.sin(time * 2)); [["ogre", -374, 312], ["witch", -300, 352], ["sci", -240, 306], ["dwarf", -100, 318], ["vamp", -36, 350], ["necro", -168, 350]].forEach(([k, x, y], i) => monster(k, mid + x, y, 1, { size: k === "necro" ? 1.7 : 1.3, swing: k === "ogre" ? hit : Math.max(0, Math.sin(time * 2 + i)), open: Math.sin(time + i) > 0.5 })); dragon(mid + 66, 326, 1, { size: 1.7, open: Math.sin(time * 1.3) > 0.55 }); if (Math.sin(time * 1.3) > 0.55) for (let i = 0; i < 4; i++) flameShape(mid + 130 + i * 20, 298 + rnd(i + Math.floor(time * 9)) * 10, 0.7 + i * 0.2, i + Math.floor(time * 9));
   button("PLAY", mid - 235, 480, 215, 74, () => { state = "pick"; }, { size: 34 }); button("GROUP", mid, 480, 215, 74, () => { state = "group"; groupMsg = typed = ""; }, { size: 30 }); button("STORE", mid + 235, 480, 215, 74, () => openStore("title"), { size: 30 });
   stamp(coinPicture(), mid - 30, 556); write(String(bank.coins), mid - 8, 564, 22, { bold: true, align: "left" });
   write(bank.beaten ? `Journeys beaten: ${bank.beaten} of ${ROADS}` : bestOf(0) ? `Longest run: ${clock(bestOf(0))}. The last boss comes at ${clock(THE_END)}` : "Pick a monster and see how long you last", mid, 602, 17, { col: SOFT });
@@ -3081,16 +3318,16 @@ function drawTitle() {
 let storeBack = "title", storePage = 0;
 function openStore(from) { storeBack = from; state = "store"; }
 function drawStore() {
-  g.fillStyle = GROUND[0]; g.fillRect(0, 0, VW, VH); const mid = VW / 2, ids = Object.keys(STORE).filter(id => STORE[id].page === storePage), w = Math.min(330, (VW - 40) / 3 - 12), h = 126;
+  g.fillStyle = GROUND[0]; g.fillRect(0, 0, VW, VH); const mid = VW / 2, ids = Object.keys(STORE).filter(id => STORE[id].page === storePage), tight = ids.length > 9, w = Math.min(330, (VW - 40) / 3 - 12), h = tight ? 104 : 126, u = tight ? 0.8 : 1;
   write("STORE", mid - 60, 52, 38, { bold: true }); stamp(coinPicture(), mid + 60, 40, 1, 1.2); write(String(bank.coins), mid + 84, 50, 28, { bold: true, align: "left" });
   ["BASIC", "ADVANCED", "RARE", "TROPHIES"].forEach((t, i) => button(t, mid + (i - 1.5) * 206, 90, 196, 44, () => { storePage = i; sound("learn"); }, { size: 19, fill: i === storePage ? "#f6c945" : i > 2 && !bank.beaten ? "#e0d8c8" : undefined }));
   if (storePage > 2 && !bank.beaten) write("Beat the last boss of a journey to open this page", mid, 520, 22, { bold: true, col: RED }); else if (storePage < 2 && bank.beaten < ROADS) write(`Every journey you beat opens 2 more levels of these${bank.beaten ? "" : ", and the TROPHIES page"}`, mid, 556, 15, { col: SOFT });
   ids.forEach((id, i) => {
-    const s = STORE[id], have = bank.up[id] || 0, cost = Rules.priceOf(id, have, bank.beaten), most = Math.max(have, Rules.mostOf(id, Math.max(1, bank.beaten)) - (s.page < 2 && !bank.beaten ? 2 : 0)), gap = Math.min(22, (w - 110) / most), can = cost !== null && bank.coins >= cost, x = mid + (i % 3 - 1) * (w + 12), y = 188 + Math.floor(i / 3) * (h + 10), left = x - w / 2;
+    const s = STORE[id], have = bank.up[id] || 0, cost = Rules.priceOf(id, have, bank.beaten), most = Math.max(have, Rules.mostOf(id, Math.max(1, bank.beaten)) - (s.page < 2 && !bank.beaten ? 2 : 0)), gap = Math.min(22, (w - 110) / most), can = cost !== null && bank.coins >= cost, x = mid + (i % 3 - 1) * (w + 12), y = (tight ? 172 : 188) + Math.floor(i / 3) * (h + (tight ? 5 : 10)), left = x - w / 2;
     button("", x, y, w, h, () => { if (!can) return sound("nope"); bank.coins -= cost; bank.up[id] = have + 1; save(); sound("buy"); }, { fill: can ? undefined : "#ebe3d2" });
-    icon(id, left + 32, y - 32, 0.95); write(s.name, left + 62, y - 28, 19, { bold: true, align: "left", max: w - 74 }); wrap(s.say, x, y + 5, 14, w - 24, { col: SOFT });
-    for (let k = 0; k < most; k++) box(left + 16 + k * gap, y + 40, gap - 6, 11, { fill: k < have ? GOLD : PAPER, w: 1.8, amp: 1, seed: 160 + k });
-    if (cost === null) write(s.page > 2 && !bank.beaten ? "LOCKED" : "ALL DONE", x + w / 2 - 14, y + 52, 16, { bold: true, align: "right", col: "#6d8f45" }); else { write(String(cost), x + w / 2 - 14, y + 53, 20, { bold: true, align: "right", col: can ? INK : RED }); stamp(coinPicture(), x + w / 2 - 66, y + 46, 1, 0.8); }
+    icon(id, left + 32, y - 32 * u, 0.95 * u); write(s.name, left + 62, y - 28 * u, 19, { bold: true, align: "left", max: w - 74 }); wrap(s.say, x, y + 5 * u + (tight ? 2 : 0), 14, w - 24, { col: SOFT });
+    for (let k = 0; k < most; k++) box(left + 16 + k * gap, y + 40 * u, gap - 6, 11, { fill: k < have ? GOLD : PAPER, w: 1.8, amp: 1, seed: 160 + k });
+    if (cost === null) write(s.page > 2 && !bank.beaten ? "LOCKED" : "ALL DONE", x + w / 2 - 14, y + 40 * u + 12, 16, { bold: true, align: "right", col: "#6d8f45" }); else { write(String(cost), x + w / 2 - 14, y + 40 * u + 13, 20, { bold: true, align: "right", col: can ? INK : RED }); stamp(coinPicture(), x + w / 2 - 66, y + 40 * u + 6, 1, 0.8); }
   });
   if (net) button("BACK TO THE GROUP", mid, 596, 330, 52, () => { state = "group"; });
   else { button("BACK", mid - 125, 596, 200, 52, () => { state = storeBack; }); button("PLAY", mid + 125, 596, 200, 52, () => { state = "pick"; }); }
@@ -3219,7 +3456,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 16; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 17; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored
@@ -3382,7 +3619,7 @@ function rosterRow(y) { // the places. The host can tap somebody to take them ou
   for (let i = 0; i < PLACES; i++) {
     const q = net.players[i], x = x0 + i * step, c = CREW[i], on = q && q.on; box(x - 70, y - 70, 140, 132, { fill: on ? c.pale : "#ece5d8", col: on ? c.col : SOFT, seed: 180 + i });
     if (!on) { write("empty", x, y + 4, 18, { col: SOFT }); continue; }
-    monster(q.kind, x - 2, y - 8, 1, { size: 1.15, still: true }); const lv = net.phase === "lobby" && net.age ? net.host ? levelAt(q.kind, net.age, net.trip) : q.lv : 0; if (lv) write(`Level ${lv}`, x, y + 80, 16, { bold: true, col: "#33803d" }); write(net.sure === i ? "Remove?" : i === net.me ? "YOU" : MONSTERS[q.kind].name, x, y + 50, 18, { bold: true, col: net.sure === i ? RED : c.col });
+    monster(q.kind, x - 2, y - 8, 1, { size: q.kind === "witch" ? 0.95 : 1.15, still: true }); const lv = net.phase === "lobby" && net.age ? net.host ? levelAt(q.kind, net.age, net.trip) : q.lv : 0; if (lv) write(`Level ${lv}`, x, y + 80, 16, { bold: true, col: "#33803d" }); write(net.sure === i ? "Remove?" : i === net.me ? "YOU" : MONSTERS[q.kind].name, x, y + 50, 18, { bold: true, col: net.sure === i ? RED : c.col });
     if (net.host && i) hot.push({ x, y: y - 4, w: 140, h: 132, go: () => { if (net.sure === i) { net.sure = -1; sendOut(i); sound("nope"); } else net.sure = i; } });
   }
 }
@@ -3393,7 +3630,7 @@ function drawGroup() {
   if (!net) { // start or join
     write("PLAY AS A GROUP", mid, 66, 42, { bold: true }); const a = VW * 0.26, b = VW * 0.72;
     write("One of you starts it", a, 150, 24, { bold: true }); write("and tells the others the code.", a, 180, 18); write("The fastest device should do this.", a, 206, 16, { col: SOFT }); button("START A GROUP", a, 280, 300, 88, () => { if (fresh.newer) refresh("group"); else startGroup(); }, { size: 28 });
-    Object.keys(MONSTERS).forEach((k, i, l) => monster(k, a + (i - (l.length - 1) / 2) * 78, 420, i > 2 ? -1 : 1, { size: 0.95 })); write(`Up to ${PLACES} players, one of each monster`, a, 488, 17, { col: SOFT });
+    Object.keys(MONSTERS).forEach((k, i, l) => monster(k, a + (i - (l.length - 1) / 2) * Math.min(66, VW * 0.066), 420, i > 3 ? -1 : 1, { size: 0.86 })); write(`Up to ${PLACES} players, one of each monster`, a, 488, 17, { col: SOFT });
     pencil([[mid - 6, 110], [mid - 4, 500]], { col: SOFT, w: 2, seed: 190 });
     write("Everybody else types the code", b, 134, 24, { bold: true, max: 400 }); write("You can join while they're playing", b, 160, 17, { col: SOFT });
     for (let i = 0; i < 2; i++) { box(b - 64 + i * 68, 174, 58, 70, { seed: 191 + i }); write(typed[i] || "", b - 35 + i * 68, 227, 46, { bold: true, col: RED }); }
@@ -3404,7 +3641,7 @@ function drawGroup() {
   if (net.phase === "busy" || !net.players[net.me]) { write("Connecting" + ".".repeat(1 + Math.floor(time * 2) % 3), mid, 280, 42, { bold: true }); button("CANCEL", mid, 380, 200, 58, () => leaveGroup()); return; }
   write("Your group's code", mid, 48, 24); write(net.code, mid, 128, 88, { bold: true, col: RED }); write(net.host ? "The others tap GROUP and type this" : "Tell it to anyone else who wants to join", mid, 164, 18, { col: SOFT }); rosterRow(256);
   const kinds = Object.keys(MONSTERS), free = freeKinds(net.me), mine = net.players[net.me].kind, lobby = net.phase === "lobby"; write("Your monster", mid, 356, 20, { bold: true });
-  kinds.forEach((k, i) => button(MONSTERS[k].name, mid + (i - (kinds.length - 1) / 2) * Math.min(190, (VW - 20) / 5), 392, Math.min(176, (VW - 20) / 5 - 10), 50, () => { if (lobby) setKind(k); }, { size: 19, fill: k === mine ? "#f6c945" : free.includes(k) ? undefined : "#e0d8c8", col: free.includes(k) ? undefined : SOFT }));
+  kinds.forEach((k, i) => button(MONSTERS[k].name, mid + (i - (kinds.length - 1) / 2) * Math.min(190, (VW - 16) / kinds.length), 392, Math.min(176, (VW - 16) / kinds.length - 8), 50, () => { if (lobby) setKind(k); }, { size: 19, fill: k === mine ? "#f6c945" : free.includes(k) ? undefined : "#e0d8c8", col: free.includes(k) ? undefined : SOFT }));
   if (net.host) { button(online() > 1 ? `START with ${online()}` : "START ALONE", mid + 130, 482, 290, 76, hostStart, { size: 30, fill: "#f6c945" }); write("Friends can also join in the middle of a run", mid, 540, 17, { col: SOFT }); if (online() > 1) write("Don't know somebody? Tap them twice to take them out", mid, 562, 15, { col: SOFT });
     ageRow(600, net.age || 0, net.trip, i => { net.age = i; tellRoster(); }); button(`JOURNEY ${net.trip + 1}`, VW - 100, 36, 176, 46, () => { state = "trips"; }, { size: 20 }); }
   else { write(hostAway() ? "Waiting for the host..." : lobby ? "The host starts the game" : "Joining the run...", mid + 130, 490, 22, { bold: true, max: 290 }); if (lobby) write(`Journey ${net.trip + 1}. You will start in: ${ERAS[net.trip + net.age].name}${net.age ? " (practice)" : ""}`, mid, 552, 20, { bold: true, max: VW - 60 }); }
