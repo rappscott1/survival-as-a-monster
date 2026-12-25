@@ -141,8 +141,10 @@ Your idea holds: with the same store, a run that starts in age 2 ends 2 to 6 min
 The rule stays the same: an active and its partner both at full rank turn into the top version.
 
 - **Journey 1:** today's gold versions.
-- **Journey 2 (built for the 17 marked skills):** a new **crimson** version instead. It does something new and looks different, it isn't just stronger. **[You]**
-- **Journeys 3 to 6:** at first they use the crimson versions, 15% stronger for each journey. New ones get designed after you've played journey 2. **[Proposed]**
+- **Journey 2 (built for the 17 marked skills):** the first pair you finish gets a new **crimson** version instead. It does something new and looks different, it isn't just stronger. Every player can have **one**; all later pairs turn gold. **[You]**
+- **Journey 3:** the same, with **two** crimson ones for each player: whichever you finish first. **[You]** The rule is in the game already and waits for the journey.
+- **How it works:** pairs without a crimson version turn gold and don't use up your red one. The cards and the pause screen show in red what can still turn crimson. A checkpoint remembers which one it was.
+- **Journeys 3 to 6:** at first they use the same crimson versions, 15% stronger for each journey. From journey 4 on the limit stays at two until we decide otherwise. New ones get designed after you've played journey 2. **[Proposed]**
 
 **What this replaces [You]:** the late skills, the 2 + 2 extra slots from Gunpowder on, and the building levels that came with them. Everybody has 5 active and 5 passive slots for the whole game. The work isn't lost: rockets, ghosts, falling fire, the death ray, the thrown trees, the steam tank, the airship and the great cannon come back below as crimson versions (marked ♻).
 

@@ -119,7 +119,7 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 - Each level gives back 15% of your max health, and adds 3% of your starting max health and 3% damage **[You, numbers proposed]**
 - About 7 levels in the first 3.5 minutes, and about 35 in a full run
 - Ten full slots at rank 6 would take 59 picks. Even a winning run can't max everything.
-- Every active is **paired** with one passive. When both reach rank 6, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold. From the second journey on they turn **crimson** and do something new instead.
+- Every active is **paired** with one passive. When both reach rank 6, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold. From the second journey on, the first ones you finish turn **crimson** and do something new instead: one for each player in the second journey, two in the third. The rest turn gold. **[You]**
 
 | Monster | Active | Passive | Super version | What it does |
 |---|---|---|---|---|

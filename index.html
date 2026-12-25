@@ -51,6 +51,7 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   topLevel: 4,         // how far a building can be improved
   town: { heal: 0.008, fire: 120, slow: [1, 1, 0.45, 0.25], gate: 34, toss: 1.3, throw: 9, see: 300, bell: 20, stun: 1.8, rise: 15 }, // the better town of the later journeys: healing at the campfire, how fast foes climb over the wall, the goblins' stones, the bell of the castle, and how long until a fallen friend rises there
   crimsonTop: 6,       // and from the second journey on
+  reds: [0, 1, 2],     // how many of your finished pairs turn crimson in each journey: the first ones. The rest turn gold. Later journeys: as many as in the last one here
   modern: { hp: 0.15, hit: 0.05 }, // with every new age, all buildings get this much more health and damage
   workNear: 130,       // you improve a building this close to you
   better: { hp: 0.2, hit: 0.1, reach: 0.06, help: 0.12 }, // what each level adds to a building
@@ -362,7 +363,9 @@ const CRIMSON = { // from the second journey on, these pairs become something ne
   balls:   ["Phoenix", "A burning bird circles you and dives into the crowd"],
   catapult:["Great Cannon", "Heavy shells for the toughest foes, from very far"]
 };
-const title = (G, id) => G.trip > 0 && CRIMSON[id] || PAIRS[id].slice(1); // what the finished pair is called, and what it does
+const redMost = G => TUNE.reds[Math.min(G.trip, TUNE.reds.length - 1)], redsLeft = G => redMost(G) - G.actives.filter(a => red(G, a)).length; // how many more pairs can turn crimson
+const willRed = (G, id) => !!CRIMSON[id] && (sup(G, id) ? red(G, id) : redsLeft(G) > 0); // is it crimson, or would it be if you finished it now?
+const titleOf = (id, hot) => hot && CRIMSON[id] || PAIRS[id].slice(1), title = (G, id) => titleOf(id, willRed(G, id)); // what the finished pair is called, and what it does
 const PRICE = [1, 2, 4, 7, 12, 18, 25, 33, 42, 52, 63, 75, 88, 102, 117]; // times base. The first journey has 5 levels, and every journey you beat opens 2 more of the basic and advanced ones
 const STORE = { // upgrades you keep forever. page: 0 = basic, 1 = advanced, 2 = rare, 3 = trophies, for whoever has beaten a last boss. most = how many levels, if not 5
   vitality: { page: 0, name: "Vitality", base: 8, say: "+15% max health" },
@@ -500,11 +503,11 @@ function learn(G, id) {
   if (id === "health") { const was = G.p.max; G.p.max = maxHealth(G); G.p.hp += G.p.max - was; }
   for (const a of G.actives) if (!sup(G, a) && rank(G, a) >= TUNE.maxRank && rank(G, PAIRS[a][0]) >= TUNE.maxRank) goSuper(G, a);
 }
-const red = (G, id) => G.trip > 0 && !!CRIMSON[id] && sup(G, id); // the crimson version of it
+const red = (G, id) => !!(G.skills[id] && G.skills[id].red); // is it in its crimson version?
 const OWNER = { baby: "egg", archer: "skel", flak: "tower", bride: "creature", titan: "pack", cloud: "aura", phoenix: "balls" }, skillOf = b => OWNER[b.type] || b.type; // which skill made it
 const turned = (a, to, most) => a + Math.max(-most, Math.min(most, angleGap(to, a)));
 function goSuper(G, id) { // both halves of the pair are at full rank
-  const s = G.skills[id], p = G.p; s.sup = true; if (s.cd > 1) s.cd = 1; show(G, "super", p.x, p.y, id, G.me);
+  const s = G.skills[id], p = G.p; s.red = willRed(G, id); s.sup = true; if (s.cd > 1) s.cd = 1; show(G, "super", p.x, p.y, id, G.me, s.red ? 1 : 0);
   if (GIANT[id]) for (const b of G.brood) if (b.type === id) { const [size, hp] = GIANT[id]; b.size = size; b.r = KIN[id].r * size; b.hp *= hp; b.max *= hp; } // the one you have grows
 }
 const GIANT = { golem: [1.5, 2], creature: [1.35, 1.6], steamer: [1.35, 1.8] }; // super version: how big, and how much more health
@@ -1730,13 +1733,13 @@ const PASSING = ["mutant", "bones", "igor", "balloon", "cloud", "phoenix", "tita
 const strong = (G, type) => kinHealth(G) * (KIN[type].speed ? 1 + 0.05 * (G.level - 1) : 1); // see addKin
 function snapshot(G) {
   const team = G.here.filter(q => Math.hypot(q.x - G.p.x, q.y - G.p.y) < 600), at = team.length ? team : [G.p], x = at.reduce((n, q) => n + q.x, 0) / at.length, y = at.reduce((n, q) => n + q.y, 0) / at.length; // places count from the middle of the group, so everybody's buildings fit together again
-  return { lv: G.level, gems: R0(G.gems), wait: G.waiting + (G.choices ? 1 : 0), lot: G.lotteries, bonus: G.bonus, rage: G.rage, skills: [...G.actives, ...G.passives].map(id => [id, rank(G, id)]),
+  return { lv: G.level, gems: R0(G.gems), wait: G.waiting + (G.choices ? 1 : 0), lot: G.lotteries, bonus: G.bonus, rage: G.rage, skills: [...G.actives, ...G.passives].map(id => red(G, id) ? [id, rank(G, id), 1] : [id, rank(G, id)]),
     kin: G.brood.filter(b => b.hp > 0 && !PASSING.includes(b.type)).map(b => [b.type, R0(b.x - x), R0(b.y - y), R2(b.size || 1), b.lv || 0, b.rank || 0, b.shoots ? 1 : 0, b.half || 0, R2(b.a || 0), R0(b.max / strong(G, b.type)), R2(b.hatch || 0), R0(Math.min(999, b.age))]) };
 }
 function tidySave(kind, age, s) { // only what this version of the game knows and allows. null = nothing we can use
   if (!s || typeof s !== "object" || !MONSTERS[kind] || !Array.isArray(s.skills)) return null;
   const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : lo)), seen = new Set(), room = { A: TUNE.slots + 1, P: TUNE.slots + 1 }, skills = [];
-  for (const q of s.skills) { const id = Array.isArray(q) ? String(q[0]) : "", k = Object.hasOwn(SKILLS, id) && SKILLS[id]; if (!k || !may(kind, id) || seen.has(id) || !room[k.kind]) continue; seen.add(id); room[k.kind]--; skills.push([id, Math.round(num(q[1], 1, TUNE.maxRank))]); }
+  for (const q of s.skills) { const id = Array.isArray(q) ? String(q[0]) : "", k = Object.hasOwn(SKILLS, id) && SKILLS[id]; if (!k || !may(kind, id) || seen.has(id) || !room[k.kind]) continue; seen.add(id); room[k.kind]--; skills.push([id, Math.round(num(q[1], 1, TUNE.maxRank)), q[2] ? 1 : 0]); }
   if (!skills.some(q => SKILLS[q[0]].kind === "A")) return null;
   const kin = (Array.isArray(s.kin) ? s.kin : []).filter(b => Array.isArray(b) && KINDS.includes(b[0]) && !PASSING.includes(b[0]) && !(SKILLS[b[0]] && SKILLS[b[0]].not && !may(kind, b[0]))).slice(0, 60).map(([type, x, y, size, lv, rk, shoots, half, a, hp, hatch, old]) =>
     [type, num(x, -3000, 3000), num(y, -3000, 3000), num(size, 0.5, 4), Math.round(num(lv, 0, TUNE.crimsonTop)), Math.round(num(rk, 0, TUNE.maxRank)), shoots ? 1 : 0, num(half, 0, 90), num(a, -10, 10), num(hp, 1, 30000), num(hatch, 0, 60), num(old, 0, 999)]);
@@ -1745,7 +1748,8 @@ function tidySave(kind, age, s) { // only what this version of the game knows an
 function wake(G, s) { // the level and the skills
   G.level = s.lv; G.gems = Math.min(s.gems, need(G, s.lv) - 1); G.waiting = s.wait; G.lotteries = s.lot; G.bonus = s.wait ? s.bonus : 0; G.rage = s.rage;
   for (const [id, r] of s.skills) { G.skills[id] = { id, rank: r, cd: SKILLS[id].button ? 0 : 0.6, full: 1 }; (SKILLS[id].kind === "A" ? G.actives : G.passives).push(id); }
-  for (const a of G.actives) if (rank(G, a) >= TUNE.maxRank && rank(G, PAIRS[a][0]) >= TUNE.maxRank) G.skills[a].sup = true;
+  const was = new Set(s.skills.filter(q => q[2]).map(q => q[0])), full = G.actives.filter(a => rank(G, a) >= TUNE.maxRank && rank(G, PAIRS[a][0]) >= TUNE.maxRank);
+  for (const a of full.sort((a, b) => was.has(b) - was.has(a))) { G.skills[a].red = willRed(G, a); G.skills[a].sup = true; } // what was crimson stays crimson
 }
 function settle(G, kin) { // the buildings and the helpers, all in good health
   for (const [type, dx, dy, size, lv, rk, shoots, half, a, hp, hatch, old] of kin) {
@@ -1754,7 +1758,7 @@ function settle(G, kin) { // the buildings and the helpers, all in good health
   }
 }
 
-return { BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, redMost, redsLeft, willRed, titleOf, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -1773,7 +1777,7 @@ return { BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySav
    PART 2. THE SCREEN: saves, controls, sound, drawing, menus, playing as a group
    ============================================================ */
 const { MONSTERS, LAND, TUNE, ERAS, BOSS, TRIPS, THE_END, FOES, SKILLS, PAIRS, STORE, PRICE } = Rules;
-const nameNow = id => Rules.sup(G, id) ? Rules.title(G, id)[0] : SKILLS[id].name, CRIM = "#f3a493", isRed = id => Rules.red(G, id); // crimson: better than gold, from the second journey on
+const nameNow = id => Rules.sup(G, id) ? Rules.title(G, id)[0] : SKILLS[id].name, CRIM = "#f3a493", isRed = id => Rules.red(G, id); // crimson: better than gold. One pair in the second journey, two in the third
 
 /* ---- 2a. SAVE: coins and upgrades, kept in this browser ---- */
 const TWINS = /[?&]twins\b/.test(location.search); // for testing: add ?twins to the address and up to 5 can play, even as the same monster. It has its own save
@@ -1801,7 +1805,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 23; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 24; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -2712,7 +2716,7 @@ const lasted = () => Math.min(G.t, THE_END) - G.from, bestOf = trip => bank.best
 function bankRun() { const t = Math.min(G.t, THE_END); bank.runs++; newBest = !G.from && t > bestOf(G.trip) && !G.won; if (!G.from && t > bestOf(G.trip)) { while (bank.best.length < G.trip) bank.best.push(0); bank.best[G.trip] = t; } save(); }
 const PHASES = { kcannon: { 2: "Here come the King's soldiers!", 3: "Furious! Now it rolls over everything" }, train: { 2: "It's full of soldiers! Watch the crossing rails", 3: "The engine is on fire, and it comes straight at you!" } };
 function happen(e) { // the rules tell us what happened
-  const [k, x, y, a, b] = e; if (k === "prize") { if (b !== G.me) won.set(b, { ids: a, t: 0 }); return; }
+  const [k, x, y, a, b, c] = e; if (k === "prize") { if (b !== G.me) won.set(b, { ids: a, t: 0 }); return; }
   if (k === "super" && b === G.me && (loot || chests.length)) { later.push(e); return; } // the slot machine first
   if (["down", "coin", "era", "over", "elite", "chest", "win", "phase"].includes(k) || !farAway(x, y)) sound(k);
   if (k === "ko") { bit({ k: "pop", x, y, life: 0.28 }); if (WIDE[a] && a !== "horse") { const q = FOES[a].boss ? 9 : 1; for (let i = q; i--;) bit({ k: "boom", x: x + rnd(i + x) * 150 * (q > 1), y: y - 16 + rnd(i + y) * 90 * (q > 1), r: q > 1 ? 90 : 46, life: 0.35 + i * 0.16 }); } bit({ k: "hat", x, y: y - 14, vx: rnd(x + time) * 160, vy: -120, life: 0.6, col: COAT[a] }); }
@@ -2734,7 +2738,7 @@ function happen(e) { // the rules tell us what happened
   if (k === "win") { bank.wins++; opened = !G.from && bank.beaten <= G.trip; if (opened) bank.beaten = G.trip + 1; save(); shake = 0.6; for (let i = 0; i < 28; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.9) * (90 + i * 9), vy: Math.sin(i * 0.9) * (90 + i * 9), life: 2.6 }); }
   if (k === "chest") { chests.push(machine(a > 1, b)); bit({ k: "chest", x, y, life: 2.2 }); for (let i = 0; i < 14; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.449) * 170, vy: Math.sin(i * 0.449) * 170, life: 0.9 }); }
   if (k === "spin") bit({ k: "spin", x, y, r: a, life: 0.3 });
-  if (k === "super") { for (let i = 0; i < 16; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.393) * 190, vy: Math.sin(i * 0.393) * 190, life: 0.9 }); bit({ k: "wave", x, y, r: 200, life: 0.6, col: GOLD }); if (b === G.me) banner = { t: -1, say: Rules.title(G, a)[0].toUpperCase() + "!", sub: Rules.title(G, a)[1], gold: true }; else bit({ k: "text", x, y: y - 66, vy: -18, life: 2, say: Rules.title(G, a)[0] + "!", col: "#a87408" }); }
+  if (k === "super") { for (let i = 0; i < 16; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.393) * 190, vy: Math.sin(i * 0.393) * 190, life: 0.9 }); bit({ k: "wave", x, y, r: 200, life: 0.6, col: c ? RED : GOLD }); const T = Rules.titleOf(a, c); if (b === G.me) banner = { t: -1, say: T[0].toUpperCase() + "!", sub: T[1], gold: true, red: !!c }; else bit({ k: "text", x, y: y - 66, vy: -18, life: 2, say: T[0] + "!", col: c ? RED : "#a87408" }); }
   if (k === "slash") bit({ k: "arc", x, y, a, r: b, life: 0.22, col: "#cfc9bd" });
   if (k === "crit") bit({ k: "text", x, y: y - 22, vy: -50, life: 0.5, say: "x2", col: "#a87408" });
   if (k === "clang") bit({ k: "star", x, y: y - 6, vy: -40, life: 0.25 });
@@ -3018,7 +3022,7 @@ function drawTop() {
   else if (touch) { g.globalAlpha = 0.28; ring(120, VH - 110, 58, { w: 3, col: SOFT, seed: 151 }); ring(120, VH - 110, 25, { fill: PAPER, w: 3, seed: 152 }); g.globalAlpha = 1; }
   if (G.t < 7 && !G.choices) write(`${touch ? "Slide your left thumb to walk" : "Walk with W A S D"}. ${MONSTERS[G.kind].auto ? `Your ${MONSTERS[G.kind].auto} works by itself!` : `${touch ? "Tap the round button" : "Press 1"} to ${MONSTERS[G.kind].tip}!`}`, VW / 2, VH - 60, 20, { bold: true });
   if (banner && banner.small) { const y = net ? 184 : 162; g.globalAlpha = Math.max(0, Math.min(1, (3.4 - banner.t) * 2)); box(VW / 2 - 200, y - 22, 400, 34, { seed: 155, w: 3, fill: "#ffe0d2" }); write(banner.small, VW / 2, y + 2, 18, { bold: true, max: 380, col: RED }); g.globalAlpha = 1; }
-  else if (banner && !loot) { const q = banner.t, a = Math.min(1, q * 3, (3.4 - q) * 2, banner.gold ? 1 : 9); g.globalAlpha = Math.max(0, banner.gold ? Math.min(1, (3.4 - q) * 2) : a); box(VW / 2 - 230, 150, 460, 104, { seed: 153, w: 4, fill: banner.gold ? "#ffe9a8" : PAPER }); write(banner.say, VW / 2, 200, 38, { bold: true, max: 440 }); write(banner.sub, VW / 2, 234, 18, { col: banner.gold ? INK : SOFT, max: 440 }); if (banner.saved) { box(VW / 2 - 90, 258, 180, 30, { seed: 154, w: 2, fill: "#d3ebd2" }); write("Checkpoint saved", VW / 2, 279, 17, { bold: true, col: "#33803d" }); } g.globalAlpha = 1; }
+  else if (banner && !loot) { const q = banner.t, a = Math.min(1, q * 3, (3.4 - q) * 2, banner.gold ? 1 : 9); g.globalAlpha = Math.max(0, banner.gold ? Math.min(1, (3.4 - q) * 2) : a); box(VW / 2 - 230, 150, 460, 104, { seed: 153, w: 4, fill: banner.red ? "#f9c6ba" : banner.gold ? "#ffe9a8" : PAPER }); write(banner.say, VW / 2, 200, 38, { bold: true, max: 440 }); write(banner.sub, VW / 2, 234, 18, { col: banner.gold ? INK : SOFT, max: 440 }); if (banner.saved) { box(VW / 2 - 90, 258, 180, 30, { seed: 154, w: 2, fill: "#d3ebd2" }); write("Checkpoint saved", VW / 2, 279, 17, { bold: true, col: "#33803d" }); } g.globalAlpha = 1; }
   if (loot) drawMachine();
   if (net) groupHud();
 }
@@ -3092,15 +3096,15 @@ function drawStore() {
   else { button("BACK", mid - 125, 596, 200, 52, () => { state = storeBack; }); button("PLAY", mid + 125, 596, 200, 52, () => { state = "pick"; }); }
 }
 function partners(id) { // the other half: for an active its passive, for a passive the actives it could complete, yours first
-  if (!SKILLS[id]) return []; if (PAIRS[id]) return [{ id: PAIRS[id][0], name: Rules.title(G, id)[0], own: Rules.rank(G, PAIRS[id][0]) }];
-  return Object.keys(PAIRS).filter(a => PAIRS[a][0] === id && Rules.may(G.kind, a)).map(a => ({ id: a, name: Rules.title(G, a)[0], own: Rules.rank(G, a) })).sort((a, b) => b.own - a.own);
+  if (!SKILLS[id]) return []; if (PAIRS[id]) return [{ id: PAIRS[id][0], name: Rules.title(G, id)[0], own: Rules.rank(G, PAIRS[id][0]), red: Rules.willRed(G, id) }];
+  return Object.keys(PAIRS).filter(a => PAIRS[a][0] === id && Rules.may(G.kind, a)).map(a => ({ id: a, name: Rules.title(G, a)[0], own: Rules.rank(G, a), red: Rules.willRed(G, a) })).sort((a, b) => b.own - a.own);
 }
 function drawPairs(y) { // on the pause screen: every active you have, its partner, and how far both are
-  const n = G.actives.length, w = Math.min(196, (VW - 20) / n), side = Math.min(34, w * 0.24), full = TUNE.maxRank; write(`Pairs: get both to rank ${full} for a super version`, VW / 2, y - 48, 16, { bold: true });
+  const n = G.actives.length, w = Math.min(196, (VW - 20) / n), side = Math.min(34, w * 0.24), full = TUNE.maxRank; const most = Rules.redMost(G), left = Rules.redsLeft(G); write(`Pairs: get both to rank ${full} for a super version${!most ? "" : left > 0 ? `. ${left > 1 ? `The next ${left}` : "The next one"} you finish can turn red` : `. You have your ${most > 1 ? "reds" : "red one"}, so the others turn gold`}`, VW / 2, y - 48, 16, { bold: true });
   G.actives.forEach((a, i) => {
     const p = PAIRS[a][0], name = Rules.title(G, a)[0], x = VW / 2 + (i - (n - 1) / 2) * w, S = Rules.sup(G, a), r = [Rules.rank(G, a), Rules.rank(G, p)];
     box(x - w / 2 + 4, y - 36, w - 8, 106, { w: S ? 4 : 2.4, seed: 180 + i, fill: S ? isRed(a) ? CRIM : "#ffdf7a" : PAPER }); [a, p].forEach((id, k) => { g.globalAlpha = r[k] ? 1 : 0.4; icon(id, x - side + k * side * 2, y - 8, w < 150 ? 0.65 : 0.8); g.globalAlpha = 1; write(`${r[k]} of ${full}`, x - side + k * side * 2, y + 25, 12, { bold: true, col: r[k] >= full ? "#5f7f43" : r[k] ? INK : SOFT }); });
-    write("+", x, y, 22, { bold: true }); write(SKILLS[p].name, x, y + 42, 12, { col: SOFT, max: w - 18 }); write(S ? name + "!" : "= " + name, x, y + 60, 14, { bold: true, max: w - 18, col: S ? "#8a5a00" : INK });
+    write("+", x, y, 22, { bold: true }); write(SKILLS[p].name, x, y + 42, 12, { col: SOFT, max: w - 18 }); write(S ? name + "!" : "= " + name, x, y + 60, 14, { bold: true, max: w - 18, col: S ? "#8a5a00" : Rules.willRed(G, a) ? RED : INK });
   });
 }
 function drawCards() {
@@ -3115,7 +3119,7 @@ function drawCards() {
     write(r ? `Rank ${r + 1} of ${TUNE.maxRank}` : "NEW! Takes a slot", x, y + 16, 15, { bold: true, col: r ? "#6d8f45" : RED }); if (id === "rage") return;
     wrap(s.say(r + 1), x, y + 46, 16, w - 28);
     const q = SKILLS[id] ? Rules.fit(G, id) : 1; if (q !== 1) write(`${q > 1 ? "Strong" : "Weak"} for the ${MONSTERS[G.kind].name}${q > 1 ? "!" : ""}`, x, y + 146, 14, { bold: true, col: q > 1 ? "#a87408" : SOFT });
-    const all = partners(id), best = all[0]; if (!best) return; if (best.own) { g.fillStyle = "#ffe9a8"; g.fillRect(x - w / 2 + 6, y + 96, w - 12, 34); }
+    const all = partners(id), best = all[0]; if (!best) return; if (best.own) { g.fillStyle = best.red ? "#f9c6ba" : "#ffe9a8"; g.fillRect(x - w / 2 + 6, y + 96, w - 12, 34); }
     if (A || best.own) { icon(best.id, x - w / 2 + 26, y + 112, 0.55); write(`+ ${SKILLS[best.id].name} = ${best.name}`, x + 16, y + 117, 13, { bold: !!best.own, max: w - 58, col: best.own ? INK : SOFT }); }
     else { write("Pairs with", x - w / 2 + 14, y + 117, 13, { align: "left", col: SOFT }); all.slice(0, 5).forEach((o, k) => icon(o.id, x - w / 2 + 104 + k * 26, y + 112, 0.45)); }
   });
@@ -3133,7 +3137,7 @@ function drawTeamCards() {
     const s = SKILLS[c.id] || { name: "Ancient Rage", kind: "P", say: () => "+2% damage" }, r = Rules.rank(G, c.id), top = c.y - c.h / 2, over = !touch && cardAt(mouse.x, mouse.y) === c.i; g.globalAlpha = guard > 0 ? 0.5 : 0.95;
     box(c.x - c.w / 2, top, c.w, c.h, { w: over ? 4 : 2.6, seed: 170 + c.i, fill: over ? "#ffe9a8" : PAPER }); g.fillStyle = s.kind === "A" ? "#f6d9b0" : "#d6e5bf"; g.fillRect(c.x - c.w / 2 + 4, top + 4, c.w - 8, 34);
     icon(c.id, c.x - c.w / 2 + 22, top + 21, 0.7); write(s.name, c.x + 18, top + 19, 14, { bold: true, max: c.w - 50 }); write(r ? `Rank ${r + 1}` : c.id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL" : s.button ? "NEW button" : "NEW", c.x + 18, top + 34, 11, { bold: true, col: r ? "#5f7f43" : RED });
-    wrap(s.say(r + 1), c.x, top + 52, 12, c.w - 14); const best = partners(c.id)[0]; if (best) { if (best.own) { g.fillStyle = "#ffe9a8"; g.fillRect(c.x - c.w / 2 + 4, top + c.h - 21, c.w - 8, 17); } write(`+ ${SKILLS[best.id].name} = ${best.name}`, c.x, top + c.h - 8, 11, { bold: !!best.own, max: c.w - 14, col: best.own ? INK : SOFT }); } g.globalAlpha = 1;
+    wrap(s.say(r + 1), c.x, top + 52, 12, c.w - 14); const best = partners(c.id)[0]; if (best) { if (best.own) { g.fillStyle = best.red ? "#f9c6ba" : "#ffe9a8"; g.fillRect(c.x - c.w / 2 + 4, top + c.h - 21, c.w - 8, 17); } write(`+ ${SKILLS[best.id].name} = ${best.name}`, c.x, top + c.h - 8, 11, { bold: !!best.own, max: c.w - 14, col: best.own ? INK : SOFT }); } g.globalAlpha = 1;
   }
 }
 function pick(i) { // 9 = deal other cards
@@ -3215,7 +3219,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 15; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 16; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored
