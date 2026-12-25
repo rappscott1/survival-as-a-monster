@@ -2,14 +2,15 @@
 //   node tools/balance-bot.js                 100 runs with an empty store
 //   node tools/balance-bot.js --runs 300
 //   node tools/balance-bot.js --store 2       every store upgrade at level 2
-//   node tools/balance-bot.js --career 40     one player buying upgrades between 40 runs
+//   node tools/balance-bot.js --career 40     one player buying upgrades between 40 runs, until the last boss is down. --quiet = only the result
 //   node tools/balance-bot.js --picks random  choose lottery cards at random
 //   node tools/balance-bot.js --picks pairs   finish pairs first, to get super versions early
 //   node tools/balance-bot.js --kind ogre      another monster (dragon is normal)
 //   node tools/balance-bot.js --team dragon,ogre   a group, over a pretend network with delays and lost messages
-//   --from 2  start in a later age: 1 = the village, up to 9 = saucers. Times then count from the start of that age
-//   --from 4 --saved  start from the checkpoints in the page, like in the game. Without --saved everybody picks all their skills first
-//   --seeds           play all five monsters, and put their checkpoints in index.html (SEEDS)
+//   --trip 1          another journey: 0 = the first one, ages 1 to 5
+//   --from 2          start in a later age of that journey, 1 to 4. Times then count from the start of that age
+//   --beaten 1        the player has beaten so many journeys: more to buy
+//   --tune file.js    first run this file, which changes numbers: T.eraTime = 200 (T = TUNE, R = Rules)
 //   --page other.html  test another copy,  --jobs 4  use fewer processor cores,  --limit 10  stop runs after 10 minutes
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -17,15 +18,15 @@ const { Worker, isMainThread, workerData, parentPort } = require("worker_threads
 const args = isMainThread ? process.argv.slice(2) : workerData.args, opt = (name, d) => { const i = args.indexOf("--" + name); return i < 0 ? d : args[i + 1]; };
 const page = fs.readFileSync(opt("page", path.join(__dirname, "..", "index.html")), "utf8");
 const rules = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
-const R = new Function(rules + "\nreturn Rules;")(), SEEDS = new Function(((/<script id="seeds">([\s\S]*?)<\/script>/.exec(page) || [])[1] || "const SEEDS = {};") + "\nreturn SEEDS;")();
+const R = new Function(rules + "\nreturn Rules;")(); if (opt("tune")) new Function("R", "T", fs.readFileSync(opt("tune"), "utf8"))(R, R.TUNE); // try out other numbers
 
-const runs = +opt("runs", 100), picks = opt("picks", args.includes("--seeds") ? "broad" : "smart"), from = +opt("from", 0), limit = +opt("limit", 40) * 60, savedOf = kind => args.includes("--saved") ? (SEEDS[from] || {})[kind] : null;
+const runs = +opt("runs", 100), picks = opt("picks", "smart"), from = +opt("from", 0), trip = +opt("trip", 0), beaten = +opt("beaten", trip), limit = +opt("limit", 40) * 60;
 
 const team = opt("team") ? opt("team").split(",") : null, kindOf = isMainThread ? opt("kind", "dragon") : workerData.kind;
-const LIKES = { dragon: ["balls", "breath", "dive", "power", "skyfire", "rockets", "balloon", "pierce", "gun", "steel", "scope", "egg", "nest", "catapult", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["club", "power", "trunk", "rockets", "balloon", "pierce", "gun", "steel", "scope", "stomp", "rush", "hook", "drum", "catapult", "hands", "quick", "hide", "boulder", "temper", "health", "roar", "walk", "regen", "balls", "crusher", "momentum"],
-  necro: ["skel", "wail", "power", "souls", "rockets", "balloon", "pierce", "gun", "steel", "scope", "golem", "crypt", "sword", "legion", "catapult", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "walk", "regen", "wall"],
-  dwarf: ["tower", "keg", "catapult", "power", "gun", "steel", "steamer", "rockets", "pierce", "balloon", "scope", "wall", "mason", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
-  sci: ["aura", "dyna", "power", "laser", "rockets", "balloon", "pierce", "gun", "steel", "scope", "storm", "creature", "coil", "catapult", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
+const LIKES = { dragon: ["balls", "breath", "dive", "power", "egg", "nest", "catapult", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["club", "power", "stomp", "rush", "hook", "drum", "catapult", "hands", "quick", "hide", "boulder", "temper", "health", "roar", "walk", "regen", "balls", "crusher", "momentum"],
+  necro: ["skel", "wail", "power", "golem", "crypt", "sword", "legion", "catapult", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "walk", "regen", "wall"],
+  dwarf: ["tower", "keg", "catapult", "power", "wall", "mason", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
+  sci: ["aura", "dyna", "power", "storm", "creature", "coil", "catapult", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
 const REACH = { ogre: 62, necro: 66, dwarf: 62, sci: 82, dragon: 95 }; // how close to a foe it likes to be
 function pick(G, rand) {
   if (picks === "random") return Math.floor(rand() * G.choices.length);
@@ -36,7 +37,7 @@ function pick(G, rand) {
 function steer(G) {
   const p = G.p, v = R.walkSpeed(G); let best = -1e9, go = { x: 0, y: 0 };
   const foes = G.foes.filter(f => !R.FOES[f.kind].pass && !(f.fall > 0) && Math.abs(f.x - p.x) < 260 && Math.abs(f.y - p.y) < 260);
-  const boss = G.foes.find(f => f.elite > 2), prey = boss || R.closest(G, p.x, p.y), reach = REACH[G.kind]; // stay just close enough to hit them
+  const boss = G.boss && Math.hypot(G.boss.x - p.x, G.boss.y - p.y) < 700 ? G.boss : null, prey = boss || R.closest(G, p.x, p.y), reach = REACH[G.kind]; // stay just close enough to hit them
   const grave = G.mates.find(q => q.down), home = G.kind === "dwarf" ? G.brood.filter(b => b.type === "tower" || b.type === "flak").sort((a, b) => b.id - a.id)[0] : null; // stay close to your newest tower
   const loot = G.drops.map(d => [d, Math.hypot(d.x - p.x, d.y - p.y)]).filter(d => d[1] < 520);
   const gems = G.drops.reduce((n, d) => n + (d.kind === "gem" ? d.n : 0), 0), hurt = 1 - p.hp / p.max;
@@ -51,13 +52,18 @@ function steer(G) {
         const k = R.FOES[f.kind], dx = px - f.x, dy = py - f.y, d0 = Math.hypot(dx, dy) || 1, d = Math.max(1, d0 - (k.far ? 0 : (f.rush > 0 || f.aim > 0 && k.rush ? k.rush : k.speed) * t)) - f.r - 15;
         if (d < 4) s -= 60 * k.hit / 9; else if (d < 60) s -= 130 / (d + 8);
       }
-      for (const q of G.stones) if (q.boom) { if (Math.hypot(px - q.x - q.vx * q.life, py - q.y - q.vy * q.life) < q.boom + 14) s -= q.life < t + 0.3 ? 120 : 50; } else { const d = Math.hypot(px - q.x - q.vx * t, py - q.y - q.vy * t); if (d < q.r + 20) s -= 90; else if (d < 60) s -= 12; }
+      for (const f of G.foes) if (f.act) { // step out of the way of a boss
+        const [a, b, c, e] = f.act.a, dx = px - f.x, dy = py - f.y, d = Math.hypot(dx, dy), turned = a => Math.abs((Math.atan2(dy, dx) - a + 9.42478) % 6.28318 - 3.14159), n = f.act.name;
+        if (n === "charge" || n === "roll") { const on = dx * Math.cos(a) + dy * Math.sin(a), off = Math.abs(dy * Math.cos(a) - dx * Math.sin(a)); if (on > -f.r && on < c * e + 60 && off < f.r + 24) s -= 110 - off; }
+        if (n === "slam" && d < b + 18) s -= 90 + b - d; if (n === "swing" && d < b + 16 && turned(a) < 1.15) s -= 100;
+      }
+      for (const q of G.stones) if (q.line) { const v = Math.hypot(q.vx, q.vy), c = q.vx / v, e = q.vy / v, on = (px - q.x) * c + (py - q.y) * e, off = Math.abs((py - q.y) * c - (px - q.x) * e); if (on > -20 && off < q.r + 16) s -= q.wait > 0.5 ? 22 : 45; } else if (q.boom) { if (Math.hypot(px - q.x - q.vx * q.life, py - q.y - q.vy * q.life) < q.boom + 14) s -= q.life < t + 0.3 ? 120 : 50; } else { const w = Math.max(0, t - Math.max(0, q.wait || 0)), d = Math.hypot(px - q.x - q.vx * w, py - q.y - q.vy * w); if (d < q.r + 20) s -= 90; else if (d < 60) s -= 12; }
     }
     const [, px, py] = spots[1];
     for (const [d, was, like] of loot) if (like !== undefined) s += (Math.hypot(p.x - d.x, p.y - d.y) - Math.hypot(px - d.x, py - d.y)) * like / (was + 40); else s += (was - Math.hypot(px - d.x, py - d.y)) * (d.kind === "coin" ? 30 : 6 * d.n) / (was + 40);
     if (grave) s -= Math.max(0, Math.hypot(px - grave.x, py - grave.y) - 30) * 1.2; // go and help
     if (home) s -= Math.max(0, Math.hypot(px - home.x, py - home.y) - 90) * 0.5;
-    if (prey) s -= Math.abs(Math.hypot(px - prey.x, py - prey.y) - reach - (boss ? 60 : 0)) * 0.25;
+    if (prey) s -= Math.abs(Math.hypot(px - prey.x, py - prey.y) - reach - (boss ? boss.r - 8 : 0)) * 0.25;
     if (s > best) { best = s; go = { x, y }; }
   }
   return go;
@@ -69,10 +75,10 @@ function thumbs(G) { // which buttons to press
   return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 : R.KIN[id] && R.KIN[id].base ? some >= 2 && (!!(R.toImprove && R.toImprove(G, id)) || !G.brood.some(b => b.type === id && Math.hypot(b.x - p.x, b.y - p.y) < 260)) : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" || id === "keg" ? some >= 5 : id === "wail" ? near >= 3 || some >= 7 : id === "dive" ? G.foes.filter(f => Math.hypot(f.x - p.x - Math.cos(p.look) * 235, f.y - p.y - Math.sin(p.look) * 235) < 100).length >= 4 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
 }
 function playTeam(seed, up) { // every player has their own copy of the game, like on real devices
-  const all = [R.newRun({ seed, up, kind: team[0], role: "host", age: from, save: savedOf(team[0]) })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
+  const all = [R.newRun({ seed, up, kind: team[0], role: "host", trip, age: from })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
   const rand = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, copy = o => o instanceof ArrayBuffer ? o : JSON.parse(JSON.stringify(o));
   const w = copy(R.whole(all[0])), lastAt = {}, bytes = { mail: 0, rows: 0, foes: 0 }, moves = team.map(() => ({ x: 0, y: 0 })), off = [];
-  for (let i = 1; i < team.length; i++) all.push(R.joinRun(w, { up, kind: team[i], me: i, save: savedOf(team[i]) }));
+  for (let i = 1; i < team.length; i++) all.push(R.joinRun(w, { up, kind: team[i], me: i }));
   all.forEach(G => team.forEach((k, i) => { if (i !== G.me) R.addMate(G, i, k).away = false; }));
   const send = (kind, to, from, what) => {
     const sure = kind === "mail", lane = from + ">" + to; if (!sure && rand() < 0.05) return; if (from === 0) bytes[kind] += what instanceof ArrayBuffer ? what.byteLength : JSON.stringify(what).length;
@@ -100,49 +106,41 @@ function playTeam(seed, up) { // every player has their own copy of the game, li
   }
   line.sort((a, b) => a.at - b.at).forEach(m => { if (m.kind === "mail") R.hear(all[m.to], m.what, m.to === 0 ? m.from : undefined); }); // let the last messages arrive
   const G = all[0], sum = G => G.coins * 1000 + G.level; off.sort((a, b) => a - b);
-  return { found: { heal: 0, magnet: 0, chest: 0, super: 0, first: 0 }, won: G.won, t: G.t - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: [], all: all.map(G => [G.kind, G.level, G.coins, G.p.falls, G.foes.length]), off: [off[off.length >> 1] || 0, off[Math.floor(off.length * 0.95)] || 0], bytes: Object.fromEntries(Object.entries(bytes).map(([k, b]) => [k, b * 8 / G.t / 1000 / (team.length - 1)])) };
+  return { found: { heal: 0, magnet: 0, chest: 0, super: 0, first: 0 }, won: G.won, boss: G.ended ? G.t - R.THE_END : 0, t: Math.min(G.t, R.THE_END) - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: [], all: all.map(G => [G.kind, G.level, G.coins, G.p.falls, G.foes.length]), off: [off[off.length >> 1] || 0, off[Math.floor(off.length * 0.95)] || 0], bytes: Object.fromEntries(Object.entries(bytes).map(([k, b]) => [k, b * 8 / G.t / 1000 / (team.length - 1)])) };
 }
 function play(seed, up) {
   if (team) return playTeam(seed, up);
-  const G = R.newRun({ seed, up, kind: kindOf, age: from, save: savedOf(kindOf) }), saves = []; const eras = []; let move = { x: 0, y: 0 }, n = 0, s = seed * 7919 + 1;
+  const G = R.newRun({ seed, up, kind: kindOf, trip, age: from }), bosses = []; const eras = [], met = new Map(); let move = { x: 0, y: 0 }, n = 0, s = seed * 7919 + 1;
   const rand = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, log = [], found = { heal: 0, magnet: 0, chest: 0, super: 0, first: 0 };
   while (!G.over && G.t < limit) {
     if (G.choices) { log.push(G.t); R.choose(G, pick(G, rand)); continue; }
     if (n++ % 6 === 0) move = steer(G); // reacts 10 times a second
     R.step(G, { ...move, press: thumbs(G) });
     for (const e of G.fx) if (e[0] in found) { found[e[0]]++; if (e[0] === "super" && !found.first) found.first = G.t; }
-    if (G.era >= eras.length) while (eras.length <= G.era) { eras.push(G.level); saves.push(args.includes("--seeds") ? R.snapshot(G) : 0); }
+    if (G.era >= eras.length) while (eras.length <= R.ageOf(G)) { eras.push(G.level); }
+    if (G.boss && !met.has(G.boss.id)) { met.set(G.boss.id, 1); bosses.push([G.t, 0]); } if (!G.boss && bosses.length && !bosses[bosses.length - 1][1]) bosses[bosses.length - 1][1] = G.t;
     G.fx.length = 0;
   }
-  return { eras, saves, won: G.won, boss: G.mother ? G.t - R.THE_END : 0, found, t: G.t - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: log };
+  return { eras, bosses: bosses.map(b => b[1] ? b[1] - b[0] : -1), left: G.ended && G.boss ? G.boss.hp / G.boss.max : 0, won: G.won, boss: G.ended ? G.t - R.THE_END : 0, found, t: Math.min(G.t, R.THE_END) - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: log };
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 if (!isMainThread) parentPort.postMessage(workerData.seeds.map(s => play(s, workerData.up)));
 else if (opt("career")) {
-  const up = {}; let bank = 0, owned = 0, total = 0;
-  console.log("run  survived  level  coins  upgrades owned");
-  for (let i = 1; i <= +opt("career"); i++) {
-    const r = play(i, up); bank += r.coins; total += r.t;
-    console.log(String(i).padStart(3), clock(r.t).padStart(9), String(r.level).padStart(6), String(r.coins).padStart(6), String(owned).padStart(8));
+  const up = JSON.parse(opt("up", "{}")), quiet = args.includes("--quiet"), first = +opt("first", 1), left = []; let bank = 0, owned = 0, total = 0, met = 0;
+  if (!quiet) console.log("run  survived  level  coins  upgrades owned");
+  for (let i = first; i < first + +opt("career"); i++) {
+    const r = play(i, up); bank += r.coins; total += r.t + r.boss + 60; const n = i - first + 1; // a minute for the menus and the store
+    if (!quiet) console.log(String(n).padStart(3), clock(r.t).padStart(9), String(r.level).padStart(6), String(r.coins).padStart(6), String(owned).padStart(8), r.boss ? (r.won ? "WON after " : "last boss: ") + clock(r.boss) + (r.won ? "" : `, ${Math.round(r.left * 100)}% left`) : "");
+    if (r.boss) { if (!met++) console.log(`${kindOf}: met the last boss in run ${n}, after ${(total / 3600).toFixed(1)} hours, with ${owned} upgrades`); if (!r.won) left.push(Math.round(r.left * 100)); }
+    if (r.won) { console.log(`${kindOf}: beat it in run ${n}, at meeting ${met}, after ${(total / 3600).toFixed(1)} hours, with ${owned} upgrades. Before that it had ${left.join("%, ")}% left`); if (!args.includes("--on")) break; }
     for (;;) { // always the cheapest one
-      const c = Object.keys(R.STORE).map(id => [R.priceOf(id, up[id] || 0), id]).filter(c => c[0] !== null).sort((a, b) => a[0] - b[0])[0];
+      const c = Object.keys(R.STORE).filter(id => !R.STORE[id].of || R.STORE[id].of === kindOf).map(id => [R.priceOf(id, up[id] || 0, beaten), id]).filter(c => c[0] !== null).sort((a, b) => a[0] - b[0])[0];
       if (!c || c[0] > bank) break; bank -= c[0]; up[c[1]] = (up[c[1]] || 0) + 1; owned++;
     }
   }
-  console.log(`total time played: ${(total / 3600).toFixed(1)} hours`);
-} else if (args.includes("--seeds")) (async () => { // for each monster and age: the run whose level is closest to what a good run has by then
-  const lv = +opt("store", 5), up = Object.fromEntries(Object.keys(R.STORE).map(k => [k, lv])), each = +opt("runs", 12), out = {}, file = path.join(__dirname, "..", "index.html");
-  await Promise.all(Object.keys(R.MONSTERS).map(async kind => {
-    const got = (await Promise.all([0, 1, 2].map(j => new Promise((ok, no) => new Worker(__filename, { workerData: { args, kind, up, seeds: Array.from({ length: each }, (q, i) => i + 1).filter(i => i % 3 === j) } }).on("message", ok).on("error", no))))).flat();
-    for (let age = 1; age < R.ERAS.length; age++) {
-      const all = got.filter(r => r.saves[age]).map(r => r.saves[age]).sort((a, b) => Math.abs(a.lv - R.TUNE.ageLevel[age]) - Math.abs(b.lv - R.TUNE.ageLevel[age])); console.log(kind, age, `${all.length} of ${each} runs got there, level ${all.map(s => s.lv).sort((a, b) => a - b)[all.length >> 1]}, taken: level ${all[0] && all[0].lv}`);
-      if (all[0]) (out[age] = out[age] || {})[kind] = R.tidySave(kind, age, { ...all[0], wait: 0, bonus: 0 });
-    }
-  }));
-  const was = fs.readFileSync(file, "utf8"), line = /^const SEEDS = .*;/m; if (!line.test(was)) throw new Error("no SEEDS in index.html"); fs.writeFileSync(file, was.replace(line, () => `const SEEDS = ${JSON.stringify(out)};`)); console.log(`SEEDS written: ${JSON.stringify(out).length} letters`);
-})();
-else (async () => { // share the runs between processor cores
-  const lv = +opt("store", 0), up = Object.fromEntries(Object.keys(R.STORE).map(k => [k, lv])), all = [], t0 = Date.now();
+  if (!met || !quiet) console.log(`${kindOf}: total time played: ${(total / 3600).toFixed(1)} hours, ${owned} upgrades`); if (args.includes("--showup")) console.log(JSON.stringify(up));
+} else (async () => { // share the runs between processor cores
+  const lv = +opt("store", 0), up = Object.fromEntries(Object.keys(R.STORE).map(k => [k, Math.min(lv, R.mostOf(k, beaten))])), all = [], t0 = Date.now();
   const jobs = Math.max(1, Math.min(runs, os.cpus().length - 4, +opt("jobs", 8))), share = Array.from({ length: jobs }, () => []);
   for (let i = 1; i <= runs; i++) share[i % jobs].push(i);
   await Promise.all(share.map(seeds => new Promise((ok, no) => new Worker(__filename, { workerData: { args, seeds, up, kind: kindOf } }).on("message", r => { all.push(...r); ok(); }).on("error", no))));
@@ -155,8 +153,9 @@ else (async () => { // share the runs between processor cores
     console.log(`foes on a guest's screen are off by ${mid(r => r.off[0]).toFixed(0)} (95%: ${mid(r => r.off[1]).toFixed(0)}). The host sends each guest ${["mail", "rows", "foes"].map(k => `${k} ${mid(r => r.bytes[k]).toFixed(0)}`).join(", ")} kbit/s`);
     for (const r of all.slice(0, 4)) console.log(clock(r.t), r.all.map(a => `${a[0]}: level ${a[1]}, ${a[2]} coins, fell ${a[3]}x, sees ${a[4]} foes`).join(" | "));
   } else console.log(`found per run: ${(all.reduce((n, r) => n + r.found.heal, 0) / runs).toFixed(1)} hearts, ${(all.reduce((n, r) => n + r.found.magnet, 0) / runs).toFixed(1)} magnets, ${(all.reduce((n, r) => n + r.found.chest, 0) / runs).toFixed(1)} chests`);
-  if (all.some(r => r.t + from * R.TUNE.eraTime > R.THE_END)) { const won = all.filter(r => r.won), fight = won.map(r => r.boss).sort((a, b) => a - b); console.log(`met the Mothership: ${all.filter(r => r.t + from * R.TUNE.eraTime > R.THE_END).length} of ${runs}, beat it: ${won.length}${fight.length && !team ? `, typically in ${clock(fight[fight.length >> 1])}` : ""}`); }
-  if (!team) console.log("typical level at the start of each age: " + R.ERAS.map((e, i) => { const l = all.filter(r => r.eras.length > i).map(r => r.eras[i]).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : "-"; }).join(", "));
+  const last = all.filter(r => r.boss), won = last.filter(r => r.won), fight = won.map(r => r.boss).sort((a, b) => a - b); if (last.length) console.log(`met the last boss: ${last.length} of ${runs}, beat it: ${won.length}${won.length ? `, typically in ${clock(fight[fight.length >> 1])}` : ""}${team || last.length === won.length ? "" : `. The others died after ${last.filter(r => !r.won).map(r => clock(r.boss)).slice(0, 8).join(", ")}, with ${last.filter(r => !r.won).map(r => Math.round(r.left * 100) + "%").slice(0, 8).join(", ")} of it left`}`);
+  if (!team) for (let i = 0; i < 4; i++) { const b = all.map(r => r.bosses[i]).filter(q => q !== undefined), ok = b.filter(q => q > 0).sort((a, b) => a - b); if (b.length) console.log(`boss ${i + 1}: ${b.length} met it, ${ok.length} beat it, typically in ${clock(ok[ok.length >> 1] || 0)}`); }
+  if (!team) console.log("typical level at the start of each age: " + [0, 1, 2, 3, 4].map(i => { const l = all.filter(r => r.eras.length > i).map(r => r.eras[i]).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : "-"; }).join(", "));
   const lucky = all.filter(r => r.found.super); if (!team) console.log(`super versions: ${Math.round(lucky.length / runs * 100)}% of runs got one, typically first at ${clock(lucky.map(r => r.found.first).sort((a, b) => a - b)[lucky.length >> 1] || 0)}, ${(all.reduce((n, r) => n + r.found.super, 0) / runs).toFixed(1)} per run`);
   console.log(`died between 3:00 and 4:00: ${Math.round(all.filter(r => r.t >= 180 && r.t <= 240).length / runs * 100)}%, past 5:00: ${Math.round(all.filter(r => r.t > 300).length / runs * 100)}%`);
 })();

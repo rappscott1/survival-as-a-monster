@@ -2,6 +2,8 @@
 
 Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
 
+**Coming next:** 20-minute games of 5 ages each, with a boss for every age. See [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md). This document describes the game as it is now.
+
 ## 1. The game in brief
 
 You are the monster. Villagers pour in to kill you, and the longer you survive, the further their technology advances, from cavemen with clubs to flying saucers. You will die. You spend your coins, come back stronger, and see a little more of history each time.
