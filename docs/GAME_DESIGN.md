@@ -399,12 +399,14 @@ How it works **[Proposed]:**
 - Foe health and numbers grow faster than in-run levels alone can match
 - Store upgrades multiply with in-run levels, so each purchase extends the run
 
-**Starting in a later age [You].** On the group screen the host picks the age the run starts in, and everybody sees the choice. Each age skips 3 minutes. **[Proposed]** details:
+**Checkpoints [You].** At the start of each age, the host's device saves what every monster in the game has: level, skills, buildings and helpers. A new save replaces the old one of that monster and age. A monster that wasn't in the game keeps its older save. So starting in a later age means starting with the latest party, and there is nothing to pick.
 
-- Everyone starts at the level a good run from the Stone Age has by then (8, 14, 20, 25, 30, 34, 38, 42 or 46), with that many skills to pick. After the last card you also get the upgrades (1 to 17) from the treasure chests you skipped. Friends who join in the middle of a run get them too.
-- No foes come for the first 2 seconds per level (16 s or more), so there is time to choose.
-- Skipped ages don't count towards your longest run.
-- With an empty store, five bots starting in the Village fall at about 4:43 on the clock, like a normal run. In the Knights or later they last 1 to 2 minutes, so those ages are for players with upgrades.
+- **After losing**, the host has a big CONTINUE button: back to the start of the age you lost in. The group screen (and, alone, the screen where you choose your monster) still has the ages 1 to 10, with the level each monster will have.
+- **First saves:** a device without saves uses ones from real bot runs (`SEEDS` in `index.html`, made with `node tools/balance-bot.js --seeds`). Make them again after big changes to skills.
+- **[Proposed]** details: a solo run saves too, on the same list. Coins and store upgrades are not in a checkpoint: everybody uses their own. Buildings and helpers come back in full health. Cards you hadn't picked yet are still waiting.
+- **Joining in the middle of a run:** you get the host's save of your monster for this age, and cards for the levels the group has gained since.
+- No foes come for the first 8 seconds, plus 2 for each card somebody still has to pick.
+- Each age skips 3 minutes. Skipped ages don't count towards your longest run.
 
 **How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
 
@@ -518,7 +520,7 @@ A first run earns about 12 coins, enough for 2 basic upgrades. A full 30-minute 
 ### New for this game [Proposed]
 
 - **One of each monster per group [You].** You pick a monster in the lobby, in place of the platformer's automatic colours. Late joiners pick from what's left.
-- **Late joiners arrive at the team's average level** and pick their skills quickly, beside a teammate.
+- **Late joiners arrive at the team's average level**, with the host's checkpoint of their monster, and pick only the rest, beside a teammate.
 - **Each player has their own camera.**
 - **Going down:** a fallen monster leaves a grave. A teammate standing on it for 5 s revives them at half health. Each later fall takes 3 s longer. The run ends when everyone is down.
 - **Scaling:** each extra player adds 75% more foes, the same rate as the platformer, so 5 players face 4 times as many. Past 400 live foes, the rest becomes extra health.

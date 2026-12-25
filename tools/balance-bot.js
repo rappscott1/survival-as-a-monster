@@ -8,6 +8,8 @@
 //   node tools/balance-bot.js --kind ogre      another monster (dragon is normal)
 //   node tools/balance-bot.js --team dragon,ogre   a group, over a pretend network with delays and lost messages
 //   --from 2  start in a later age: 1 = the village, up to 9 = saucers. Times then count from the start of that age
+//   --from 4 --saved  start from the checkpoints in the page, like in the game. Without --saved everybody picks all their skills first
+//   --seeds           play all five monsters, and put their checkpoints in index.html (SEEDS)
 //   --page other.html  test another copy,  --jobs 4  use fewer processor cores,  --limit 10  stop runs after 10 minutes
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -15,11 +17,11 @@ const { Worker, isMainThread, workerData, parentPort } = require("worker_threads
 const args = isMainThread ? process.argv.slice(2) : workerData.args, opt = (name, d) => { const i = args.indexOf("--" + name); return i < 0 ? d : args[i + 1]; };
 const page = fs.readFileSync(opt("page", path.join(__dirname, "..", "index.html")), "utf8");
 const rules = /<script id="rules">([\s\S]*?)<\/script>/.exec(page)[1];
-const R = new Function(rules + "\nreturn Rules;")();
+const R = new Function(rules + "\nreturn Rules;")(), SEEDS = new Function(((/<script id="seeds">([\s\S]*?)<\/script>/.exec(page) || [])[1] || "const SEEDS = {};") + "\nreturn SEEDS;")();
 
-const runs = +opt("runs", 100), picks = opt("picks", "smart"), from = +opt("from", 0), limit = +opt("limit", 40) * 60;
+const runs = +opt("runs", 100), picks = opt("picks", args.includes("--seeds") ? "broad" : "smart"), from = +opt("from", 0), limit = +opt("limit", 40) * 60, savedOf = kind => args.includes("--saved") ? (SEEDS[from] || {})[kind] : null;
 
-const team = opt("team") ? opt("team").split(",") : null, kindOf = opt("kind", "dragon");
+const team = opt("team") ? opt("team").split(",") : null, kindOf = isMainThread ? opt("kind", "dragon") : workerData.kind;
 const LIKES = { dragon: ["balls", "breath", "dive", "power", "skyfire", "rockets", "balloon", "pierce", "gun", "steel", "scope", "boom", "axe", "egg", "nest", "catapult", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "trunk", "rockets", "balloon", "pierce", "gun", "steel", "scope", "stomp", "rush", "hook", "drum", "catapult", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls", "crusher", "momentum"],
   necro: ["skel", "wail", "boom", "power", "souls", "rockets", "balloon", "pierce", "gun", "steel", "scope", "golem", "crypt", "sword", "legion", "catapult", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "axe", "walk", "regen", "wall"],
   dwarf: ["tower", "keg", "catapult", "axe", "power", "gun", "steel", "steamer", "rockets", "pierce", "balloon", "scope", "wall", "mason", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
@@ -27,7 +29,7 @@ const LIKES = { dragon: ["balls", "breath", "dive", "power", "skyfire", "rockets
 const REACH = { ogre: 62, necro: 66, dwarf: 62, sci: 82, dragon: 95 }; // how close to a foe it likes to be
 function pick(G, rand) {
   if (picks === "random") return Math.floor(rand() * G.choices.length);
-  const like = id => { const i = LIKES[G.kind].indexOf(id), mate = picks === "pairs" && (R.PAIRS[id] ? R.rank(G, R.PAIRS[id][0]) : Math.max(0, ...G.actives.filter(a => R.PAIRS[a][0] === id).map(a => R.rank(G, a)))); return (i < 0 ? 99 : i) - (mate ? 100 + mate + R.rank(G, id) : 0); };
+  const like = id => { const i = LIKES[G.kind].indexOf(id), mate = picks === "pairs" && (R.PAIRS[id] ? R.rank(G, R.PAIRS[id][0]) : Math.max(0, ...G.actives.filter(a => R.PAIRS[a][0] === id).map(a => R.rank(G, a)))); if (picks === "broad") return (i < 0 ? 60 : i) + R.rank(G, id) * 6; return (i < 0 ? 99 : i) - (mate ? 100 + mate + R.rank(G, id) : 0); };
   return G.choices.map((id, i) => [like(id), i]).sort((a, b) => a[0] - b[0])[0][1];
 }
 // Look a moment ahead in 16 directions, and go where it's safest with the most to pick up.
@@ -67,10 +69,10 @@ function thumbs(G) { // which buttons to press
   return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 : R.KIN[id] && R.KIN[id].base ? some >= 2 && (!!(R.toImprove && R.toImprove(G, id)) || !G.brood.some(b => b.type === id && Math.hypot(b.x - p.x, b.y - p.y) < 260)) : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" || id === "keg" ? some >= 5 : id === "wail" ? near >= 3 || some >= 7 : id === "dive" ? G.foes.filter(f => Math.hypot(f.x - p.x - Math.cos(p.look) * 235, f.y - p.y - Math.sin(p.look) * 235) < 100).length >= 4 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
 }
 function playTeam(seed, up) { // every player has their own copy of the game, like on real devices
-  const all = [R.newRun({ seed, up, kind: team[0], role: "host", age: from })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
+  const all = [R.newRun({ seed, up, kind: team[0], role: "host", age: from, save: savedOf(team[0]) })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
   const rand = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, copy = o => o instanceof ArrayBuffer ? o : JSON.parse(JSON.stringify(o));
   const w = copy(R.whole(all[0])), lastAt = {}, bytes = { mail: 0, rows: 0, foes: 0 }, moves = team.map(() => ({ x: 0, y: 0 })), off = [];
-  for (let i = 1; i < team.length; i++) all.push(R.joinRun(w, { up, kind: team[i], me: i }));
+  for (let i = 1; i < team.length; i++) all.push(R.joinRun(w, { up, kind: team[i], me: i, save: savedOf(team[i]) }));
   all.forEach(G => team.forEach((k, i) => { if (i !== G.me) R.addMate(G, i, k).away = false; }));
   const send = (kind, to, from, what) => {
     const sure = kind === "mail", lane = from + ">" + to; if (!sure && rand() < 0.05) return; if (from === 0) bytes[kind] += what instanceof ArrayBuffer ? what.byteLength : JSON.stringify(what).length;
@@ -102,17 +104,17 @@ function playTeam(seed, up) { // every player has their own copy of the game, li
 }
 function play(seed, up) {
   if (team) return playTeam(seed, up);
-  const G = R.newRun({ seed, up, kind: kindOf, age: from }); const eras = []; let move = { x: 0, y: 0 }, n = 0, s = seed * 7919 + 1;
+  const G = R.newRun({ seed, up, kind: kindOf, age: from, save: savedOf(kindOf) }), saves = []; const eras = []; let move = { x: 0, y: 0 }, n = 0, s = seed * 7919 + 1;
   const rand = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, log = [], found = { heal: 0, magnet: 0, chest: 0, super: 0, first: 0 };
   while (!G.over && G.t < limit) {
     if (G.choices) { log.push(G.t); R.choose(G, pick(G, rand)); continue; }
     if (n++ % 6 === 0) move = steer(G); // reacts 10 times a second
     R.step(G, { ...move, press: thumbs(G) });
     for (const e of G.fx) if (e[0] in found) { found[e[0]]++; if (e[0] === "super" && !found.first) found.first = G.t; }
-    if (G.era >= eras.length) while (eras.length <= G.era) eras.push(G.level);
+    if (G.era >= eras.length) while (eras.length <= G.era) { eras.push(G.level); saves.push(args.includes("--seeds") ? R.snapshot(G) : 0); }
     G.fx.length = 0;
   }
-  return { eras, won: G.won, boss: G.mother ? G.t - R.THE_END : 0, found, t: G.t - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: log };
+  return { eras, saves, won: G.won, boss: G.mother ? G.t - R.THE_END : 0, found, t: G.t - G.from, level: G.level, coins: G.coins, kills: G.kills, foes: G.foes.length, levels: log };
 }
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 if (!isMainThread) parentPort.postMessage(workerData.seeds.map(s => play(s, workerData.up)));
@@ -128,11 +130,22 @@ else if (opt("career")) {
     }
   }
   console.log(`total time played: ${(total / 3600).toFixed(1)} hours`);
-} else (async () => { // share the runs between processor cores
+} else if (args.includes("--seeds")) (async () => { // for each monster and age: the run whose level is closest to what a good run has by then
+  const lv = +opt("store", 5), up = Object.fromEntries(Object.keys(R.STORE).map(k => [k, lv])), each = +opt("runs", 12), out = {}, file = path.join(__dirname, "..", "index.html");
+  await Promise.all(Object.keys(R.MONSTERS).map(async kind => {
+    const got = (await Promise.all([0, 1, 2].map(j => new Promise((ok, no) => new Worker(__filename, { workerData: { args, kind, up, seeds: Array.from({ length: each }, (q, i) => i + 1).filter(i => i % 3 === j) } }).on("message", ok).on("error", no))))).flat();
+    for (let age = 1; age < R.ERAS.length; age++) {
+      const all = got.filter(r => r.saves[age]).map(r => r.saves[age]).sort((a, b) => Math.abs(a.lv - R.TUNE.ageLevel[age]) - Math.abs(b.lv - R.TUNE.ageLevel[age])); console.log(kind, age, `${all.length} of ${each} runs got there, level ${all.map(s => s.lv).sort((a, b) => a - b)[all.length >> 1]}, taken: level ${all[0] && all[0].lv}`);
+      if (all[0]) (out[age] = out[age] || {})[kind] = R.tidySave(kind, age, { ...all[0], wait: 0, bonus: 0 });
+    }
+  }));
+  const was = fs.readFileSync(file, "utf8"), line = /^const SEEDS = .*;/m; if (!line.test(was)) throw new Error("no SEEDS in index.html"); fs.writeFileSync(file, was.replace(line, () => `const SEEDS = ${JSON.stringify(out)};`)); console.log(`SEEDS written: ${JSON.stringify(out).length} letters`);
+})();
+else (async () => { // share the runs between processor cores
   const lv = +opt("store", 0), up = Object.fromEntries(Object.keys(R.STORE).map(k => [k, lv])), all = [], t0 = Date.now();
   const jobs = Math.max(1, Math.min(runs, os.cpus().length - 4, +opt("jobs", 8))), share = Array.from({ length: jobs }, () => []);
   for (let i = 1; i <= runs; i++) share[i % jobs].push(i);
-  await Promise.all(share.map(seeds => new Promise((ok, no) => new Worker(__filename, { workerData: { args, seeds, up } }).on("message", r => { all.push(...r); ok(); }).on("error", no))));
+  await Promise.all(share.map(seeds => new Promise((ok, no) => new Worker(__filename, { workerData: { args, seeds, up, kind: kindOf } }).on("message", r => { all.push(...r); ok(); }).on("error", no))));
   const at = (k, q) => all.map(r => r[k]).sort((a, b) => a - b)[Math.min(runs - 1, Math.floor(q * runs))];
   console.log(`${team ? team.join(" + ") : kindOf}: ${runs} runs, store level ${lv}, ${picks} picks (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   console.log(`survived: shortest ${clock(at("t", 0))}, 10% ${clock(at("t", 0.1))}, typical ${clock(at("t", 0.5))}, 90% ${clock(at("t", 0.9))}, longest ${clock(at("t", 1))}`);
