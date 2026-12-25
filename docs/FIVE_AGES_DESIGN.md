@@ -1,6 +1,6 @@
 # Five ages at a time: design update
 
-**Journey 1 is built and live. Journey 2 is next.** This replaces the matching parts of [GAME_DESIGN.md](GAME_DESIGN.md). **[You]** marks what you specified, **[Proposed]** what I filled in. Numbers are starting points for the balance bot.
+**Journeys 1 and 2 are built and live.** This replaces the matching parts of [GAME_DESIGN.md](GAME_DESIGN.md). **[You]** marks what you specified, **[Proposed]** what I filled in. Numbers are starting points for the balance bot.
 
 ## 1. In brief
 
@@ -75,6 +75,8 @@ Rails appear on the ground a moment before it comes. It crosses the screen, stop
 2. **Troop wagons** open and let out soldiers and trucks. Rails now cross each other.
 3. **The engine** alone: faster, on fire, and coming straight at you.
 
+The engine throws burning coal the whole time, also while the train stands still. **[Proposed]**
+
 ### How hard should the last boss be?
 
 **You lose the first time and beat him the second or third time. [You]** The coins make that work:
@@ -92,13 +94,25 @@ Ten bot careers (one monster, solo, from an empty store, two for each monster):
 | Ogre | 3.2 and 2.7 hours | 1 and 2 |
 | Evil Scientist | 2.3 and 1.6 hours | 4 and 3 |
 
-The bot dodges well, so players probably need a little longer. A group hasn't been measured.
+**The Armoured Train**, for players who start journey 2 with the store they had when they won journey 1:
+
+| Monster | First meeting after | Beat it at meeting |
+|---|---|---|
+| Dragon | 2.7 and 3.1 hours | 3 and 2 |
+| Evil Dwarf | 1.9 and 0.4 hours | 1 and 1 |
+| Necromancer | 1.0 and 1.6 hours | 4 and 1 |
+| Ogre | 1.8 and 2.0 hours | 2 and 2 |
+| Evil Scientist | 0.9 and 2.2 hours | 3 and 1 |
+
+Hours are counted from the start of journey 2. Won fights took 1 to 5 minutes. The Dwarf has it easiest, the Ogre takes longest.
+
+The bot dodges well, so players probably need a little longer. Groups have only been tried with a well-filled store (level 4 or 5): they won all 6 games, in about 1:05 to 1:25.
 
 **Beating a journey opens more store [You]:** 2 more levels of every basic and advanced upgrade each time, and with the first one a fourth page, TROPHIES: an extra slot, more coins and upgrades from chests, and a better start.
 
 ## 4. How the difficulty works
 
-**An age is equally hard in every journey.** Cavalry foes are as strong in journey 2 as in journey 1. What changes is you: you've had 8 minutes to grow by then, not 12.
+**An age is equally hard in every journey**, except at the start (see below). Cavalry foes are as strong in journey 2 as in journey 1. What changes is you: you've had 8 minutes to grow by then, not 12.
 
 I tried this on a copy of the game with 4-minute ages and starts from nothing. There were 4 to 6 bot runs for each monster, without the new bosses, so these are rough:
 
@@ -118,19 +132,19 @@ Your idea holds: with the same store, a run that starts in age 2 ends 2 to 6 min
 3. **The first age got easier,** because it now lasts a minute longer. The Mammoth Rider at 3:00 should bring an empty-store run back to about 4:30.
 4. **Journey 2 is close to the limit of today's store.** With 1.5 times the gem cost, everything bought still ended at 14:53 to 17:56. The new top skills will help, but later journeys need more. So each journey you beat **opens 2 more levels of every basic and advanced store upgrade**. **[Proposed]**
 
-**How long until journey 2?** My rough guess is 5 hours of play until you first meet the King's Cannon and about 10 until you beat him. I'll check this with the bot once he exists.
+**The start of a later journey is gentler. [Proposed]** With nothing but your first skill, the real Village killed most monsters in one or two minutes, even with the store of someone who had just won journey 1. So a later journey starts at a fifth of its extra difficulty and has all of it after 7 minutes, and levels get to their full price by level 12. The numbers are `gentle` in `TUNE`.
 
 ## 5. Maxed skills by journey
 
 The rule stays the same: an active and its partner both at full rank turn into the top version.
 
 - **Journey 1:** today's gold versions.
-- **Journey 2:** a new **crimson** version instead. It does something new and looks different, it isn't just stronger. **[You]**
+- **Journey 2 (built for the 17 marked skills):** a new **crimson** version instead. It does something new and looks different, it isn't just stronger. **[You]**
 - **Journeys 3 to 6:** at first they use the crimson versions, 15% stronger for each journey. New ones get designed after you've played journey 2. **[Proposed]**
 
 **What this replaces [You]:** the late skills, the 2 + 2 extra slots from Gunpowder on, and the building levels that came with them. Everybody has 5 active and 5 passive slots for the whole game. The work isn't lost: rockets, ghosts, falling fire, the death ray, the thrown trees, the steam tank, the airship and the great cannon come back below as crimson versions (marked ♻).
 
-**Build first** marks each monster's most-used skills. The others stay gold until theirs is ready.
+**Build first** marks each monster's most-used skills. Those 17 are live. The others stay gold until theirs is ready.
 
 ### Dragon
 
@@ -204,7 +218,7 @@ The rule stays the same: an active and its partner both at full rank turn into t
 
 In journey 1 it works as it does now, up to building level 4. Because Gunpowder is now the last age and the town must not fall behind there, buildings get 15% more health and 5% more damage with each age. **[Proposed]**
 
-Journey 2 and later **[You, details proposed]**:
+Journey 2 and later, live **[You, details proposed]**:
 
 | Size | How it looks | What it does, on top of today's bonuses |
 |---|---|---|
@@ -244,7 +258,7 @@ Each step gets tested with the bot and published, so you can try it on the iPads
 | **5** | The other 21 crimson versions | Every pair is worth finishing |
 | **6** | Journeys 3 to 6 and their bosses, more store levels | The long road to the Mothership |
 
-Until step 2 is done, journey 1 ends with today's crowned boss, made stronger. Journey 2 only opens to players once step 4 is ready, so nobody sees it half done. For testing, `?twins` can open it earlier.
+**Steps 1 to 4 are live.** Next is step 5.
 
 ## 9. Decisions
 

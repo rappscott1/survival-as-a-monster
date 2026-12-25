@@ -1,8 +1,8 @@
-# Survival as a Monster: Game Design (draft 10)
+# Survival as a Monster: Game Design (draft 11)
 
 Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
 
-**Coming next:** 20-minute games of 5 ages each, with a boss for every age. See [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md). This document describes the game as it is now.
+**Journeys, bosses, crimson skills and the town** are in [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md). The first two journeys are built. This document describes everything else as it is now.
 
 ## 1. The game in brief
 
@@ -11,7 +11,7 @@ You are the monster. Villagers pour in to kill you, and the longer you survive, 
 - 1 to 5 players, designed around 5, fully playable solo **[You]**
 - Five monsters, each with its own skills plus a shared set anyone can pick **[You]**
 - Long game with slow upgrades **[You]**
-- A full run is 30 minutes: 10 eras of 3 minutes each **[Proposed]**
+- A full run takes 20 minutes: 5 ages of 4 minutes, then the last boss. There will be 6 journeys, each starting one age later **[You]**
 
 ### Rules for later decisions
 
@@ -90,14 +90,14 @@ A **passive** improves you or your actives.
 
 You can only fill half of what's available, so two Dragons in two runs can play very differently.
 
-**From Gunpowder on, everybody has 2 more slots of each kind: 7 actives and 7 passives [You].** That also goes for runs that start in Gunpowder or later. The numbers are `modern` in `TUNE`.
+The store sells one more of each (Extra Pocket) after the first journey.
 
 ### The lottery
 
 On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[You]**.
 
 - A new skill takes up a slot for the rest of the run **[You]**
-- A skill you already own can appear again. Picking it raises its rank, up to 8 **[You]**, and uses no extra slot.
+- A skill you already own can appear again. Picking it raises its rank, up to 6 **[You: 8 for the long game, Proposed: 6 for 20 minutes]**, and uses no extra slot.
 - Upgrades to skills you own come up 3 times as often as new skills **[You]**. Early on there is little to upgrade, so the first few level-ups still show more new skills.
 - A new building comes up 3 times as often as any other new skill **[You]**. Until you own one, every other lottery has a building for sure.
 - Each monster's must-haves come up 3 times as often when new, and twice as often as upgrades **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
@@ -117,9 +117,8 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 
 - Each level gives back 15% of your max health, and adds 3% of your starting max health and 3% damage **[You, numbers proposed]**
 - About 7 levels in the first 3.5 minutes, and about 35 in a full run
-- Ten full slots at rank 8 would take 79 picks. Even a winning run can't max everything.
-- Ranks 6 to 8 go on like the ones before, and skills that get one more of something at ranks 3 and 5 get another at 7. Exceptions, so nothing gets out of hand: babies and skeletons get only one more after rank 5, towers none, and passives such as Undying Legion, Dark Pact, Master Builder and Lab Notes grow at half speed or less.
-- Every active is **paired** with one passive. When both reach rank 8, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold.
+- Ten full slots at rank 6 would take 59 picks. Even a winning run can't max everything.
+- Every active is **paired** with one passive. When both reach rank 6, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold. From the second journey on they turn **crimson** and do something new instead.
 
 | Monster | Active | Passive | Super version | What it does |
 |---|---|---|---|---|
@@ -162,9 +161,9 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Ogre | Bull Rush | Momentum | Stampede | Longer and wider, and it ends with an earthquake |
 | Ogre | War Drum | Regen | Thunder Drum | Beats faster, wider and much harder |
 
-**Golden foes:** about every 90 seconds a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. Every third one is a **boss** with a crown and a chest of 8 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are. A slot machine shows the prize while the game goes on: three the same for a golden foe, one prize per reel for a boss, with a strip below showing what your friends won.
+**Golden foes:** one minute and two minutes into each age, a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. At three minutes comes the **boss of the age**, with 10 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are. A slot machine shows the prize while the game goes on: three the same for a golden foe, one prize per reel for a boss, with a strip below showing what your friends won.
 
-**Music:** our own tunes, played note by note without sound files: one for the menus, one per age, one while a boss is alive and one for the Mothership. **[You]** Each has its own instruments, drums, speed and feel: menus = a spooky music box waltz; Stone Age = skin drums and a bone flute; Village = a fiddle jig; Knights = slow trumpets and a choir; Cavalry = galloping hooves and guitar; Gunpowder = marching drums and a fife; Rapid Fire = rock guitars; Biplanes = bouncy old-time piano; Helicopters = funky jungle groove; Drones = robot disco; Saucers = an eerie space whistle; the Mothership = a fast church organ. `loud` in each tune keeps them equally loud. A golden foe or a big wave adds drums and speed. MUSIC and SOUND have their own buttons; M switches both.
+**Music:** our own tunes, played note by note without sound files: one for the menus, one per age, one for bosses and one for the last boss **[You]**. The menus have a spooky music box waltz. **The ages are battles [You]:** all are fast (138 to 178 beats a minute) and in minor, with restless strings underneath, a second voice an octave below the melody, a crash every 4 bars and a drum roll before it. Each keeps its own sound: Stone Age = war drums and a horn; Village = a wild fiddle over running drums; Knights = trumpets and a choir; Cavalry = galloping hooves and racing strings; Gunpowder = rolling snare drums and brass; Rapid Fire = heavy guitars; Biplanes = strings that climb and dive; Helicopters = jungle war drums and guitar; Drones = cold machines; Saucers = a wailing whistle over pounding drums. `loud` in each tune keeps them equally loud. A golden foe or a big wave adds drums and speed. MUSIC and SOUND have their own buttons; M switches both.
 - Solo: the game pauses while you choose. Co-op: no pause. The cards wait at the bottom of the screen until you click or tap one.
 
 ## 3. Skills and monsters
@@ -191,7 +190,7 @@ Barricade counts as a structure, so the Dwarf's structure passives improve it to
 
 Everybody can build, not just the Dwarf **[You]**. Each other monster has one building of its own. It works by itself, and it also helps every monster and building within its dashed ring, whoever owns them. **[Proposed]**
 
-| Building | Whose | What it does | What it gives the base (rank 1 to 8) |
+| Building | Whose | What it does | What it gives the base (rank 1 to 6) |
 |---|---|---|---|
 | Fire Nest | Dragon | Burns foes that come close | Hit 7% to 21% harder |
 | Bone Crypt | Necromancer | Skeletons climb out of it, within his normal limit | Heal 0.2 to 0.9 a second. Buildings mend 4 times as fast as that |
@@ -200,7 +199,7 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 
 - You can have 1 at a time, and 2 from rank 3.
 - **Improving:** once you have as many as you can, building again next to one makes it better, up to level 4, and repairs part of it. Each level adds 20% health, 10% damage, 6% reach and 12% more help for the base. The button then says "Improve" and a golden ring shows which one. Towers take longer for each next level. Barricades and Catapults improve by themselves while you stay close.
-- **The town keeps up with the times [You]:** in Gunpowder, everything you have built goes up to at least level 3, new buildings start there, and the top level becomes 6 (these last two levels count double, and look like steel). In Gunpowder and each later age, buildings also get 50% more health and 15% more damage, including the ones already standing. **[Numbers proposed]**
+- **The town keeps up with the times:** buildings get 15% more health and 5% more damage with each age. In the second journey they go up to level 6, and the town gets a wall, goblins, a campfire and a bell. **[You, numbers proposed]**
 - **Moving:** build somewhere else and the farthest one comes down. The new one keeps all but one of its levels. In a run that starts in a later age, buildings start at level 2.
 - **Camp, fort, castle:** 3, 5 or 8 buildings close together, everybody's counted (each friend raises those numbers by 1, 2 and 3). Each step makes gems fly to you from further away while you stand in it, repairs the buildings, and makes them hit 4% harder.
 - Two of the same sort don't add up: the best one counts. Different sorts do, so a mixed group makes the best base.
@@ -334,40 +333,22 @@ The tables below list each monster's own skills, without its building from the s
 - **Hits air by era 7**, when the biplanes arrive. Only things on the ground miss flyers: flames and traps on the floor, stomps, moles and the Necromancer's grasping hands. Everything else hits them, and Flak hits them twice as hard. **[Proposed]**
 - **Answers ranged foes by era 4.** Archers punish anyone standing still, which hurts the Dwarf most.
 
-### Late skills
-
-These only turn up from Gunpowder on **[You]**, just when the extra slots open. Until you have them they come up 4 times as often as other new skills, and every other lottery has one for sure while you have room. None of them needs a button, because there is no room for a sixth. **[Proposed]**
-
-| Skill | Whose | What it does | Partner | Super version |
-|---|---|---|---|---|
-| Great Cannon | Everyone, strong for the Dwarf | A building that blasts the toughest foe, far away. 1 at a time, 2 from rank 3 | Steel Plating | Monster Cannons: 3 of them, three foes at once |
-| Rockets | Everyone, strong for Scientist and Dwarf | Chase foes, flyers first, and blow up | Armor Breaker | Rocket Rain: nine at once |
-| War Balloon | Everyone | Floats above you and drops bombs. Nothing can hit it | Long Range | Zeppelin: three bombs at a time |
-| Rain of Fire | Dragon | Burning rocks fall on crowds and set the ground on fire | Burning Ground | Armageddon: nine at once |
-| Hungry Ghosts | Necromancer | Ghosts hunt foes and fly right through them | Dark Pact | Ghost Parade: ten, for longer |
-| Steam Tank | Dwarf | Drives along, and its shells burst | Overbuilt | Iron Titan |
-| Death Ray | Scientist | Burns through a whole line of foes | Lab Notes | Doom Ray: three wider rays |
-| Tree Toss | Ogre | Hurls a tree straight through the crowd | Bone Crusher | Flying Forest: three huge trees |
-| Steel Plating | Everyone, passive | Buildings: 12% more health per rank, and they repair themselves | | |
-| Long Range | Everyone, passive | Skills and buildings cover 4% more per rank | | |
-| Armor Breaker | Everyone, passive | 8% more damage per rank to machines, flyers and golden foes | | |
-
 ## 4. The eras
 
-Your technology order is kept, spread over 10 eras.
+Your technology order is kept, spread over 10 eras. A journey covers 5 of them, 4 minutes each.
 
-| # | Minutes | Era | New foes | What changes for players | Boss idea |
-|---|---|---|---|---|---|
-| 1 | 0–3 | Stone Age | Clubmen, rock throwers | Learn to move | Mammoth rider |
-| 2 | 3–6 | Village | Pitchfork mobs, dogs, wizards | Dense crowds, first magic to dodge | Archwizard |
-| 3 | 6–9 | Knights | Swordsmen, shield bearers | Shields block from the front | Black Knight |
-| 4 | 9–12 | Cavalry | Mounted knights, archers | Fast charges, arrow volleys | Warlord on horseback |
-| 5 | 12–15 | Gunpowder | Musketeers, cannons | Long-range lines you must break up | Siege cannon |
-| 6 | 15–18 | Rapid Fire | Machine gunners, trucks | Sustained fire, use cover | Armoured train |
-| 7 | 18–21 | Biplanes | Biplanes, paratroopers | First flyers, foes land behind you | Zeppelin |
-| 8 | 21–24 | Helicopters | Helicopters, tanks | Flyers that hover and follow | Gunship |
-| 9 | 24–27 | Drones | Drone swarms, shield drones | Small, fast, everywhere | Drone carrier |
-| 10 | 27–30 | Saucers | Flying saucers, teleporting troops | Walls and distance stop working | Mothership |
+| # | Era | New foes | What changes for players | Boss |
+|---|---|---|---|---|
+| 1 | Stone Age | Clubmen, rock throwers | Learn to move | Mammoth rider |
+| 2 | Village | Pitchfork mobs, dogs, wizards | Dense crowds, first magic to dodge | Archwizard |
+| 3 | Knights | Swordsmen, shield bearers | Shields block from the front | Black Knight |
+| 4 | Cavalry | Mounted knights, archers | Fast charges, arrow volleys | Warlord on horseback |
+| 5 | Gunpowder | Musketeers, cannons | Long-range lines you must break up | Siege cannon |
+| 6 | Rapid Fire | Machine gunners, trucks | Sustained fire, use cover | Armoured train |
+| 7 | Biplanes | Biplanes, paratroopers | First flyers, foes land behind you | Zeppelin |
+| 8 | Helicopters | Helicopters, tanks | Flyers that hover and follow | Gunship |
+| 9 | Drones | Drone swarms, shield drones | Small, fast, everywhere | Drone carrier |
+| 10 | Saucers | Flying saucers, teleporting troops | Walls and distance stop working | Mothership |
 
 - **How the new foes work [Proposed]:**
   - Machine gunners fire 6 bullets in a row. Trucks charge at you from far away.
@@ -375,11 +356,9 @@ Your technology order is kept, spread over 10 eras.
   - Helicopters hover near you and fire bursts. Tanks shell a red circle.
   - Drones come in swarms. A shield drone's blue bubble protects the foes inside it, so take the drone out first.
   - Robots just keep walking. Aliens blink from place to place. Saucers hover and shoot a beam down into a red circle.
-- **The Mothership** arrives at 30:00. It fires rings of orbs, beams into red circles, and calls in more foes. Below half health it gets faster. Its health grows with the size of the group. Winning gives everybody 100 coins.
 - Older foes thin out as new ones arrive, and a few linger for comedy.
 - The map ages too: caves become a village, then a castle, a factory and a neon city.
-- **Beating the Mothership wins the run [You].** An endless mode can come later.
-- **The Mothership is the only boss we have to build.** The bosses for eras 1 to 9 are ideas we may layer in later **[You]**. Until then, each of those eras ends with a larger wave of its own foes. **[Proposed]**
+- **Beating the last boss of a journey wins the run and opens the next journey [You].** The bosses of ages 1 to 6 are built. Those of 7 to 10 come with journeys 3 to 6.
 - **Each era starts calmer and builds up [You].** New foes hit harder, so from the Village on an era starts with half the normal number of foes, is back to normal after a minute, and reaches 1.2 times before the last wave. The tight mobs shrink the same way, and no golden foe comes in the first 45 seconds. The numbers are `build` and `eliteLate` in `TUNE`. **[Numbers proposed]**
 
 ### Look [You]
@@ -398,51 +377,23 @@ How it works **[Proposed]:**
 - Foe health and numbers grow faster than in-run levels alone can match
 - Store upgrades multiply with in-run levels, so each purchase extends the run
 
-**Checkpoints [You].** At the start of each age, the host's device saves what every monster in the game has: level, skills, buildings and helpers. A new save replaces the old one of that monster and age. A monster that wasn't in the game keeps its older save. So starting in a later age means starting with the latest party, and there is nothing to pick.
+**CONTINUE is practice.** At the start of each age, the host's device saves what every monster in the game has. CONTINUE goes back to any age you reached in this journey. Coins count, but only a run from the first age unlocks the next journey. A device keeps its own saves for each journey.
 
-- **After losing**, the host has a big CONTINUE button: back to the start of the age you lost in. The group screen (and, alone, the screen where you choose your monster) still has the ages 1 to 10, with the level each monster will have.
-- **First saves:** a device without saves uses ones from real bot runs (`SEEDS` in `index.html`, made with `node tools/balance-bot.js --seeds`). Make them again after big changes to skills.
-- **[Proposed]** details: a solo run saves too, on the same list. Coins and store upgrades are not in a checkpoint: everybody uses their own. Buildings and helpers come back in full health. Cards you hadn't picked yet are still waiting.
+- A monster that wasn't in the game keeps its older save. Coins and store upgrades aren't in it: everybody uses their own.
 - **Joining in the middle of a run:** you get the host's save of your monster for this age, and cards for the levels the group has gained since.
 - No foes come for the first 8 seconds, plus 2 for each card somebody still has to pick.
-- Each age skips 3 minutes. Skipped ages don't count towards your longest run.
 
 **How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
 
-**Now, typical bot runs:** empty store Dragon 3:48 (20 runs), Necromancer 4:15, Dwarf 3:52, Scientist 4:19, Ogre 4:22 (30 runs; 12 for the others), two players 4:02 and five players 4:53 (8 runs each). With every upgrade at level 2 (6 runs each): Dragon 8:55, Necromancer 9:55, Dwarf 9:45, Scientist 10:28, Ogre 10:08 (8 runs). The results below are from before the game was made easier.
-
-**With all ten ages, typical bot runs** (3 runs each, so rough; 2 for level 10):
-
-| All upgrades at | Dragon | Necromancer | Dwarf | Scientist | Ogre |
-|---|---|---|---|---|---|
-| Level 3 | 13:55 | 15:46 | 16:22 | 15:42 | 12:23 |
-| Level 5 | 29:02 | 22:28 | 24:08 | 21:02 | 29:33 |
-| Level 7 | 32:29, no wins | 28:57, no wins | wins 3 of 3 | wins 2 of 3 | wins 3 of 3 |
-| Level 10 | wins in 0:53 | wins in 0:58 | wins in 0:58 | wins in 3:18 | wins in 4:04 |
-
-"Wins in" is how long the Mothership fight takes. From minute 14, foes gain an extra 18% health and 7% damage per minute; without that, a level 5 store won easily.
-
-**First results, solo Dragon:** with an empty store, 95% of 40 bot runs ended between 3 and 4 minutes, typically at 3:24, and none passed 5. Choosing lottery cards at random gave almost the same answer. With all 8 current upgrades at level 5, a typical run reached about 6 minutes. Adding things to find and things in the way left this unchanged: 91% of 32 runs ended between 3 and 4 minutes, typically at 3:23, and none passed 5. A first run now earns about 12 coins. A bot is only a stand-in for a good player, so real playtests decide.
-
-**With the Ogre and groups (step 2), empty store:**
-
-| Who | Bot runs | Typical | Range | Between 3 and 4 min |
-|---|---|---|---|---|
-| Dragon alone | 20 | 3:37 | 2:49–4:11 | 80% |
-| Ogre alone | 20 | 3:52 | 3:24–4:13 | 75% |
-| Ogre, random cards | 10 | 3:54 | 3:00–4:30 | 70% |
-| Dragon + Ogre | 10 | 3:15 | 2:40–3:46 | 70% |
-| Five players (monsters used twice) | 6 | 3:01 | 1:50–3:20 | 50% |
-
-None passed 5 minutes. With all 8 current upgrades at level 3, both monsters typically last about 6 minutes. Groups run a little shorter because the bots seldom rescue each other. The five-player numbers are only a first look until there are five monsters.
+The results are in [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md), sections 3 and 4.
 
 ## 6. The store
 
-26 upgrades with 5 levels each, 130 purchases in total. Upgrades apply to **all** monsters except the five masteries, so trying a new monster never means starting over.
+31 upgrades. Basic, advanced and rare ones have 5 levels, and every journey you beat adds 2 more to the basic and advanced ones. They apply to **all** monsters except the five masteries, so trying a new monster never means starting over.
 
 Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 
-**Basic, base price 5 coins (8)**
+**Basic, base price 8 coins (8)**
 
 | Upgrade | Per level |
 |---|---|
@@ -455,7 +406,7 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 | Magnet | +15% pickup range |
 | Shove | +8% knockback |
 
-**Advanced, base price 10 coins (10)**
+**Advanced, base price 15 coins (9)**
 
 | Upgrade | Per level |
 |---|---|
@@ -468,9 +419,8 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 | Minion Fury | +8% damage for summons and structures |
 | Lasting Power | +8% effect duration |
 | Deflection | −4% ranged damage taken |
-| Giant Killer | +8% damage to bosses. Added along with the earlier bosses, since one boss at minute 27 doesn't justify it. |
 
-**Rare, base price 20 coins (8)**
+**Rare, base price 30 coins (8)**
 
 | Upgrade | Per level |
 |---|---|
@@ -479,29 +429,22 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 | Head Start | Begin each run with +1 level |
 | Five masteries, one per monster | Improves that monster's starting skills |
 
-Minion Vigor and Minion Fury do little for the Ogre, so his mastery should be a bit stronger.
+**Trophies, from the first journey you beat (6)**
+
+| Upgrade | Base price | Per level |
+|---|---|---|
+| Extra Pocket (2 levels) | 150 | 1 more active slot, then 1 more passive slot |
+| Boss Slayer | 25 | +8% damage to bosses and golden foes |
+| Treasure Nose | 25 | +20% coins in chests |
+| Bounty (3) | 60 | 1 more upgrade in the chests of bosses |
+| Town Planner (3) | 60 | What you build starts one level higher |
+| Big Entrance (3) | 60 | Start with your special attack, one rank higher per level |
+
+Minion Vigor and Minion Fury do little for the Ogre, so his mastery is a bit stronger.
 
 ### Does the economy work?
 
-"Scarce coins" and "a vast store" pull against each other, so I modelled them. Coins start at your rate of 3 per minute and rise by era:
-
-| Era | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Coins per minute | 3 | 3 | 4 | 5 | 6 | 8 | 10 | 12 | 15 | 18 |
-
-A first run earns about 12 coins, enough for 2 basic upgrades. A full 30-minute run earns about 250. The whole store costs 7,800.
-
-| Run | Typical survival | Upgrades owned |
-|---|---|---|
-| 1 | 3.5 min | 0 |
-| 5 | 5.7 min | 9 |
-| 10 | 7.8 min | 19 |
-| 20 | 12 min | 39 |
-| 30 | 17 min | 61 |
-| about 45 (11 hours in) | **First win** | 100 |
-| about 63 (20 hours in) | Win | 130, store complete |
-
-**This is a rough model.** It assumes players can win after spending about 40% of the store's total cost, and that they always buy the cheapest upgrade. It ignores Greed, skill differences and quitting early. Under other assumptions the first win ranged from 7.5 to 17 hours. We start with this pace and adjust it after playtesting **[You]**. If coins stayed at 3 per minute throughout, a full run would earn only 90, so the rise by era matters.
+The bot plays whole careers from an empty store. It first beats the King's Cannon after 1 to 4 hours, with 28 to 62 upgrades. See section 3 of [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md).
 
 ## 7. Co-op
 
@@ -536,7 +479,7 @@ Team combinations to encourage: the Ogre's Roar pulls foes into the Scientist's 
 - Each device applies its own upgrades to its own monster, minions and structures. The host only needs the resulting damage.
 - Growth and Greed affect only their owner's gems and coins. Because Growth differs between players, **each player has their own level**. Late joiners start at the team's average.
 
-**Side effect to watch:** a new player carried through a full run by veterans earns about 250 coins, against about 12 from a first solo run. That buys around 22 upgrades at once. **[Proposed]** Allow it, as a way for friends to catch up, and revisit it if it spoils the slow climb.
+**Side effect to watch:** a new player carried through a full run by veterans earns 250 to 370 coins, far more than from a first solo run. That buys around 22 upgrades at once. **[Proposed]** Allow it, as a way for friends to catch up, and revisit it if it spoils the slow climb.
 
 ## 8. Technology
 
@@ -586,7 +529,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 
 ## 9. Build order [Proposed]
 
-**Status:** steps 1 to 4 are built in `index.html`, with the bot in `tools/balance-bot.js`. All five monsters can be played, alone or in a group of up to 5. All ten ages, the Mothership and the ending are in.
+**Status:** all five monsters can be played, alone or in a group of up to 5, in the first two journeys (ages 1 to 6). What comes next is in section 8 of [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md).
 
 **What differs from the tables above, after testing:**
 
@@ -596,20 +539,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 - Masteries differ per level: Dragon 20%, Ogre and Scientist 16%, Necromancer 10%, Dwarf 8%.
 - The Dwarf saves up 2 towers at a time and the Necromancer 3 to 5 skeletons.
 
-**Bot results before the game was made easier, typical run:** empty store Dragon 3:36, Necromancer 3:35, Dwarf 3:29, Scientist 3:10, Ogre 3:50, none past 5 minutes. A group of five 3:11. With every upgrade bought (2 or 3 runs each): Dragon 10:39, Scientist 11:58, Ogre 12:19, Dwarf 15:12, Necromancer past 16:00. The Dwarf and Necromancer may still be too strong late on.
-
-**Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood; Giant Killer in the store.
-
-| Step | What we build | What it proves |
-|---|---|---|
-| 1 | Solo Dragon with 6 actives (2 shared) and 7 passives (5 shared), the lottery, eras 1–2, gems, coins, 8 store upgrades, rough hand-drawn sketches, balance bot | Is it fun, and does the wall land at 3–4 min? |
-| 2 | Rooms from the platformer, plus the Ogre | Do 400 foes and 5 devices stay smooth, including a tablet? |
-| 3 | Necromancer, Dwarf, Scientist, eras 3–5, full store | Do the monsters feel different? |
-| 4 | Eras 6–10, the Mothership and the ending | Is a full run worth 30 minutes? |
-| 5 | Final art, sound, balance | Is it finished? |
-| Later | Bosses for eras 1–9, endless mode | Do they add enough to be worth it? |
-
-The Dragon goes first because it exercises an auto skill, a button skill and helper creatures all at once. In step 2 the room code itself is low risk because it already works. The horde syncing is the new part.
+**Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood.
 
 ## 10. Decisions
 
@@ -620,10 +550,10 @@ Nothing is open that blocks building.
 - Online play in platformer-style rooms, HTML5, client-authoritative
 - Everyone keeps their own upgrades, in one save for solo and group
 - WASD or joystick, with on-screen skill buttons
-- 5 active and 5 passive slots, filled by lottery. 7 and 7 from Gunpowder on
-- About 10 to 12 hours to a first win, to be adjusted after playtesting
+- 5 active and 5 passive slots, filled by lottery
+- You usually lose to a last boss at first and beat him the second or third time
 - No two players can be the same monster
 - Hand-drawn style
-- The run has an ending: beating the Mothership
+- The run has an ending: the last boss of the journey
 
-**Maybe later:** bosses in the earlier eras, endless mode, moving a run to a new host.
+**Maybe later:** endless mode, moving a run to a new host.

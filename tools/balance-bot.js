@@ -55,6 +55,7 @@ function steer(G) {
       for (const f of G.foes) if (f.act) { // step out of the way of a boss
         const [a, b, c, e] = f.act.a, dx = px - f.x, dy = py - f.y, d = Math.hypot(dx, dy), turned = a => Math.abs((Math.atan2(dy, dx) - a + 9.42478) % 6.28318 - 3.14159), n = f.act.name;
         if (n === "charge" || n === "roll") { const on = dx * Math.cos(a) + dy * Math.sin(a), off = Math.abs(dy * Math.cos(a) - dx * Math.sin(a)); if (on > -f.r && on < c * e + 60 && off < f.r + 24) s -= 110 - off; }
+        if (n === "rail") { const [x0, y0, w,, , , , len] = f.act.a, on = (px - x0) * Math.cos(w) + (py - y0) * Math.sin(w), off = Math.abs((py - y0) * Math.cos(w) - (px - x0) * Math.sin(w)); if (!f.halt && on > (f.act.at || 0) - 520 && on < len + 60 && off < 58) s -= 140 - off; }
         if (n === "slam" && d < b + 18) s -= 90 + b - d; if (n === "swing" && d < b + 16 && turned(a) < 1.15) s -= 100;
       }
       for (const q of G.stones) if (q.line) { const v = Math.hypot(q.vx, q.vy), c = q.vx / v, e = q.vy / v, on = (px - q.x) * c + (py - q.y) * e, off = Math.abs((py - q.y) * c - (px - q.x) * e); if (on > -20 && off < q.r + 16) s -= q.wait > 0.5 ? 22 : 45; } else if (q.boom) { if (Math.hypot(px - q.x - q.vx * q.life, py - q.y - q.vy * q.life) < q.boom + 14) s -= q.life < t + 0.3 ? 120 : 50; } else { const w = Math.max(0, t - Math.max(0, q.wait || 0)), d = Math.hypot(px - q.x - q.vx * w, py - q.y - q.vy * w); if (d < q.r + 20) s -= 90; else if (d < 60) s -= 12; }

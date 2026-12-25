@@ -1,6 +1,6 @@
 # Survival as a Monster
 
-You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. Survive ten ages, from clubs to flying saucers, and beat the Mothership to win, alone or in a group of up to 5. Play as a Dragon, Necromancer, Evil Dwarf, Evil Scientist or Ogre.
+You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. Survive five ages and beat the last boss, which opens the next journey: the first goes from clubs to cannons, the second from pitchforks to machine guns. Play alone or in a group of up to 5, as a Dragon, Necromancer, Evil Dwarf, Evil Scientist or Ogre.
 
 ## Play
 
@@ -9,9 +9,9 @@ You are the monster. Townsfolk pour in from every side, and they keep getting be
 - **Move:** WASD, or the joystick on phones and tablets
 - **Skills:** tap the buttons on screen
 - **Level up:** collect gems, then pick one of three cards
-- **Super versions:** get a skill and its partner both to rank 8
-- **Golden foes:** beat one to open its treasure chest; everybody in the group wins an upgrade
-- **Win:** beat the Mothership, which arrives at 30:00
+- **Super versions:** get a skill and its partner both to rank 6. In the second journey they turn crimson and do something new
+- **Golden foes and bosses:** beat one to open its treasure chest; everybody in the group wins upgrades
+- **Win:** beat the last boss, which arrives at 20:00
 - **Store:** spend coins on upgrades you keep
 - **Group:** tap GROUP to start one; friends type the 2-digit code
 - **Music:** the MUSIC button is on the first screen and the pause screen
