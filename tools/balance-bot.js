@@ -56,8 +56,10 @@ function steer(G) {
       }
       for (const f of G.foes) if (f.act) { // step out of the way of a boss
         const [a, b, c, e] = f.act.a, dx = px - f.x, dy = py - f.y, d = Math.hypot(dx, dy), turned = a => Math.abs((Math.atan2(dy, dx) - a + 9.42478) % 6.28318 - 3.14159), n = f.act.name;
-        if (n === "charge" || n === "roll") { const on = dx * Math.cos(a) + dy * Math.sin(a), off = Math.abs(dy * Math.cos(a) - dx * Math.sin(a)); if (on > -f.r && on < c * e + 60 && off < f.r + 24) s -= 110 - off; }
+        if (n === "charge" || n === "roll" || n === "fly" && f.act.a[4]) { const on = dx * Math.cos(a) + dy * Math.sin(a), off = Math.abs(dy * Math.cos(a) - dx * Math.sin(a)); if (on > -f.r && on < c * e + 60 && off < f.r + 24) s -= 110 - off; }
         if (n === "rail") { const [x0, y0, w,, , , , len] = f.act.a, on = (px - x0) * Math.cos(w) + (py - y0) * Math.sin(w), off = Math.abs((py - y0) * Math.cos(w) - (px - x0) * Math.sin(w)); if (!f.halt && on > (f.act.at || 0) - 520 && on < len + 60 && off < 58) s -= 140 - off; }
+        if (n === "guns" && d < 480 && turned(a) < 0.62) s -= 45; if (n === "light" && f.act.at) for (const [lx, ly] of f.act.at) { const q = Math.hypot(px - lx, py - ly); if (q < 95) s -= 90 - q * 0.4; }
+        if (n === "spin") { const T = f.act.t + t, w = a + e * Math.max(0, T - b); if (d < f.act.a[6]) for (let i = 0; i < c; i++) { const q = turned(w + i * 6.2832 / c), side = q < 1.5 ? Math.sin(q) * d : 999; if (side < 34) s -= T > b - 0.1 ? 120 : 45; else if (side < 70) s -= 20; } }
         if (n === "slam" && d < b + 18) s -= 90 + b - d; if (n === "swing" && d < b + 16 && turned(a) < 1.15) s -= 100;
       }
       for (const q of G.stones) if (q.line) { const v = Math.hypot(q.vx, q.vy), c = q.vx / v, e = q.vy / v, on = (px - q.x) * c + (py - q.y) * e, off = Math.abs((py - q.y) * c - (px - q.x) * e); if (on > -20 && off < q.r + 16) s -= q.wait > 0.5 ? 22 : 45; } else if (q.boom) { if (Math.hypot(px - q.x - q.vx * q.life, py - q.y - q.vy * q.life) < q.boom + 14) s -= q.life < t + 0.3 ? 120 : 50; } else { const w = Math.max(0, t - Math.max(0, q.wait || 0)), d = Math.hypot(px - q.x - q.vx * w, py - q.y - q.vy * w); if (d < q.r + 20) s -= 90; else if (d < 60) s -= 12; }

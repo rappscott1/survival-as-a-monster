@@ -74,7 +74,10 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   weak: 0.75,          // a shared skill that doesn't
   maxFoes: 400,        // more than this turns into extra foe health instead
   spawnRing: 760,      // foes appear this far away, just off the screen
-  gentle: [0.2, 420, 12], // a later journey starts at this part of its extra difficulty, and has all of it after so many seconds. Levels cost their full price from this level on
+  young: [[0, 0, 0.55, 0.52, 0.2, 0], 840], // journeys 3 to 5 begin with riders, muskets or machine guns: there foes hit this much softer at the start, and at full strength after so many seconds
+  gentle: [0.2, 420, 12, 100], // a later journey starts at this part of its extra difficulty, and has all of it after so many seconds. Levels cost their full price from this level on. The last number: so many seconds longer for each journey after the second
+  later: [0, 1, 1.35, 1.8, 2.4, 2.9], // how many ages further on each journey feels than the first one. Less than one more each time, because the foes themselves get better too
+  redder: 0.06,        // from the third journey on, every crimson skill also makes all your hits this much harder, once more for each journey
   eraTime: 240,        // seconds per age
   ages: 5,             // ages in one journey. Then its last boss comes, and the clock stops
   waveTime: [160, 178], // a bigger wave, just before the boss of the age
@@ -137,16 +140,26 @@ const BOSS = [ // the boss of every age. The one of the last age of a journey is
   { kind: "blackknight", name: "THE BLACK KNIGHT", say: "Dodge three swings. Then he needs a rest" },
   { kind: "warlord", name: "THE WARLORD", say: "Run through the gap between his riders" },
   { kind: "kcannon", name: "THE KING'S CANNON", say: "Watch the red circles. Hit it hard when it's stuck" },
-  { kind: "train", name: "THE ARMOURED TRAIN", say: "Get off the rails! When it stops, wreck its wagons" }
+  { kind: "train", name: "THE ARMOURED TRAIN", say: "Get off the rails! When it stops, wreck its wagons" },
+  { kind: "zeppelin", name: "THE ZEPPELIN", say: "Step out of the carpet of bombs. Hit it when its engines smoke" },
+  { kind: "gunship", name: "THE GUNSHIP", say: "Stay out of the light! Hit it when it comes down to reload" },
+  { kind: "carrier", name: "THE DRONE CARRIER", say: "Its armour only opens for its drones. Break the swarm, then strike" },
+  { kind: "mother", name: "THE MOTHERSHIP", say: "Walk along with the turning beams. Hit it when it's overheated" }
 ];
 const TRIPS = [ // the journeys: five ages each. Beating the last boss of one opens the next. G.trip = which one
   { name: "THE FIRST JOURNEY", ages: "Stone Age to Gunpowder" },
-  { name: "THE SECOND JOURNEY", ages: "Village to Rapid Fire" }
+  { name: "THE SECOND JOURNEY", ages: "Village to Rapid Fire" },
+  { name: "THE THIRD JOURNEY", ages: "Knights to Biplanes" },
+  { name: "THE FOURTH JOURNEY", ages: "Cavalry to Helicopters" },
+  { name: "THE FIFTH JOURNEY", ages: "Gunpowder to Drones" },
+  { name: "THE LAST JOURNEY", ages: "Rapid Fire to Saucers" }
 ];
 const THE_END = TUNE.ages * TUNE.eraTime; // the last boss comes, and the clock stops
 const ageOf = G => G.era - G.trip; // 0 to 4: how far you are in this journey. G.era = which of the ten ages it is
 const need = (G, lv = G.level) => Math.round(TUNE.need(lv) * (G.trip ? 1 + 0.5 * Math.min(1, lv / TUNE.gentle[2]) : 1)); // later journeys: levels cost more gems, because there are many more of them
-const pace = G => (Math.min(G.t, THE_END) / TUNE.eraTime + G.trip * Math.min(1, TUNE.gentle[0] + (1 - TUNE.gentle[0]) * G.t / TUNE.gentle[1])) * 3; // how hard it is: 3 more for every age, so an age is as hard in one journey as in the next. Only the start of a later journey is gentle, because you have nothing yet
+const easeIn = G => { const a = TUNE.gentle[0] / Math.max(1, G.trip); return Math.min(1, a + (1 - a) * G.t / (TUNE.gentle[1] + TUNE.gentle[3] * Math.max(0, G.trip - 1))); };
+const young = G => 1 - TUNE.young[0][G.trip] * Math.max(0, 1 - G.t / TUNE.young[1]);
+const pace = G => (Math.min(G.t, THE_END) / TUNE.eraTime + TUNE.later[G.trip] * easeIn(G)) * 3; // how hard it is: 3 more for every age, and later journeys start further on. Only the start of a later journey is gentle, because you have nothing yet
 
 const FOES = { // r = size. far = stops this far away and throws things. aim = how long it takes aim
   club:   { hp: 9,  speed: 66,  hit: 9,  r: 13, gem: 1 },
@@ -178,12 +191,15 @@ const FOES = { // r = size. far = stops this far away and throws things. aim = h
   archwiz: { hp: 820, speed: 62, hit: 8, r: 25, gem: 30, boss: true, stay: 230, shot: { hit: 11, speed: 165, r: 9, life: 3.6, n: 15, gap: 0, spread: 5.3 }, zap: { hit: 15, r: 8, life: 1.05, boom: 58 } },
   mirror: { hp: 26, speed: 60, hit: 5, r: 25, gem: 2, far: 260, gap: 2.8, shot: { hit: 8, speed: 165, r: 8, life: 3 } }, // the Archwizard's copies
   blackknight: { hp: 1350, speed: 88, hit: 10, r: 27, gem: 40, boss: true, stay: 62, block: 0.2 },
-  warlord: { hp: 1900, speed: 128, hit: 14, r: 28, gem: 50, boss: true, stay: 290, ride: { hit: 17, speed: 330, r: 17, life: 3.4, wait: 1.25 }, rain: { hit: 11, r: 5, life: 0.95, boom: 40 } },
+  warlord: { hp: 1900, speed: 128, hit: 14, r: 28, gem: 50, boss: true, circle: true, stay: 290, ride: { hit: 17, speed: 330, r: 17, life: 3.4, wait: 1.25 }, rain: { hit: 11, r: 5, life: 0.95, boom: 40 } },
   kcannon: { hp: 2600, final: 19000, speed: 34, hit: 18, r: 46, gem: 60, boss: true, heavy: true, stay: 210, shell: { hit: 24, r: 13, life: 1.05, boom: 70 }, guns: { hit: 17, speed: 400, r: 6, life: 1.7, wait: 1.5 } },
   train: { hp: 3200, final: 29000, speed: 0, hit: 0, r: 44, gem: 70, boss: true, heavy: true, rail: true, stay: 0, coal: { hit: 34, r: 11, life: 1.15, boom: 66 } }, // rail = part of the train: it only moves along its rails
   wagon: { hp: 680, speed: 0, hit: 0, r: 34, gem: 14, heavy: true, rail: true, shot: { hit: 16, speed: 300, r: 5, life: 1.5, n: 7, gap: 0.09, spread: 0.6 } }, // it has a machine gun
   cargo: { hp: 850, speed: 0, hit: 0, r: 34, gem: 14, heavy: true, rail: true }, // it is full of soldiers
-  mother: { hp: 12000, speed: 40, hit: 30, r: 78, gem: 0, air: true, boss: true, heavy: true, gap: 3.4, shot: { hit: 18, speed: 150, r: 10, life: 4.5, n: 16, gap: 0, spread: 5.89 }, beam: { hit: 26, r: 10, life: 1.25, boom: 70 } }
+  zeppelin: { hp: 3000, final: 42000, mean: 1.5, speed: 58, hit: 0, r: 58, gem: 80, air: true, boss: true, heavy: true, stay: 120, bombs: { hit: 26, r: 10, life: 0.9, boom: 60 } },
+  gunship: { hp: 3000, final: 34000, mean: 1.4, speed: 130, hit: 0, r: 42, gem: 90, air: true, boss: true, heavy: true, circle: true, stay: 165, rocket: { hit: 24, r: 9, life: 0.85, boom: 58 }, shot: { hit: 13, speed: 330, r: 5, life: 1.6, n: 13, gap: 0.07, spread: 1.05 } },
+  carrier: { hp: 3000, final: 32000, mean: 1.2, speed: 62, hit: 0, r: 56, gem: 100, air: true, boss: true, heavy: true, stay: 140, zap: { hit: 25, r: 10, life: 1.05, boom: 60 } },
+  mother: { hp: 3000, final: 46000, mean: 1.4, speed: 54, hit: 0, r: 78, gem: 120, air: true, boss: true, heavy: true, stay: 150, shot: { hit: 18, speed: 150, r: 10, life: 4.5, n: 16, gap: 0, spread: 5.89 }, rocket: { hit: 26, r: 10, life: 1.05, boom: 66 } }
 };
 
 const KIN = { // helpers and things you build. seen = foes this close go for it. block = stops arrows and rocks. struct = built, not alive
@@ -526,7 +542,7 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
 const coinWait = G => (TUNE.coinGap[0] + G.rand() * (TUNE.coinGap[1] - TUNE.coinGap[0])) / TUNE.coinEra[G.era || 0];
 const findWait = G => TUNE.findGap[0] + G.rand() * (TUNE.findGap[1] - TUNE.findGap[0]);
 const maxHealth = G => MONSTERS[G.kind].health * (1 + 0.15 * up(G, "vitality")) * (1 + 0.10 * rank(G, "health")) * (1 + TUNE.levelHealth * (G.level - 1));
-const damage = G => (1 + (G.base.nest || 0)) * (1 + TUNE.levelDamage * (G.level - 1)) * (1 + 0.1 * up(G, "might")) * (1 + 0.08 * rank(G, "power")) * (G.p.brave > 0 && sup(G, "roar") ? 1.5 : 1) * (1 + 0.02 * G.rage) * (1 + 0.12 * rank(G, "temper") * (1 - G.p.hp / G.p.max));
+const damage = G => (1 + (G.base.nest || 0)) * (1 + TUNE.levelDamage * (G.level - 1)) * (1 + 0.1 * up(G, "might")) * (1 + 0.08 * rank(G, "power")) * (G.p.brave > 0 && sup(G, "roar") ? 1.5 : 1) * (1 + 0.02 * G.rage) * (1 + 0.12 * rank(G, "temper") * (1 - G.p.hp / G.p.max)) * (G.trip > 1 ? 1 + TUNE.redder * (G.trip - 1) * G.actives.filter(a => red(G, a)).length : 1);
 const MASTERY = { dragon: 0.2, necro: 0.16, dwarf: 0.08, sci: 0.16, ogre: 0.16, vamp: 0.14, witch: 0.14 };
 const mastery = G => 1 + MASTERY[G.kind] * up(G, "m_" + G.kind); // for your two starting skills
 const kinHit = G => damage(G) * (1 + 0.08 * up(G, "fury")), kinHealth = G => 1 + 0.1 * up(G, "vigor");
@@ -695,10 +711,11 @@ const isFrog = (G, f) => f.frog > G.t;
 const fixed = f => !!(FOES[f.kind].boss || FOES[f.kind].rail);
 const flying = f => !!FOES[f.kind].air || f.fall > 0;
 function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
-  if (f.hp <= 0 || G.low && flying(f)) return;
+  if (f.hp <= 0 || G.low && flying(f) && !FOES[f.kind].boss) return;
   if (G.guards.length && f.elite !== 3 && !FOES[f.kind].guard && G.by !== "friend" && G.guards.some(o => o.hp > 0 && (o.x - f.x) ** 2 + (o.y - f.y) ** 2 < FOES[o.kind].guard ** 2)) hit *= 0.35; // inside the bubble of a shield drone
   if (G.by !== "friend") { // a friend's device has already worked this out
     if (f.kind === "train" && f.elite === 3 && (f.phase || 1) < 3) hit *= 0.3; // armoured, as long as it pulls wagons
+    if (f.kind === "carrier" && (f.phase || 1) < 3 && !(f.weak > 0) && !(f.act && f.act.name === "hatch")) hit *= 0.25; // its armour is closed
     if (f.elite) hit *= 1 + 0.08 * up(G, "slayer"); if (f.weak > 0) hit *= FOES[f.kind].heavy ? 2 : 1.5; // a boss that is stuck or out of breath
     const k = FOES[f.kind], lucky = up(G, "precise"), push = (1 + 0.08 * up(G, "shove")) * (f.elite ? TUNE.elite.push[f.elite - 1] : k.heavy ? 0.15 : 1);
     if (isFrog(G, f)) hit *= 1.25 + 0.06 * rank(G, "warts");
@@ -787,14 +804,8 @@ function attack(G, q, n, from) { // only the host decides this
 }
 const bomb = (kind, s, x, y, tx, ty, hard) => ({ kind, x, y, vx: (tx - x) / s.life, vy: (ty - y) / s.life, r: s.r, hit: s.hit * hard, life: s.life, boom: s.boom });
 function blinkTo(G, f, x, y) { G.fx.push(["blink", f.x, f.y]); f.x = x; f.y = y; f.ex = f.ey = 0; walk(G, f, 0, 0, 13); f.shoot = Math.max(f.shoot, 0.8); G.fx.push(["blink", f.x, f.y]); }
-function mothership(G, f, k, hard) { // three attacks, one after the other. Below half its health it is angry
-  const angry = f.hp < f.max / 2; f.turn = (f.turn || 0) + 1; f.shoot = k.gap * (angry ? 0.7 : 1);
-  if (f.turn % 3 === 1) { const a = G.rand() * 6.283, s = k.shot; attack(G, { kind: f.kind, x: f.x, y: f.y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, r: s.r, hit: s.hit * hard, life: s.life, boom: 0 }, s.n, f.id); }
-  if (f.turn % 3 === 2) for (const p of G.here) for (let i = angry ? 6 : 4; i--;) { const a = G.rand() * 6.283, d = i ? 70 + G.rand() * 170 : 0; attack(G, bomb(f.kind, k.beam, f.x, f.y, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, hard)); }
-  if (f.turn % 3 === 0) for (let i = Math.round((angry ? 6 : 4) * crowd(G)); i--;) addFoe(G, i % 3 ? "alien" : "drone", f.x + (G.rand() - 0.5) * 200, f.y + 40 + G.rand() * 60);
-}
 function moveFoes(G, dt) {
-  const p = G.p, m = pace(G), fast = TUNE.foeSpeed(m), hard = TUNE.foeDamage(m) * (1 + TUNE.bossTime[1] * Math.max(0, G.t - THE_END - TUNE.bossTime[0]) / 60), guest = G.role === GUEST;
+  const p = G.p, m = pace(G), fast = TUNE.foeSpeed(m), hard = TUNE.foeDamage(m) * young(G) * (1 + TUNE.bossTime[1] * Math.max(0, G.t - THE_END - TUNE.bossTime[0]) / 60), guest = G.role === GUEST;
   const nests = G.mates.length ? G.brood.concat(...G.mates.map(q => q.brood)) : G.brood;
   for (const f of G.foes) {
     const k = FOES[f.kind], body = Math.min(f.r, 18), bite = k.hit * hard * (f.elite ? TUNE.elite.hit[f.elite - 1] : 1); // body: big ones still fit between the trees
@@ -822,7 +833,7 @@ function moveFoes(G, dt) {
     }
     if (k.boss) {
       if (moveBoss(G, f, k, dt, hard, d, Math.atan2(dy, dx), guest) || k.rail) { f.bite = Math.max(0, (f.bite || 0) - dt); continue; }
-      go = d > 560 ? 270 : d > k.stay ? go : 0; if (f.kind === "warlord" && d < k.stay + 80) { const way = f.id % 2 ? 1 : -1; go = k.speed * 0.8; [ux, uy] = [-uy * way + (d < 200 ? -ux : 0), ux * way + (d < 200 ? -uy : 0)]; } // the Warlord rides around you
+      go = d > 560 ? 270 : d > k.stay ? go : 0; if (k.circle && d < k.stay + 80) { const way = f.id % 2 ? 1 : -1; go = k.speed * 0.8; [ux, uy] = [-uy * way + (d < 200 ? -ux : 0), ux * way + (d < 200 ? -uy : 0)]; } // the Warlord and the Gunship go around you
     }
     if (k.blink && !guest && (f.hop -= dt) <= 0 && d < 700) { f.hop = 4 + G.rand() * 2.5; const a = G.rand() * 6.283, far = 130 + G.rand() * 80; blinkTo(G, f, goal.x + Math.cos(a) * far, goal.y + Math.sin(a) * far); if (G.role !== ALONE) G.tell.push(["blink", f.id, R0(f.x), R0(f.y)]); continue; }
     if (k.block) f.dir += Math.max(-(k.boss ? 1.3 : 2) * dt, Math.min((k.boss ? 1.3 : 2) * dt, angleGap(Math.atan2(dy, dx), f.dir))); // turns slowly, so you can get around the shield
@@ -844,7 +855,7 @@ function moveFoes(G, dt) {
     }
     if (d < goalR + f.r - 2) {
       if (go > 0) go = 0; if (f.rush > 0) f.rush = Math.min(f.rush, 0.1);
-      if (f.cd <= 0) { f.cd = 0.9; f.bite = 0.2; // every device decides only what happens to its own player, eggs and babies
+      if (f.cd <= 0 && k.hit) { f.cd = 0.9; f.bite = 0.2; // every device decides only what happens to its own player, eggs and babies
         if (goal === p) hurtMe(G, bite, true); else if (goal.slot === undefined && !goal.show) hurtKin(G, goal, bite); if (goal.type && besieges(f, goal)) ram(G, f, goal, dx, dy); }
     }
     f.bite = Math.max(0, (f.bite || 0) - dt); if (G.towns.length && go && !k.air && !k.boss && !(f.rush > 0)) go *= climbing(G, f);
@@ -871,7 +882,7 @@ function moveBoss(G, f, k, dt, hard, d, a, guest) { // true = it's busy, and doe
   if (guest) return false;
   const part = f.hp / f.max, now = part < 1 / 3 ? 3 : part < 2 / 3 ? 2 : 1; if (f.elite === 3 && now > (f.phase || 1)) { const m = ["phase", f.id, now]; phase(G, m); if (G.role !== ALONE) G.tell.push(m); if (PHASE[f.kind]) PHASE[f.kind](G, f, now); f.shoot = 1.2; }
   f.shoot -= dt; if (f.shoot > 0 || d > 640 && !k.rail) return false;
-  f.turn = (f.turn || 0) + 1; PLAN[f.kind](G, f, k, hard, d, a); return !!f.act;
+  f.turn = (f.turn || 0) + 1; PLAN[f.kind](G, f, k, f.elite === 3 ? hard * (k.mean || 1) : hard, d, a); return !!f.act;
 }
 function phase(G, [, id, n]) { const f = G.byId.get(id); if (!f) return; f.phase = n; gainCoins(G, TUNE.thirdCoins, f.x, f.y); G.fx.push(["phase", f.x, f.y, f.kind, n]); } // a last boss lost a third of its health: coins for everybody
 function trample(G, f, far, hit, seen) { // hurts everything it touches, once
@@ -917,11 +928,37 @@ const ACTS = { // they say true when they are done
     if (halt) { if (!A.rest) G.fx.push(["crash", f.x, f.y + 14, 60]); A.rest += dt; } else if (on) { if (A.rest && !A.off) { A.off = true; G.fx.push(["charge", f.x, f.y]); } A.at += v * dt; f.step += dt * 20; }
     f.x = x + c * A.at; f.y = y + s * A.at; A.cars.forEach((o, i) => { o.x = f.x - c * WAGON * (i + 1); o.y = f.y - s * WAGON * (i + 1); o.dir = a; o.face = f.face; o.step = f.step; o.aim = halt && o.kind === "wagon" && (A.rest + 0.9 - i * 0.4 + 1.9) % 1.9 > 1.1 ? 0.2 : 0; });
     if (on && !halt) for (const o of [f, ...left]) { trample(G, o, o.r - 6, hit, A.seen); if (host) { G.by = "friend"; near(G, o.x, o.y, o.r - 8, q => { if (!q.elite && !fixed(q) && !flying(q)) hurtFoe(G, q, q.hp); }); G.by = ""; } }
-    if (halt && host && f.elite === 3 && A.rest > (A.coal || 0) * 1.5 + 0.9) { A.coal = (A.coal || 0) + 1; coals(G, f, f.phase > 1 ? 4 : 3, TUNE.foeDamage(pace(G)) * TUNE.elite.hit[2]); } // the engine keeps throwing
+    if (halt && host && f.elite === 3 && A.rest > (A.coal || 0) * 1.5 + 0.9) { A.coal = (A.coal || 0) + 1; coals(G, f, f.phase > 1 ? 4 : 3, TUNE.foeDamage(pace(G)) * young(G) * TUNE.elite.hit[2]); } // the engine keeps throwing
     if (halt && host) A.cars.forEach((o, i) => { if (o.hp <= 0) return; const n = Math.floor((A.rest + 0.9 - i * 0.4) / 1.9), k = FOES[o.kind];
-      if (k.shot && n > (o.n ?? 0) && A.rest > 0.6) { o.n = n; const p = closestPlayer(G, o.x, o.y), d = Math.hypot(p.x - o.x, p.y - o.y) || 1; attack(G, { kind: o.kind, x: o.x, y: o.y - 14, vx: (p.x - o.x) / d * k.shot.speed, vy: (p.y - o.y) / d * k.shot.speed, r: k.shot.r, hit: k.shot.hit * TUNE.foeDamage(pace(G)), life: k.shot.life, boom: 0 }, k.shot.n, o.id); }
+      if (k.shot && n > (o.n ?? 0) && A.rest > 0.6) { o.n = n; const p = closestPlayer(G, o.x, o.y), d = Math.hypot(p.x - o.x, p.y - o.y) || 1; attack(G, { kind: o.kind, x: o.x, y: o.y - 14, vx: (p.x - o.x) / d * k.shot.speed, vy: (p.y - o.y) / d * k.shot.speed, r: k.shot.r, hit: k.shot.hit * TUNE.foeDamage(pace(G)) * young(G), life: k.shot.life, boom: 0 }, k.shot.n, o.id); }
       if (!k.shot && A.rest > 0.5 + i * 0.4 && o.out !== f.turn) { o.out = f.turn; const side = i % 2 ? 1 : -1; for (let j = Math.round(3 * crowd(G)); j--;) addFoe(G, j || i ? "soldier" : "truck", o.x + (j - 1) * 24, o.y + side * 44); } });
     if (A.at < len) return false; for (const o of A.cars) { o.aim = 0; o.n = 0; } f.halt = false; if (weak) { f.weak = weak; G.fx.push(["crash", f.x, f.y, 90]); } return true;
+  },
+  fly(G, f, A, dt, a, aim, v, secs, hit, rest) { // straight on, over everything. hit = it comes down on you, 0 = it only drops bombs. rest = then its engines smoke this long
+    f.face = Math.cos(a) > 0 ? 1 : -1; if (A.t < aim) return false; if (!A.on) { A.on = true; if (hit) G.fx.push(["charge", f.x, f.y]); }
+    f.x += Math.cos(a) * v * dt; f.y += Math.sin(a) * v * dt; if (hit) trample(G, f, f.r, hit, A.seen); if (A.t < aim + secs) return false;
+    if (rest) { f.weak = rest; G.fx.push(["crash", f.x, f.y, 90]); } return true;
+  },
+  light(G, f, A, dt, slot, secs, n, v, gap, hard, rest) { // searchlights that follow you, slower than you walk. Rockets go where the light is. Every device moves the lights itself
+    if (!A.at) { A.at = []; A.n = 0; for (let i = 0; i < n; i++) { const w = i * 3.14 + f.id; A.at.push([f.x + Math.cos(w) * 130, f.y + 40 + Math.sin(w) * 130]); } }
+    const p = playerAt(G, slot), q = p && !p.down && !p.away ? p : closestPlayer(G, f.x, f.y);
+    A.at.forEach((o, i) => { const to = i && G.here.length > 1 ? G.here.find(m => m !== q) || q : q, on = i && to === q && q.moving ? 150 : 0, dx = to.x + Math.cos(q.look) * on - o[0], dy = to.y + Math.sin(q.look) * on - o[1], d = Math.hypot(dx, dy); if (d > 3) { const go = Math.min(d, v * dt) / d; o[0] += dx * go; o[1] += dy * go; } });
+    if (FOES[f.kind].circle) { const dx = f.x - q.x, dy = f.y - q.y, d = Math.hypot(dx, dy) || 1, out = Math.max(-90, Math.min(90, 175 - d)); f.x += (dx / d * out - dy / d * 95) * dt; f.y += (dy / d * out + dx / d * 95) * dt; f.face = dx > 0 ? -1 : 1; }
+    if (G.role !== GUEST && A.t > 0.9 + A.n * gap && A.t < secs - 0.4) { A.n++; for (const o of A.at) dropOn(G, f, FOES[f.kind].rocket, o[0], o[1], hard); }
+    if (A.t < secs) return false; if (rest) { f.weak = rest; G.fx.push(["crash", f.x, f.y, 80]); } return true;
+  },
+  guns(G, f, A, dt, a, aim, hard) { // it points its guns, then sweeps across
+    f.face = Math.cos(a) > 0 ? 1 : -1; if (A.t < aim) return false; const s = FOES[f.kind].shot;
+    if (G.role !== GUEST) attack(G, { kind: f.kind, x: f.x, y: f.y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, r: s.r, hit: s.hit * hard, life: s.life, boom: 0 }, s.n, f.id); return true;
+  },
+  hatch(G, f, A, dt, secs, ...ids) { // open: its drones are out. When they are all gone before it closes, it is stuck
+    if (A.t > 0.6 && !ids.some(id => G.byId.has(id) && G.byId.get(id).hp > 0)) { f.weak = 4.5; G.fx.push(["crash", f.x, f.y, 90]); return true; } return A.t > secs;
+  },
+  spin(G, f, A, dt, a, aim, n, v, secs, hit, far, rest) { // n beams that turn. First thin lines show where they start
+    const now = a + v * Math.max(0, A.t - aim); A.now = now; if (A.t < aim) return false; if (!A.on) { A.on = true; A.next = 0; G.fx.push(["beams", f.x, f.y]); } if (A.t > A.next) { A.next = A.t + 0.7; A.seen.clear(); }
+    const on = (x, y, r) => { const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy); if (d > far || d < f.r * 0.5) return false; for (let i = 0; i < n; i++) { const q = angleGap(Math.atan2(dy, dx), now + i * 6.2832 / n); if (Math.abs(q) < 1.5 && Math.abs(Math.sin(q)) * d < 13 + r) return true; } return false; };
+    if (!A.seen.has(G.p) && on(G.p.x, G.p.y, 8)) { A.seen.add(G.p); hurtMe(G, hit, false); } for (const b of G.brood) if (KIN[b.type].seen && !b.sky && !A.seen.has(b) && on(b.x, b.y, b.r * 0.6)) { A.seen.add(b); hurtKin(G, b, hit); }
+    if (A.t < aim + secs) return false; if (rest) { f.weak = rest; G.fx.push(["crash", f.x, f.y, 90]); } return true;
   },
   slam(G, f, A, dt, aim, far, hit) { // everything around it
     if (A.t < aim) return false; G.fx.push(["stomp", f.x, f.y, far]); trample(G, f, far, hit, A.seen); return true;
@@ -941,6 +978,14 @@ function sendLine(G, f, s, kind, p, a, away, n, space, hard) { // so that it goe
   const m = [kind, R0(p.x - Math.cos(a) * away), R0(p.y - Math.sin(a) * away), R2(a), n, space, 1 + Math.floor(G.rand() * (n - 3)), s.wait, s.speed, s.life, R2(s.hit * hard), s.r, f.id]; lineUp(G, m); if (G.role !== ALONE) G.tell.push(["line", ...m]);
 }
 const dropOn = (G, f, s, x, y, hard, late = 0) => attack(G, bomb(f.kind, late ? { ...s, life: s.life + late } : s, f.x, f.y - f.r, x, y, hard)); // something that lands in a red circle
+function rain(G, f, s, n, hard, wide = 170) { // on everybody: the first right where you stand, the second where you are going
+  for (const o of G.here) for (let i = n; i--;) { const w = G.rand() * 6.283, e = i ? 70 + G.rand() * wide : 0, go = i === 1 && o.moving ? 120 : 0; dropOn(G, f, s, o.x + (go ? Math.cos(o.look) * go : Math.cos(w) * e), o.y + (go ? Math.sin(o.look) * go : Math.sin(w) * e), hard, i * 0.1); }
+}
+function carpet(G, f, s, x, y, a, n, rows, late, gap, hard) { // rows of bombs next to each other, one after the other. Between two rows there is just enough room for you
+  const c = Math.cos(a), z = Math.sin(a); for (let j = 0; j < rows; j++) { const off = (j - (rows - 1) / 2) * 162; for (let i = 0; i < n; i++) attack(G, bomb(f.kind, { ...s, life: late + i * gap }, f.x, f.y, x + c * i * 88 - z * off, y + z * i * 88 + c * off, hard)); }
+}
+const helpers = (G, f, kinds, n) => { for (let i = Math.round(n * crowd(G)); i--;) { const a = i * 2.4; addFoe(G, kinds[i % kinds.length], f.x + Math.cos(a) * 120, f.y + Math.sin(a) * 120); } };
+const phaseOf = f => f.elite === 3 ? f.phase || 1 : 1;
 const PLAN = { // the host: what now? f.shoot = seconds until the next one
   mammoth(G, f, k, hard, d, a) {
     if (d < 130 || f.turn % 3 === 0) { act(G, f, "slam", 0.85, 150, 21 * hard); f.shoot = 1.6; } else { act(G, f, "charge", a, 0.95, 450, 1.15, 27 * hard); f.shoot = 1.9; }
@@ -981,9 +1026,40 @@ const PLAN = { // the host: what now? f.shoot = seconds until the next one
     else { const n = f.turn % 4, far = Math.hypot(p.x - f.x, p.y - f.y), q = far < 900 ? Math.atan2(p.y - f.y, p.x - f.x) : a, away = far < 900 ? far : 760; coals(G, f, 3, hard);
       act(G, f, "rail", p.x - Math.cos(q) * away, p.y - Math.sin(q) * away, q, n ? 0.85 : 1.1, 600, 0, 0, away + (n ? 300 : 210), 32 * hard, n ? 0 : 3.4); f.shoot = 0.25; }
   },
-  mother: (G, f, k, hard) => mothership(G, f, k, hard)
+  zeppelin(G, f, k, hard, d) { // 1: a carpet of bombs, and biplanes. 2: wider carpets that cross, and parachutes. 3: on fire, it dives at you
+    const now = phaseOf(f), last = f.elite === 3, n = f.turn % 3, p = anyPlayer(G), far = Math.hypot(p.x - f.x, p.y - f.y), a = far > 110 ? Math.atan2(p.y - f.y, p.x - f.x) : G.rand() * 6.283, smoke = n === 2 ? 3 : 0;
+    if (n === 0 && now < 3) { helpers(G, f, now > 1 ? ["plane", "para"] : ["plane"], now > 1 ? 6 : last ? 4 : 2); if (last) rain(G, f, k.bombs, 4, hard); f.shoot = 2.4; return; }
+    if (now === 3 && n !== 1) { act(G, f, "fly", a, 0.95, 440, Math.min(1.5, far / 440 + 0.45), 32 * hard, n ? 3.2 : 0); rain(G, f, k.bombs, 3, hard); f.shoot = 0.5; return; }
+    const v = 330, long = Math.min(900, far + 300); carpet(G, f, k.bombs, f.x + Math.cos(a) * 60, f.y + Math.sin(a) * 60, a, Math.round(long / 88), now > 1 ? 3 : 1, 1, 88 / v, hard); act(G, f, "fly", a, 0.8, v, long / v, 0, smoke);
+    if (now > 1) { const b = a + 1.571; carpet(G, f, k.bombs, p.x - Math.cos(b) * 308, p.y - Math.sin(b) * 308, b, 8, 1, 2, 0.13, hard); } for (const o of G.here) if (o !== p) dropOn(G, f, k.bombs, o.x, o.y, hard, 0.3); f.shoot = smoke ? 0.8 : 1.2;
+  },
+  gunship(G, f, k, hard, d, a) { // 1: a searchlight, and guns. 2: two lights, and soldiers from the sky. 3: it also flies right over you with everything it has
+    const now = phaseOf(f), n = f.turn % 3, p = anyPlayer(G);
+    if (n === 1) { act(G, f, "light", p.slot, now > 2 ? 4.6 : 5.4, now > 1 ? 2 : 1, 118 + now * 12, now > 2 ? 0.42 : 0.55, hard, 4.2); f.shoot = 0.7; return; }
+    if (n === 0 && now > 1) helpers(G, f, ["para", "soldier"], 6);
+    if (n === 0 && now > 2) { const q = Math.atan2(p.y - f.y, p.x - f.x), far = Math.hypot(p.x - f.x, p.y - f.y) + 280; carpet(G, f, k.rocket, f.x + Math.cos(q) * 60, f.y + Math.sin(q) * 60, q, Math.round(far / 88), 2, 0.95, 0.16, hard); act(G, f, "fly", q, 0.8, 500, far / 500, 0, 0); f.shoot = 0.6; return; }
+    act(G, f, "guns", a, 0.75, hard); f.shoot = now > 1 ? 1.5 : 1.9;
+  },
+  carrier(G, f, k, hard) { // 1: its drones, and zaps from above. 2: shield drones and turning beams. 3: its armour is broken, and it never stops
+    const now = phaseOf(f), last = f.elite === 3, n = f.turn % 3;
+    if (n === 1) { const was = new Set(G.foes.map(o => o.id)), many = Math.min(24, Math.round((last ? 9 : 7) * crowd(G))); for (let i = many; i--;) addFoe(G, "drone", f.x + Math.cos(i * 2.4) * 90, f.y + Math.sin(i * 2.4) * 90); const ids = G.foes.filter(o => o.kind === "drone" && !was.has(o.id)).map(o => o.id); if (now > 1) addFoe(G, "shielder", f.x, f.y + 70);
+      if (now > 1) rain(G, f, k.zap, 3, hard); if (now < 3) act(G, f, "hatch", 7.5, ...ids); f.shoot = 1; return; }
+    if (n === 0 && last) { act(G, f, "spin", G.rand() * 6.283, 1.2, now > 1 ? 3 : 2, (G.rand() < 0.5 ? 1 : -1) * (now > 2 ? 0.62 : 0.5), 4, 24 * hard, 560, now > 2 ? 3 : 0); if (now > 2) rain(G, f, k.zap, 3, hard); f.shoot = 0.8; return; }
+    rain(G, f, k.zap, now > 1 ? 7 : 5, hard); f.shoot = now > 2 ? 1.5 : 2;
+  },
+  mother(G, f, k, hard) { // 1: rings of light, beams from above, aliens. 2: turning beams. 3: everything at once
+    const now = phaseOf(f), n = f.turn % 4, p = anyPlayer(G), s = k.shot, ring = () => { const a = G.rand() * 6.283; attack(G, { kind: f.kind, x: f.x, y: f.y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, r: s.r, hit: s.hit * hard, life: s.life, boom: 0 }, s.n, f.id); };
+    if (n === 1) { ring(); if (now > 1) rain(G, f, k.rocket, now > 2 ? 4 : 2, hard); f.shoot = 2.8 - now * 0.3; }
+    else if (n === 2) { if (now > 2) { ring(); act(G, f, "light", p.slot, 4.2, 2, 145, 0.6, hard, 0); f.shoot = 0.6; } else { rain(G, f, k.rocket, now > 1 ? 7 : 5, hard); f.shoot = 2.3; } }
+    else if (n === 3) { helpers(G, f, now > 2 ? ["alien", "drone", "shielder", "drone"] : ["alien", "drone"], now > 1 ? 6 : 4); if (now > 1) ring(); f.shoot = 2; }
+    else { act(G, f, "spin", G.rand() * 6.283, 1.2, now > 1 ? 3 : 2, (G.rand() < 0.5 ? 1 : -1) * (0.42 + now * 0.06), 3.6, 25 * hard, 640, 3.4); if (now > 2) ring(); f.shoot = 0.6; }
+  }
 };
 const PHASE = { // a last boss calls for help
+  zeppelin(G, f, now) { helpers(G, f, ["plane", "para", "para"], 6); f.turn = 0; },
+  gunship(G, f, now) { helpers(G, f, now > 2 ? ["heli", "para", "para"] : ["para"], 6); f.turn = 0; },
+  carrier(G, f, now) { helpers(G, f, ["robot", "drone"], 8); f.turn = 0; },
+  mother(G, f, now) { helpers(G, f, now > 2 ? ["saucer", "alien", "alien", "drone"] : ["alien", "drone"], now > 2 ? 8 : 6); f.turn = now > 2 ? 3 : 0; },
   train(G, f, now) { addWagons(G, f, "cargo", now === 2 ? 3 : 0); f.turn = 2; },
   kcannon(G, f, now) { for (let i = Math.round(9 * crowd(G)); i--;) { const a = i * 0.7; addFoe(G, i % 3 ? "shield" : "musket", f.x + Math.cos(a) * 110, f.y + Math.sin(a) * 110); } }
 };
@@ -1912,7 +1988,7 @@ return { turnFrogs, isFrog, BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness
    PART 2. THE SCREEN: saves, controls, sound, drawing, menus, playing as a group
    ============================================================ */
 const { MONSTERS, LAND, TUNE, ERAS, BOSS, TRIPS, THE_END, FOES, SKILLS, PAIRS, STORE, PRICE } = Rules;
-const nameNow = id => Rules.sup(G, id) ? Rules.title(G, id)[0] : SKILLS[id].name, CRIM = "#f3a493", isRed = id => Rules.red(G, id); // crimson: better than gold. One pair in the second journey, two in the third
+const nameNow = id => Rules.sup(G, id) ? Rules.title(G, id)[0] : SKILLS[id].name, CRIM = "#f3a493", isRed = id => Rules.red(G, id); // crimson: better than gold. One pair in the second journey, two from the third on
 
 /* ---- 2a. SAVE: coins and upgrades, kept in this browser ---- */
 const TWINS = /[?&]twins\b/.test(location.search); // for testing: add ?twins to the address and up to 5 can play, even as the same monster. It has its own save
@@ -1940,7 +2016,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 25; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 26; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -2040,6 +2116,7 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   gun: [0.12, () => { beep(210, 34, 0.35, "sawtooth", 0.1); beep(70, 28, 0.4, "square", 0.06); }],
   laser: [0.1, () => { beep(1900, 1500, 0.35, "sawtooth", 0.022); beep(950, 760, 0.35, "triangle", 0.06); }],
   ghosts: [0.1, () => [520, 660].forEach((f, i) => { beep(f, f * 1.5, 0.3, "sine", 0.05, i * 0.08); beep(f * 1.5, f, 0.35, "sine", 0.05, 0.3 + i * 0.08); })],
+  beams: [0, () => { beep(1200, 180, 0.7, "sawtooth", 0.08); beep(90, 60, 0.9, "square", 0.05, 0.1); }],
   charge: [0, () => { beep(70, 190, 0.45, "sawtooth", 0.11); beep(110, 45, 0.3, "square", 0.07, 0.1); }],
   cleave: [0, () => { beep(900, 160, 0.2, "triangle", 0.09); beep(120, 50, 0.2, "square", 0.05, 0.08); }],
   phase: [0, () => { beep(90, 230, 0.35, "sawtooth", 0.11); beep(230, 60, 0.6, "sawtooth", 0.11, 0.3); }],
@@ -2232,7 +2309,7 @@ function stamp(p, x, y, flip = 1, size = 1) { if (flip < 0) { g.save(); g.transl
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 /* ---- 2e. FIGURES ---- */
-const COAT = { club: "#c99b63", rock: "#a98a5f", pitch: "#8fae6b", wizard: "#8d7cc0", dog: "#a87c50", sword: "#b9c3cc", shield: "#9fb3c8", archer: "#7f9f62", horse: "#a9764a", musket: "#c8564b", cannon: "#6d6a68", soldier: "#8c9a68", gunner: "#b0a06c", truck: "#8f9c62", plane: "#d06a52", para: "#7f93b5", heli: "#7d9a72", tank: "#94996a", drone: "#aab4bd", shielder: "#7fb6dc", robot: "#b4bec6", alien: "#8f7cc4", saucer: "#b9c6d6", mother: "#aab2c8", train: "#5f6b5a", wagon: "#77805f", cargo: "#8a7350", mammoth: "#a5754b", archwiz: "#6a57a5", mirror: "#6a57a5", blackknight: "#565563", warlord: "#b8374a", kcannon: "#cf9f45", king: "#b8374a" };
+const COAT = { club: "#c99b63", rock: "#a98a5f", pitch: "#8fae6b", wizard: "#8d7cc0", dog: "#a87c50", sword: "#b9c3cc", shield: "#9fb3c8", archer: "#7f9f62", horse: "#a9764a", musket: "#c8564b", cannon: "#6d6a68", soldier: "#8c9a68", gunner: "#b0a06c", truck: "#8f9c62", plane: "#d06a52", para: "#7f93b5", heli: "#7d9a72", tank: "#94996a", drone: "#aab4bd", shielder: "#7fb6dc", robot: "#b4bec6", alien: "#8f7cc4", saucer: "#b9c6d6", mother: "#aab2c8", train: "#5f6b5a", wagon: "#77805f", zeppelin: "#c9a66b", gunship: "#5f7a5c", carrier: "#7d8fa3", cargo: "#8a7350", mammoth: "#a5754b", archwiz: "#6a57a5", mirror: "#6a57a5", blackknight: "#565563", warlord: "#b8374a", kcannon: "#cf9f45", king: "#b8374a" };
 const BONE = "#f4efe0", STEEL = "#b9c3cc";
 const helmet = (c, hot, plume) => { pencil([[-7, -14], [-6, -23], [1, -26], [8, -22], [9, -14]], { close: true, fill: hot ? "#ffd2c4" : STEEL, seed: 21, w: 2.2, col: c, amp: 0.8 }); if (plume) pencil([[0, -26], [-5, -33], [-10, -29]], { w: 3.4, col: hot ? c : plume, seed: 22, amp: 0.8 }); };
 function person(kind, leg, act, hot) { // a stick villager facing right, feet at y = 18
@@ -2326,10 +2403,10 @@ const MACHINES = { // leg = 0 or 1: wheels, propellers and legs in motion. act =
     const c = hot ? RED : INK; ring(0, -10, 16, { fill: "#cfeef0", seed: 795, col: c, w: 2.6 }); ring(0, -11, 7, { fill: "#a8dd84", seed: 796, col: c, w: 1.8 }); g.fillStyle = "#2c2a29"; g.fillRect(-4, -14, 3, 4); g.fillRect(2, -14, 3, 4);
     pencil([[-38, 2], [-20, -7], [20, -7], [38, 2], [20, 11], [-20, 11]], { close: true, fill: hot ? HOT : COAT.saucer, seed: 797, col: c, w: 2.8 }); for (const [i, x] of [-24, -8, 8, 24].entries()) ring(x, 2, 3.6, { fill: act || i % 2 === leg ? "#f6e27a" : "#e58b7c", w: 1.6, seed: 798 + i, col: c });
   },
-  mother(leg, act, hot) {
+  mother(leg, act, hot, burn) {
     const c = hot ? RED : INK; ring(0, -28, 46, { fill: "#cfeef0", seed: 805, col: c, w: 4, flat: 0.9 }); for (const x of [-22, 0, 22]) { ring(x, -38, 10, { fill: "#a8dd84", seed: 806 + x, col: c, w: 2.2 }); g.fillStyle = "#2c2a29"; g.fillRect(x - 5, -41, 4, 6); g.fillRect(x + 2, -41, 4, 6); }
     pencil([[-118, 4], [-70, -20], [70, -20], [118, 4], [72, 30], [-72, 30]], { close: true, fill: hot ? HOT : COAT.mother, seed: 810, col: c, w: 4.4, amp: 3 }); pencil([[-100, 6], [100, 6]], { w: 2.4, col: c, seed: 811 });
-    for (let i = 0; i < 9; i++) ring(-84 + i * 21, 5, 6.5, { fill: i % 2 === leg ? "#f6e27a" : "#e58b7c", w: 2, seed: 812 + i, col: c }); pencil([[-34, 30], [34, 30], [22, 42], [-22, 42]], { close: true, fill: "#6d6a68", seed: 822, col: c, w: 3 }); crown(0, -68);
+    for (let i = 0; i < 9; i++) ring(-84 + i * 21, 5, 6.5, { fill: i % 2 === leg ? "#f6e27a" : "#e58b7c", w: 2, seed: 812 + i, col: c }); pencil([[-34, 30], [34, 30], [22, 42], [-22, 42]], { close: true, fill: "#6d6a68", seed: 822, col: c, w: 3 }); crown(0, -68); if (burn) for (const [x, y, s] of [[-84, -14, 1.2], [-40, -22, 0.9], [52, -20, 1.1], [92, -8, 1]]) flameShape(x, y, s, x);
   },
   mammoth(leg, act, hot) { // with a caveman on its back
     const c = hot ? RED : INK, f = hot ? HOT : COAT.mammoth, s = leg ? 5 : -5, thick = (p, w, col) => { pencil(p, { w: w + 4, col: c, seed: 846, amp: 0.8 }); pencil(p, { w, col, seed: 846, amp: 0.8 }); };
@@ -2380,20 +2457,43 @@ MACHINES.cargo = (leg, act, hot) => { // a wooden wagon. Soldiers inside
   const c = hot ? RED : INK, f = hot ? HOT : COAT.cargo; pencil([[-47, -40], [47, -40], [48, 4], [-48, 4]], { close: true, fill: f, seed: 937, col: c, w: 3.6 }); pencil([[-52, -40], [-40, -50], [40, -50], [52, -40]], { close: true, fill: hot ? HOT : "#5f6b5a", seed: 938, col: c, w: 3 }); for (const y of [-28, -16, -5]) pencil([[-46, y], [46, y]], { w: 1.8, col: c, seed: 939 - y });
   pencil([[-14, -36], [14, -36], [14, 3], [-14, 3]], { close: true, fill: "#2f2c2a", seed: 970, col: c, w: 2.8 }); for (const x of [-7, 7]) { ring(x, -20, 5.5, { fill: "#fbe3c8", seed: 971 + x, w: 1.8, col: c }); pencil([[x - 7, -22], [x - 4, -28], [x + 4, -28], [x + 7, -22]], { close: true, fill: "#8c9a68", seed: 972 + x, w: 1.8, col: c }); } pencil([[-56, 6], [56, 6]], { w: 4, col: c, seed: 973 }); wheels([-32, 32], 10, leg, c);
 };
-const WIDE = { train: 210, wagon: 130, cargo: 130, horse: 124, cannon: 100, truck: 104, tank: 116, plane: 100, heli: 124, saucer: 100, mother: 280, mammoth: 232, archwiz: 224, mirror: 224, blackknight: 208, warlord: 250, kcannon: 270 }, CROWN = { horse: [-2, -42], club: [1, -23], sword: [1, -23], truck: [-14, -28], tank: [-3, -34], robot: [1, -35], saucer: [0, -26], gunner: [1, -27] }; // how big the picture is, and where a boss wears its crown
+MACHINES.zeppelin = (leg, act, hot, burn) => { // a long balloon with ribs, two engines and a cabin
+  const c = hot ? RED : INK, f = hot ? HOT : burn ? "#b5583a" : COAT.zeppelin, dark = hot ? HOT : "#6b4a35"; pencil([[-96, -34], [-128, -66], [-108, -68], [-80, -46]], { close: true, fill: dark, seed: 1500, col: c, w: 3.4 }); pencil([[-96, -22], [-128, 8], [-108, 12], [-78, -12]], { close: true, fill: dark, seed: 1501, col: c, w: 3.4 });
+  pencil([[-116, -28], [-92, -50], [-50, -66], [10, -70], [66, -62], [104, -44], [118, -28], [104, -12], [66, 4], [10, 12], [-50, 8], [-92, -8]], { close: true, fill: f, seed: 1502, col: c, w: 4.2, amp: 2.4 }); for (const [y, q] of [[-49, 0.8], [-28, 1], [-8, 0.8]]) pencil([[-104 * q, -28 + (y + 28) * 0.6], [-40, y], [40, y], [108 * q, -28 + (y + 28) * 0.6]], { w: 2, col: hot ? c : "#7a5d33", seed: 1503 + y });
+  for (const x of [-62, 62]) pencil([[x, -64 + (x > 0 ? 3 : 1)], [x + 7, -28], [x, 5]], { w: 2.2, col: hot ? c : "#7a5d33", seed: 1510 + x }); ring(6, -30, 17, { fill: "#f4efe0", seed: 1514, col: c, w: 2.8 }); star(6, -30, 11, RED);
+  pencil([[-28, 12], [36, 11], [28, 30], [-20, 30]], { close: true, fill: dark, seed: 1515, col: c, w: 3.2 }); for (const x of [-12, 4, 20]) box(x - 5, 16, 9, 8, { fill: act ? "#ffe08a" : "#bfe3e6", w: 1.8, amp: 0.4, seed: 1516 + x, col: c });
+  for (const x of [-70, 58]) { pencil([[x, 4], [x, 16]], { w: 3, col: c, seed: 1520 + x }); pencil([[x - 14, 14], [x + 14, 14], [x + 14, 27], [x - 14, 27]], { close: true, fill: "#8d969d", seed: 1521 + x, col: c, w: 2.6 }); pencil(leg ? [[x + 18, 4], [x + 18, 38]] : [[x + 14, 12], [x + 22, 30]], { w: 3.4, col: c, seed: 1522 + x }); } if (burn) for (const [x, y, s] of [[-66, -64, 1.1], [-14, -72, 0.9], [48, -68, 1.2], [86, -46, 0.8]]) flameShape(x, y, s, x);
+};
+MACHINES.gunship = (leg, act, hot, burn) => { // a big, angry helicopter with a shark's mouth
+  const c = hot ? RED : INK, f = hot ? HOT : burn ? "#8a4a34" : COAT.gunship, grey = hot ? HOT : "#8d969d"; pencil([[-34, -26], [-108, -34], [-110, -22], [-30, 0]], { close: true, fill: f, seed: 1530, col: c, w: 3.6 }); pencil([[-104, -30], [-120, -58], [-104, -56], [-90, -32]], { close: true, fill: f, seed: 1531, col: c, w: 3 }); pencil(leg ? [[-128, -58], [-98, -26]] : [[-98, -58], [-128, -26]], { w: 3.4, seed: 1532, col: c });
+  pencil([[-42, -26], [-22, -44], [28, -46], [58, -30], [80, -10], [76, 6], [44, 20], [-24, 20], [-44, 4]], { close: true, fill: f, seed: 1533, col: c, w: 4, amp: 2 }); pencil([[22, -40], [42, -36], [66, -14], [40, -10], [22, -16]], { close: true, fill: "#bfe3e6", seed: 1534, col: c, w: 2.8 }); pencil([[40, -37], [44, -12]], { w: 2, col: c, seed: 1535 });
+  pencil([[78, -2], [46, 0], [50, 14], [72, 8]], { close: true, fill: "#a5382c", seed: 1536, col: c, w: 2.4 }); for (const x of [52, 60, 68]) pencil([[x, 0], [x + 3, 7], [x + 7, -1]], { close: true, fill: "#fff", seed: 1537 + x, col: c, w: 1.4, amp: 0.3 }); bolts([-30, -12, 6], 10, c); star(-12, -14, 9, RED);
+  pencil([[-24, 2], [22, 4], [18, 14], [-20, 12]], { close: true, fill: grey, seed: 1540, col: c, w: 2.8 }); for (const x of [-12, 8]) { pencil([[x - 12, 14], [x + 10, 14], [x + 10, 25], [x - 12, 25]], { close: true, fill: grey, seed: 1541 + x, col: c, w: 2.6 }); ring(x + 11, 19.5, 4, { fill: "#4c4a50", w: 1.8, seed: 1542 + x, col: c }); }
+  pencil([[-2, -46], [-2, -60]], { w: 5, col: c, seed: 1545 }); pencil(leg ? [[-104, -61], [100, -61]] : [[-58, -66], [54, -55]], { w: 4.6, col: c, seed: 1546 }); ring(-2, -61, 5, { fill: GOLD, w: 2.2, seed: 1547, col: c }); pencil([[58, 14], [act ? 88 : 80, act ? 24 : 20]], { w: 5, col: c, seed: 1548 }); ring(36, 23, 6.5, { fill: act ? "#fff3a0" : "#f4efe0", w: 2.4, seed: 1549, col: c });
+  if (burn) for (const [x, y, s] of [[-34, -40, 1], [14, -50, 0.8], [-78, -34, 0.8]]) flameShape(x, y, s, x);
+};
+MACHINES.carrier = (leg, act, hot, burn, open) => { // a flying hangar on four rotors. The doors in the middle only open to let drones out
+  const c = hot ? RED : INK, f = hot ? HOT : burn ? "#8c4a3c" : COAT.carrier, dark = hot ? HOT : "#566473"; for (const x of [-98, 98]) { pencil([[x * 0.6, -10], [x, -28]], { w: 9, col: c, seed: 1560 + x }); pencil([[x - 9, -36], [x + 9, -36], [x + 7, -18], [x - 7, -18]], { close: true, fill: dark, seed: 1561 + x, col: c, w: 2.8 }); pencil(leg ? [[x - 36, -41], [x + 36, -41]] : [[x - 18, -46], [x + 18, -36]], { w: 4, col: c, seed: 1562 + x }); }
+  pencil([[-76, -26], [-52, -44], [52, -44], [76, -26], [80, 6], [58, 26], [-58, 26], [-80, 6]], { close: true, fill: f, seed: 1565, col: c, w: 4.2, amp: 2 }); pencil([[-54, -44], [-38, -60], [38, -60], [54, -44]], { close: true, fill: dark, seed: 1566, col: c, w: 3.2 }); pencil([[0, -60], [0, -76]], { w: 3, col: c, seed: 1567 }); ring(0, -78, 5, { fill: act ? "#ffe08a" : RED, w: 2, seed: 1568, col: c });
+  if (open || burn) { pencil([[-40, -20], [40, -20], [40, 20], [-40, 20]], { close: true, fill: burn ? "#e8603a" : "#ffcf5a", seed: 1570, col: c, w: 3.4 }); for (const x of [-22, 0, 22]) { ring(x, 0, 7, { fill: "#aab4bd", w: 2, seed: 1571 + x, col: c }); ring(x, 0, 2.6, { fill: "#e0301e", w: 1, seed: 1572 + x, col: c }); } for (const m of [-1, 1]) pencil([[m * 40, -22], [m * 62, -30], [m * 62, 14], [m * 40, 21]], { close: true, fill: dark, seed: 1574 + m, col: c, w: 3 }); }
+  else { pencil([[-42, -22], [42, -22], [42, 21], [-42, 21]], { close: true, fill: grey2(hot), seed: 1575, col: c, w: 3.4 }); pencil([[0, -22], [0, 21]], { w: 3.4, col: c, seed: 1576 }); for (const y of [-12, 0, 11]) pencil([[-40, y], [40, y]], { w: 1.8, col: c, seed: 1577 + y }); bolts([-34, -10, 10, 34], -17, c); bolts([-34, -10, 10, 34], 16, c); }
+  for (const x of [-62, 62]) ring(x, -12, 7, { fill: "#e0301e", w: 2.4, seed: 1580 + x, col: c }); pencil([[-24, 26], [24, 26], [14, 37], [-14, 37]], { close: true, fill: act ? "#9be8ff" : dark, seed: 1582, col: c, w: 2.8 }); if (burn) for (const [x, y, s] of [[-56, -44, 1.1], [30, -62, 0.9], [70, -28, 1]]) flameShape(x, y, s, x);
+};
+const grey2 = hot => hot ? HOT : "#a9b6c2";
+const WIDE = { zeppelin: 280, gunship: 270, carrier: 290, train: 210, wagon: 130, cargo: 130, horse: 124, cannon: 100, truck: 104, tank: 116, plane: 100, heli: 124, saucer: 100, mother: 280, mammoth: 232, archwiz: 224, mirror: 224, blackknight: 208, warlord: 250, kcannon: 270 }, CROWN = { horse: [-2, -42], club: [1, -23], sword: [1, -23], truck: [-14, -28], tank: [-3, -34], robot: [1, -35], saucer: [0, -26], gunner: [1, -27] }; // how big the picture is, and where a boss wears its crown
 function foeArt(kind, leg, act, hot) {
   if (MACHINES[kind]) MACHINES[kind](leg, act, hot); else if (kind === "horse") horseShape(leg ? 1 : -0.6, act, hot); else if (kind === "cannon") cannonShape(act, hot); else if (kind === "dog") dogShape(leg ? 1 : -1, act, hot); else person(kind, leg ? 0.9 : -0.2, act, hot);
 }
-const SPINS = new Set(["plane", "heli", "drone", "shielder"]), BLINKS = new Set(["saucer", "mother"]);
+const SPINS = new Set(["plane", "heli", "drone", "shielder", "zeppelin", "gunship", "carrier"]), BLINKS = new Set(["saucer", "mother"]);
 const legOf = f => SPINS.has(f.kind) ? Math.floor(time * 18 + (f.id || 0)) % 2 : BLINKS.has(f.kind) ? Math.floor(time * 4) % 2 : Math.sin(f.step) > 0 ? 1 : 0;
-const lift = f => f.fall > 0 ? f.fall * 75 : f.kind === "mother" ? 46 + Math.sin(time * 1.5) * 6 : FOES[f.kind].air ? 20 + Math.sin(time * 3 + (f.id || 0)) * 4 : 0; // how high it flies
+const lift = f => f.fall > 0 ? f.fall * 75 : FOES[f.kind].air && FOES[f.kind].boss ? 46 + Math.sin(time * 1.5) * 6 - (f.weak > 0 ? 26 : 0) : FOES[f.kind].air ? 20 + Math.sin(time * 3 + (f.id || 0)) * 4 : 0; // how high it flies
 const chutePicture = () => picture("chute", 80, 90, () => { pencil([[-34, -14], [-26, -34], [0, -42], [26, -34], [34, -14], [17, -19], [0, -14], [-17, -19]], { close: true, fill: "#f4efe0", seed: 830, w: 2.8 }); for (const x of [-34, -17, 17, 34]) pencil([[x, x % 34 ? -19 : -14], [0, 30]], { w: 1.4, seed: 831 + x }); });
 const shieldPicture = () => picture("shield", 34, 40, () => { pencil([[-10, -13], [10, -13], [9, 5], [0, 15], [-9, 5]], { close: true, fill: "#5b86bd", seed: 17, w: 2.6 }); pencil([[0, -11], [0, 11]], { w: 3, col: "#f4f1ea", seed: 18 }); pencil([[-7, -3], [7, -3]], { w: 3, col: "#f4f1ea", seed: 19 }); });
 function crown(x, y) { pencil([[x - 9, y], [x - 11, y - 12], [x - 4, y - 6], [x, y - 14], [x + 4, y - 6], [x + 11, y - 12], [x + 9, y]], { close: true, fill: "#f6c945", seed: 660, w: 2, amp: 0.6 }); ring(x, y - 4, 2, { fill: RED, w: 1, seed: 661 }); }
 function goldPicture(f) { // a golden foe, drawn big. The one with the King's gold wears a crown. Bosses have their own colours
-  const leg = legOf(f), act = f.aim > 0 || f.bite > 0 || f.rush > 0 || f.act ? 1 : 0, hot = f.flash > 0 && Math.floor(time * 12) % 2 ? 1 : 0, w = WIDE[f.kind] || 96, burn = f.kind === "train" && f.phase === 3 ? 1 : 0;
-  return picture("gold" + f.kind + f.elite + leg + act + hot + burn, w * f.size, w * f.size, () => {
-    const was = COAT[f.kind]; if (!FOES[f.kind].boss) COAT[f.kind] = "#ffd34d"; g.scale(f.size, f.size); if (f.kind === "train") MACHINES.train(leg, act, hot, burn); else foeArt(f.kind, leg, act, hot); COAT[f.kind] = was; if (f.elite === 4) crown(...CROWN[f.kind] || [1, -25]);
+  const leg = legOf(f), act = f.aim > 0 || f.bite > 0 || f.rush > 0 || f.act ? 1 : 0, hot = f.flash > 0 && Math.floor(time * 12) % 2 ? 1 : 0, w = WIDE[f.kind] || 96, burn = f.elite === 3 && f.phase === 3 ? 1 : 0, open = f.kind === "carrier" && (f.weak > 0 || f.act && f.act.name === "hatch") ? 1 : 0;
+  return picture("gold" + f.kind + f.elite + leg + act + hot + burn + "o" + open, w * f.size, w * f.size, () => {
+    const was = COAT[f.kind]; if (!FOES[f.kind].boss) COAT[f.kind] = "#ffd34d"; g.scale(f.size, f.size); if (FOES[f.kind].boss) MACHINES[f.kind](leg, act, hot, burn, open); else foeArt(f.kind, leg, act, hot); COAT[f.kind] = was; if (f.elite === 4) crown(...CROWN[f.kind] || [1, -25]);
   });
 }
 function chestShape(open) { pencil([[-20, -4], [20, -4], [18, 15], [-18, 15]], { close: true, fill: "#a5713f", seed: 662, w: 2.8 }); if (open) { pencil([[-20, -5], [-24, -20], [-14, -27], [14, -27], [24, -20], [20, -5]], { close: true, fill: "#7d5836", seed: 663, w: 2.8 }); for (const x of [-11, 0, 11]) ring(x, -6, 5.5, { fill: "#f6c945", col: "#8a6412", w: 1.8, seed: 664 + x }); } else pencil([[-20, -5], [-17, -16], [17, -16], [20, -5]], { close: true, fill: "#b98a5a", seed: 663, w: 2.8 }); for (const x of [-12, 12]) pencil([[x, -3], [x, 14]], { w: 3, col: GOLD, seed: 667 + x }); box(-4, 0, 8, 8, { fill: "#f6c945", w: 1.8, amp: 0.5, seed: 669 }); }
@@ -2928,7 +3028,7 @@ const bit = o => { if (bits.length < 260) bits.push({ t: 0, vx: 0, vy: 0, ...o }
 const farAway = (x, y) => Math.abs(x - eye.x) > VW / 2 + 200 || Math.abs(y - eye.y) > VH / 2 + 200; // something a friend does, out of sight
 const lasted = () => Math.min(G.t, THE_END) - G.from, bestOf = trip => bank.best[trip] || 0; // skipped ages don't count
 function bankRun() { const t = Math.min(G.t, THE_END); bank.runs++; newBest = !G.from && t > bestOf(G.trip) && !G.won; if (!G.from && t > bestOf(G.trip)) { while (bank.best.length < G.trip) bank.best.push(0); bank.best[G.trip] = t; } save(); }
-const PHASES = { kcannon: { 2: "Here come the King's soldiers!", 3: "Furious! Now it rolls over everything" }, train: { 2: "It's full of soldiers! Watch the crossing rails", 3: "The engine is on fire, and it comes straight at you!" } };
+const PHASES = { zeppelin: { 2: "Wider carpets now, and they cross!", 3: "It's on fire, and it falls on you!" }, gunship: { 2: "Two searchlights! Soldiers jump out", 3: "Now it flies right over you, with everything it has" }, carrier: { 2: "Shield drones! And watch the turning beams", 3: "Its doors are broken off. Hit it now!" }, mother: { 2: "The beams turn faster, and it calls more aliens", 3: "Everything at once!" }, kcannon: { 2: "Here come the King's soldiers!", 3: "Furious! Now it rolls over everything" }, train: { 2: "It's full of soldiers! Watch the crossing rails", 3: "The engine is on fire, and it comes straight at you!" } };
 function happen(e) { // the rules tell us what happened
   const [k, x, y, a, b, c] = e; if (k === "prize") { if (b !== G.me) won.set(b, { ids: a, t: 0 }); return; }
   if (k === "super" && b === G.me && (loot || chests.length)) { later.push(e); return; } // the slot machine first
@@ -2946,6 +3046,7 @@ function happen(e) { // the rules tell us what happened
   if (k === "elite" && (a === 2 || a === 3)) { banner = { t: 0, say: BOSS[G.era].name + "!", sub: BOSS[G.era].say, boss: true }; shake = a > 2 ? 0.5 : 0.25; }
   else if (k === "elite" && !(banner && (banner.gold || banner.boss))) banner = { t: 0, say: a > 1 ? "THE KING'S GOLD!" : "A GOLDEN FOE!", sub: a > 1 ? "The biggest treasure of the journey. Don't let it get away" : "Beat it to open its treasure chest" };
   if (k === "phase") { shake = 0.4; banner = { t: 0.6, small: (PHASES[a] || {})[b] || (b > 2 ? "One third left. Now it's furious!" : "One third gone!") }; for (let i = 0; i < 10; i++) bit({ k: "smoke", x, y: y - 20, vx: Math.cos(i * 0.63) * 190, vy: Math.sin(i * 0.63) * 150, life: 0.6 }); }
+  if (k === "beams") shake = Math.max(shake, 0.2);
   if (k === "charge") for (let i = 0; i < 6; i++) bit({ k: "smoke", dust: true, x, y: y + 14, vx: Math.cos(i) * 90, vy: Math.sin(i) * 50, life: 0.4 });
   if (k === "cleave") { bit({ k: "arc", x, y, a, r: b, life: 0.28, col: "#aeb4bd" }); if (!farAway(x, y)) shake = Math.max(shake, 0.12); }
   if (k === "miss") bit({ k: "text", x, y: y - 44, vy: -46, life: 0.7, say: "Missed!", col: "#6b5a8e" });
@@ -3065,8 +3166,15 @@ function drawTrain(o) { // the picture leans with the rails
 }
 function drawAct(f) { // on the ground: where a boss is about to hit
   const { name, t, a: [a, b, c, e] } = f.act; g.save(); g.translate(f.x, f.y); g.fillStyle = "rgba(194,56,46,.17)"; g.strokeStyle = RED; g.lineWidth = 3;
-  if ((name === "charge" || name === "roll") && t < b) { const far = c * e + f.r, r = f.r; g.rotate(a); g.fillRect(0, -r, far, r * 2); g.fillRect(0, -r, far * t / b, r * 2); g.setLineDash([14, 9]); g.beginPath(); g.moveTo(0, -r); g.lineTo(far, -r); g.moveTo(0, r); g.lineTo(far, r); g.stroke(); }
+  if ((name === "charge" || name === "roll" || name === "fly" && f.act.a[4]) && t < b) { const far = c * e + f.r, r = f.r; g.rotate(a); g.fillRect(0, -r, far, r * 2); g.fillRect(0, -r, far * t / b, r * 2); g.setLineDash([14, 9]); g.beginPath(); g.moveTo(0, -r); g.lineTo(far, -r); g.moveTo(0, r); g.lineTo(far, r); g.stroke(); }
   if (name === "slam") for (const r of [b, b * Math.min(1, t / a)]) { g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fill(); g.stroke(); }
+  if (name === "guns" && t < b) for (const r of [470, 470 * t / b]) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a - 0.56, a + 0.56); g.closePath(); g.fill(); }
+  if (name === "hatch") { const q = time * 1.4 % 1; g.strokeStyle = GOLD; g.globalAlpha = 1 - q; g.beginPath(); g.ellipse(0, 26, 60 + q * 60, 20 + q * 20, 0, 0, 6.3); g.stroke(); }
+  if (name === "light" && f.act.at) for (const [x, y] of f.act.at) { // the searchlight: a cone, and a bright spot on the ground
+    const dx = x - f.x, dy = y - f.y, q = Math.atan2(dy + lift(f), dx), r = 74; g.fillStyle = "rgba(255,236,130,.26)"; g.beginPath(); g.moveTo(0, -lift(f) + 20); g.lineTo(dx - Math.sin(q) * r, dy + Math.cos(q) * r * 0.8); g.lineTo(dx + Math.sin(q) * r, dy - Math.cos(q) * r * 0.8); g.fill(); g.fillStyle = "rgba(255,240,140,.5)"; g.beginPath(); g.ellipse(dx, dy, r, r * 0.85, 0, 0, 6.3); g.fill(); g.strokeStyle = "#d9a520"; g.lineWidth = 3; g.setLineDash([10, 7]); g.stroke(); g.setLineDash([]);
+  }
+  if (name === "spin") { const n = c, far = f.act.a[6], on = t >= b, now = f.act.now ?? a, w = on ? 13 : 4; for (let i = 0; i < n; i++) { g.save(); g.rotate(now + i * 6.2832 / n); if (on) { g.fillStyle = "rgba(120,215,120,.35)"; g.fillRect(f.r * 0.5, -w - 7, far - f.r * 0.5, w * 2 + 14); g.fillStyle = f.kind === "carrier" ? "#8fe3ff" : "#c8ff8a"; g.fillRect(f.r * 0.5, -w * 0.6, far - f.r * 0.5, w * 1.2); g.fillStyle = "#fff"; g.fillRect(f.r * 0.5, -3, far - f.r * 0.5, 6); } else { g.fillStyle = "rgba(194,56,46,.17)"; g.fillRect(f.r * 0.5, -13, far - f.r * 0.5, 26); g.fillStyle = RED; g.fillRect(f.r * 0.5, -1.5, (far - f.r * 0.5) * t / b, 3); } g.restore(); }
+    const s = Math.sign(e), m = 120; g.strokeStyle = RED; g.lineWidth = 5; g.beginPath(); for (let i = 0; i <= 10; i++) { const q = now + s * i * 0.05; g[i ? "lineTo" : "moveTo"](Math.cos(q) * m, Math.sin(q) * m); } const q = now + s * 0.5, x = Math.cos(q) * m, y = Math.sin(q) * m, h = q + s * 1.571; g.moveTo(x + Math.cos(h + 2.5) * 16, y + Math.sin(h + 2.5) * 16); g.lineTo(x, y); g.lineTo(x + Math.cos(h - 2.5) * 16, y + Math.sin(h - 2.5) * 16); if (!on) g.stroke(); } /* the arrow: which way they turn */
   if (name === "swing" && t < 0.62) for (const r of [b, b * t / 0.62]) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a - 0.95, a + 0.95); g.closePath(); g.fill(); g.stroke(); }
   g.restore();
 }
@@ -3126,7 +3234,7 @@ function drawField() {
     if (o.type === "cloud") { drawCloud(o); continue; } if (o.kind !== "mirror") { g.fillStyle = "rgba(59,56,54,.13)"; g.beginPath(); g.ellipse(o.x, o.y + 19, me ? 24 : (o.r || 12) + 1, 5, 0, 0, 6.3); g.fill(); }
     if (me) drawPlayer(o);
     else if (o.elite && FOES[o.kind].boss) {
-      const high = { mother: 130, mammoth: 104, archwiz: 108, blackknight: 84, warlord: 112, kcannon: 108, train: 120 }[o.kind], ship = o.kind === "mother"; g.fillStyle = "rgba(59,56,54,.2)"; g.beginPath(); g.ellipse(o.x, o.y + (ship ? 30 : 19), ship ? 96 : o.r * 1.35, ship ? 26 : 10, 0, 0, 6.3); g.fill(); if (o.kind === "train") drawTrain(o); else stamp(goldPicture(o), o.x + (o.weak > 0 ? Math.sin(time * 30) * 1.5 : 0), o.y - lift(o), o.face);
+      const high = { zeppelin: 128, gunship: 120, carrier: 136, mother: 130, mammoth: 104, archwiz: 108, blackknight: 84, warlord: 112, kcannon: 108, train: 120 }[o.kind], ship = FOES[o.kind].air; g.fillStyle = "rgba(59,56,54,.2)"; g.beginPath(); g.ellipse(o.x, o.y + (ship ? 30 : 19), ship ? 96 : o.r * 1.35, ship ? 26 : 10, 0, 0, 6.3); g.fill(); if (o.kind === "train") drawTrain(o); else stamp(goldPicture(o), o.x + (o.weak > 0 ? Math.sin(time * 30) * 1.5 : 0), o.y - lift(o), o.face);
       if (o.weak > 0) for (let i = 0; i < 4; i++) { const a = time * 4 + i * 1.571; write("*", o.x + Math.cos(a) * 34, o.y - high + 12 + Math.sin(a) * 9, 32, { col: GOLD, bold: true }); } else if (o.stun > 0) write("*", o.x, o.y - high, 30, { col: GOLD, bold: true }); else if (o.act) write("!", o.x, o.y - high, 34, { col: RED, bold: true }); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, o.y - high - 12, 1);
     }
     else if (o.elite) { // golden, with a glow and always a health bar
@@ -3173,10 +3281,13 @@ function drawField() {
   else if (s.boom && (s.kind === "archwiz" || s.kind === "warlord")) { // straight down from the sky
     const q = 1 - s.life / boomLife(s), x = s.x + s.vx * s.life, y = s.y + s.vy * s.life - 340 * (1 - q); g.globalAlpha = Math.min(1, q * 4); if (s.kind === "archwiz") stamp(picture("starfall", 60, 80, () => { pencil([[-8, 6], [-4, -34], [0, -14], [5, -36], [9, 6]], { close: true, fill: "#c9b3f2", col: "#5a3fa0", w: 2, seed: 915 }); star(0, 12, 17, "#f6d766"); }), x, y); else { g.save(); g.translate(x, y); g.rotate(1.57); for (const [a, b] of [[0, 0], [-18, 15], [-26, -14]]) stamp(dartPicture("foearrow"), a, b); g.restore(); } g.globalAlpha = 1;
   }
+  else if (s.boom && s.kind === "zeppelin") { const x = s.x + s.vx * s.life, y = s.y + s.vy * s.life, q = Math.min(1, s.life / 0.45); if (q < 1) stamp(picture("bigbomb", 44, 60, () => { pencil([[-8, -14], [-11, -25], [11, -25], [8, -14]], { close: true, fill: "#8d969d", w: 2.4, seed: 1590 }); pencil([[-10, -14], [10, -14], [12, 6], [0, 21], [-12, 6]], { close: true, fill: "#4c4a50", w: 2.8, seed: 1591 }); pencil([[-11, -4], [11, -4]], { w: 3, col: RED, seed: 1592 }); }), x, y - 100 * q); }
+  else if (s.boom && s.kind === "gunship") { const x = s.vx * s.life, y = s.vy * s.life, q = Math.max(0, Math.min(1, 1 - s.life / boomLife(s))), h = 40 * (1 - q); if (s.life < 0.9) { g.save(); g.translate(s.x, s.y - h); g.rotate(Math.atan2(y + h, x)); stamp(picture("rocket", 64, 34, () => { flameShape(-22, 0, 0.6, 3); pencil([[-14, -5], [10, -5], [21, 0], [10, 5], [-14, 5]], { close: true, fill: "#e9e2d2", w: 2.2, seed: 1593 }); pencil([[10, -5], [21, 0], [10, 5]], { close: true, fill: RED, w: 2, seed: 1594 }); for (const m of [-1, 1]) pencil([[-14, 4 * m], [-20, 11 * m], [-6, 5 * m]], { close: true, fill: RED, w: 1.8, seed: 1595 + m }); }), 0, 0); g.restore(); } }
+  else if (s.boom && s.kind === "carrier") { const q = 1 - s.life / boomLife(s), x = s.x + s.vx * s.life, y = s.y + s.vy * s.life; if (q < 0.7) continue; const k = (q - 0.7) / 0.3; g.fillStyle = "#8fe3ff"; g.globalAlpha = 0.5 + k * 0.4; g.fillRect(x - 4 - k * 9, y - 420, 8 + k * 18, 420); g.fillStyle = "#fff"; g.fillRect(x - 2 - k * 3, y - 420, 4 + k * 6, 420); g.globalAlpha = 1; } /* a zap */
   else if (s.boom && (s.kind === "saucer" || s.kind === "mother")) { const q = 1 - s.life / boomLife(s), x = s.x + s.vx * s.life, y = s.y + s.vy * s.life; if (q < 0.55) continue; const k = (q - 0.55) / 0.45; g.globalAlpha = 0.25 + k * 0.45; g.fillStyle = "#b9f08a"; g.beginPath(); g.moveTo(x - 8, y - 420); g.lineTo(x + 8, y - 420); g.lineTo(x + s.boom * k, y); g.lineTo(x - s.boom * k, y); g.fill(); g.globalAlpha = 1; } // a beam from above
   else if (s.boom && s.kind === "plane") { const q = 1 - s.life / boomLife(s); g.save(); g.translate(s.x, s.y - 24 * (1 - q * q)); g.rotate(s.vx > 0 ? 0.4 + q : -0.4 - q); stamp(picture("bomb", 30, 40, () => { pencil([[-5, -9], [-7, -16], [7, -16], [5, -9]], { close: true, fill: "#8d969d", w: 2, seed: 650 }); pencil([[-7, -9], [7, -9], [8, 4], [0, 14], [-8, 4]], { close: true, fill: "#4c4a50", w: 2.4, seed: 651 }); }), 0, 0); g.restore(); }
   else if (s.boom) { const q = 1 - s.life / boomLife(s); stamp(picture("cannonball", 30, 30, () => ring(0, 0, 10, { fill: "#4c4a50", w: 2.6, seed: 641 })), s.x, s.y - Math.sin(q * 3.14) * 120); }
-  else if (s.kind === "gunner" || s.kind === "wagon" || s.kind === "heli" || s.kind === "alien") { g.save(); g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx)); stamp(dartPicture(s.kind === "alien" ? "ray" : "tracer"), 0, 0); g.restore(); }
+  else if (s.kind === "gunner" || s.kind === "wagon" || s.kind === "heli" || s.kind === "gunship" || s.kind === "alien") { g.save(); g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx)); stamp(dartPicture(s.kind === "alien" ? "ray" : "tracer"), 0, 0); g.restore(); }
   else if (s.kind === "mother") stamp(picture("orb2", 36, 36, () => { ring(0, 0, 11, { fill: "#a8dd84", col: "#4f8a35", w: 2.6, seed: 123 }); ring(-2, -2, 4, { fill: "#f2ffe6", w: 0 }); }), s.x, s.y);
   else if (s.kind === "archer" || s.kind === "musket") { g.save(); g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx)); stamp(dartPicture(s.kind === "archer" ? "foearrow" : "shot"), 0, 0); g.restore(); }
   else stamp(s.kind === "rock" ? picture("stone1", 24, 24, () => ring(0, 0, 7, { fill: "#a59d92", w: 2.4, seed: 122 })) : picture("orb", 36, 36, () => { ring(0, 0, 11, { fill: "#a88be0", col: "#5a3fa0", w: 2.6, seed: 123 }); ring(-2, -2, 4, { fill: "#efe6ff", w: 0 }); }), s.x, s.y);
@@ -3382,8 +3493,8 @@ function pick(i) { // 9 = deal other cards
   if (!Rules.choose(G, i)) return; guard = G.choices ? 0.35 : 0; behind = 0; }
 function drawPause() { shade(); drawPairs(548); write("PAUSED", VW / 2, 190, 48, { bold: true }); button("KEEP GOING", VW / 2, 280, 280, 64, () => { state = "play"; behind = 0; }); button(muted ? "SOUND: OFF" : "SOUND: ON", VW / 2 - 110, 360, 210, 64, () => { muted = !muted; }, { size: 20 }); musicButton(VW / 2 + 110, 360, 210, 64); button("GIVE UP", VW / 2, 440, 280, 64, () => { G.over = true; happen(["over", 0, 0]); }); }
 function drawOver() {
-  shade(); const mid = VW / 2, age = Rules.ageOf(G), low = G.boss && G.ended && !G.won ? Math.max(1, Math.round(G.boss.hp / G.boss.max * 100)) : 0; write(G.won ? "YOU WIN!" : G.mates.length ? "They got you all." : "They got you.", mid, G.won ? 88 : 118, G.won ? 56 : 46, { bold: true, col: G.won ? "#a87408" : undefined });
-  if (G.won) { write(`${BOSS[G.era].name} is beaten!`, mid, 124, 22, { bold: true, col: RED }); write(opened ? `${G.trip + 1 < TRIPS.length ? `Journey ${G.trip + 2} is open, and it's harder! ` : ""}New things to buy in the store!` : G.from ? "Now do it from the first age!" : "The monsters rule the world!", mid, 160, 21, { bold: true, col: opened ? "#33803d" : INK, max: VW - 60 }); }
+  shade(); const mid = VW / 2, age = Rules.ageOf(G), low = G.boss && G.ended && !G.won ? Math.max(1, Math.round(G.boss.hp / G.boss.max * 100)) : 0; const last = G.won && G.trip === TRIPS.length - 1; write(last ? "THE EARTH IS YOURS!" : G.won ? "YOU WIN!" : G.mates.length ? "They got you all." : "They got you.", mid, G.won ? 88 : 118, G.won ? 56 : 46, { bold: true, col: G.won ? "#a87408" : undefined });
+  if (G.won) { write(`${BOSS[G.era].name} is beaten!`, mid, 124, 22, { bold: true, col: RED }); write(last ? opened ? "Clubs, castles, tanks and saucers: you beat them all. The monsters rule the world!" : "The monsters still rule the world!" : opened ? `${G.trip + 1 < TRIPS.length ? `Journey ${G.trip + 2} is open, and it's harder! ` : ""}New things to buy in the store!` : G.from ? "Now do it from the first age!" : "The monsters rule the world!", mid, 160, 21, { bold: true, col: opened ? "#33803d" : INK, max: VW - 60 }); }
   else if (low) { write(`${BOSS[G.era].name} had ${low}% of its health left`, mid, 160, 22, { bold: true, col: RED }); }
   else write(newBest ? "Your longest run yet!" : bestOf(G.trip) ? `Longest run: ${clock(bestOf(G.trip))}` : "", mid, 160, 20, { col: newBest ? "#a87408" : SOFT, bold: newBest });
   [["You lasted", clock(lasted())], ["Villagers beaten", G.kills], ["Level", G.level], ["Coins found", G.coins]].forEach(([a, b], i) => { write(a, mid - 20, 226 + i * 38, 22, { align: "right" }); write(String(b), mid + 20, 226 + i * 38, 24, { align: "left", bold: true }); });
@@ -3456,7 +3567,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 17; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 18; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored

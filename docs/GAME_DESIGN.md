@@ -2,7 +2,7 @@
 
 Working title. **[You]** marks what you specified. **[Proposed]** marks a suggestion that is open to change. All numbers are starting points for tuning.
 
-**Journeys, bosses, crimson skills and the town** are in [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md). The first two journeys are built. This document describes everything else as it is now.
+**Journeys, bosses, crimson skills and the town** are in [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md). All six journeys are built. This document describes everything else as it is now.
 
 ## 1. The game in brief
 
@@ -12,7 +12,7 @@ You are the monster. Villagers pour in to kill you, and the longer you survive, 
 - Seven monsters, each with its own skills plus a shared set anyone can pick **[You]**
 - The Necromancer is the strongest of them **[You]**
 - Long game with slow upgrades **[You]**
-- A full run takes 20 minutes: 5 ages of 4 minutes, then the last boss. There will be 6 journeys, each starting one age later **[You]**
+- A full run takes 20 minutes: 5 ages of 4 minutes, then the last boss. There are 6 journeys, each starting one age later. Beating the Mothership at the end of the sixth is the true ending **[You]**
 
 ### Rules for later decisions
 
@@ -420,7 +420,7 @@ Your technology order is kept, spread over 10 eras. A journey covers 5 of them, 
   - Robots just keep walking. Aliens blink from place to place. Saucers hover and shoot a beam down into a red circle.
 - Older foes thin out as new ones arrive, and a few linger for comedy.
 - The map ages too: caves become a village, then a castle, a factory and a neon city.
-- **Beating the last boss of a journey wins the run and opens the next journey [You].** The bosses of ages 1 to 6 are built. Those of 7 to 10 come with journeys 3 to 6.
+- **Beating the last boss of a journey wins the run and opens the next journey [You].** The bosses of all ten ages are built.
 - **Each era starts calmer and builds up [You].** New foes hit harder, so from the Village on an era starts with half the normal number of foes, is back to normal after a minute, and reaches 1.2 times before the last wave. The tight mobs shrink the same way, and no golden foe comes in the first 45 seconds. The numbers are `build` and `eliteLate` in `TUNE`. **[Numbers proposed]**
 
 ### Look [You]
@@ -591,7 +591,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 
 ## 9. Build order [Proposed]
 
-**Status:** all seven monsters can be played, alone or in a group of up to 5, in the first two journeys (ages 1 to 6). What comes next is in section 8 of [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md).
+**Status:** all seven monsters can be played, alone or in a group of up to 5, in all six journeys (ages 1 to 10). What comes next is in section 8 of [FIVE_AGES_DESIGN.md](FIVE_AGES_DESIGN.md).
 
 **What differs from the tables above, after testing:**
 

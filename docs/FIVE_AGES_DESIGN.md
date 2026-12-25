@@ -1,6 +1,6 @@
 # Five ages at a time: design update
 
-**Journeys 1 and 2 are built and live.** This replaces the matching parts of [GAME_DESIGN.md](GAME_DESIGN.md). **[You]** marks what you specified, **[Proposed]** what I filled in. Numbers are starting points for the balance bot.
+**All six journeys are built and live.** This replaces the matching parts of [GAME_DESIGN.md](GAME_DESIGN.md). **[You]** marks what you specified, **[Proposed]** what I filled in. Numbers are starting points for the balance bot.
 
 ## 1. In brief
 
@@ -54,10 +54,10 @@ So the King's Cannon is a wall in journey 1, and a tough but fair stop on the wa
 | 4 Cavalry | **Warlord** | Calls lines of riders that sweep across the screen. Volleys of arrows | Stand in the gap between the riders |
 | 5 Gunpowder | **The King's Cannon** | See below | Protect the town, keep moving |
 | 6 Rapid Fire | **Armoured Train** | See below | Wreck it wagon by wagon |
-| 7 Biplanes | **Zeppelin** | Carpets of bombs, sends out biplanes | Hit the engines |
-| 8 Helicopters | **Gunship** | Circles you with a searchlight. Rockets go where the light is | Stay out of the light |
-| 9 Drones | **Drone Carrier** | Only open to hits while its drones are out | Break the swarm, then strike |
-| 10 Saucers | **Mothership** | As today, with a third phase | Everything at once |
+| 7 Biplanes | **Zeppelin** | Flies over you and drops carpets of bombs, sends out biplanes. In the last third it burns and dives at you | Step out of the marked strip, hit it while it turns around |
+| 8 Helicopters | **Gunship** | Circles you with a searchlight. Rockets go where the light is. Two lights in the second third, and in the last it also flies right over you | Stay out of the light |
+| 9 Drones | **Drone Carrier** | Takes a quarter of the damage while its doors are shut. Opens them to send out drones, and zaps from above. Then turning beams, and in the last third the doors are broken off | Break the swarm, then strike |
+| 10 Saucers | **Mothership** | Rings of light, beams from above, aliens. Then turning beams, and in the last third everything at once | Keep moving with the turning beams. Beating it is the true ending |
 
 ### The King's Cannon, final form (journey 1)
 
@@ -117,7 +117,18 @@ Ten bot careers (one monster, solo, from an empty store, two for each monster):
 
 From an empty store, the Necromancer needs 0.7 to 2.0 hours to beat him and 2 of 4 bots did it at the first meeting. The Vampire needs 0.9 to 2.5 hours (1 of 4 at the first meeting), the Witch about 2.6 to 3.5.
 
-In the tables above, hours are counted from the start of journey 2. Won fights took 1 to 5 minutes. The Dwarf has it easiest, the Ogre takes longest.
+**Journeys 3 to 6** (solo, one bot career of 4 to 6 runs for each monster, starting with every basic upgrade at level 3, 4, 5 and 6, and the advanced ones two lower):
+
+| Journey | Last boss | Reached it | Beat it |
+|---|---|---|---|
+| 3 | Zeppelin | Evil Dwarf, Necromancer, Vampire in run 3 to 5, Ogre in run 3. Dragon, Evil Scientist, Witch not within 6 runs | 3 at the first meeting |
+| 4 | Gunship | All 7, in run 1 to 5 | 3 at the first meeting, 3 at the second. The Ogre not within 6 runs |
+| 5 | Drone Carrier | All 5 tried, in run 1 to 3 | Necromancer and Vampire at the first meeting, Dragon at the second. Evil Scientist and Ogre not within 4 runs |
+| 6 | Mothership | All 4 tried, in run 1 or 2 | Dragon and Witch at the second meeting, Evil Scientist at the third. The Ogre not within 5 runs |
+
+Afterwards the Zeppelin got about a tenth more health and hits a tenth harder. With a store at level 4, bots that start in the last age beat the old one in 17 of 26 meetings, and a version a bit stronger than the present one in 13 of 26. Groups of three (Dragon, Evil Dwarf, Necromancer) with a store one level higher, tried once for each journey before the last changes, won all four fights in 1:25 to 3:45. Journeys 1 and 2 play exactly as before.
+
+In the tables for journey 2, hours are counted from its start. Won fights took 1 to 5 minutes. The Dwarf has it easiest, the Ogre takes longest.
 
 The bot dodges well, so players probably need a little longer. Groups have only been tried with a well-filled store (level 4 or 5): they won all 6 games, in about 1:05 to 1:25.
 
@@ -125,7 +136,9 @@ The bot dodges well, so players probably need a little longer. Groups have only 
 
 ## 4. How the difficulty works
 
-**An age is equally hard in every journey**, except at the start (see below). Cavalry foes are as strong in journey 2 as in journey 1. What changes is you: you've had 8 minutes to grow by then, not 12.
+**Journeys 1 and 2: an age is equally hard in both**, except at the start (see below). Cavalry foes are as strong in journey 2 as in journey 1. What changes is you: you've had 8 minutes to grow by then, not 12.
+
+**From journey 3 on, a journey starts less than a whole age harder than the one before. [Proposed]** With a whole age each time, players in journeys 4 to 6 died in the first 5 minutes, whatever they had bought. The numbers are `later` in `TUNE`. In journeys 3 and 4 foes also hit softer at the start, by 40% and 45%, and reach full strength at 14:00 (`young`), because the Warlord's riders and the musketeers come before you have grown.
 
 I tried this on a copy of the game with 4-minute ages and starts from nothing. There were 4 to 6 bot runs for each monster, without the new bosses, so these are rough:
 
@@ -145,7 +158,7 @@ Your idea holds: with the same store, a run that starts in age 2 ends 2 to 6 min
 3. **The first age got easier,** because it now lasts a minute longer. The Mammoth Rider at 3:00 should bring an empty-store run back to about 4:30.
 4. **Journey 2 is close to the limit of today's store.** With 1.5 times the gem cost, everything bought still ended at 14:53 to 17:56. The new top skills will help, but later journeys need more. So each journey you beat **opens 2 more levels of every basic and advanced store upgrade**. **[Proposed]**
 
-**The start of a later journey is gentler. [Proposed]** With nothing but your first skill, the real Village killed most monsters in one or two minutes, even with the store of someone who had just won journey 1. So a later journey starts at a fifth of its extra difficulty and has all of it after 7 minutes, and levels get to their full price by level 12. The numbers are `gentle` in `TUNE`.
+**The start of a later journey is gentler. [Proposed]** With nothing but your first skill, the real Village killed most monsters in one or two minutes, even with the store of someone who had just won journey 1. So a later journey starts at a fifth of its extra difficulty and has all of it after 7 minutes, and levels get to their full price by level 12. From journey 3 on, the gentle start lasts 100 seconds longer for each journey. The numbers are `gentle` in `TUNE`.
 
 ## 5. Maxed skills by journey
 
@@ -153,9 +166,9 @@ The rule stays the same: an active and its partner both at full rank turn into t
 
 - **Journey 1:** today's gold versions.
 - **Journey 2 (built for the 23 marked skills):** the first pair you finish gets a new **crimson** version instead. It does something new and looks different, it isn't just stronger. Every player can have **one**; all later pairs turn gold. **[You]**
-- **Journey 3:** the same, with **two** crimson ones for each player: whichever you finish first. **[You]** The rule is in the game already and waits for the journey.
+- **Journey 3:** the same, with **two** crimson ones for each player: whichever you finish first. **[You]**
 - **How it works:** pairs without a crimson version turn gold and don't use up your red one. The cards and the pause screen show in red what can still turn crimson. A checkpoint remembers which one it was.
-- **Journeys 3 to 6:** at first they use the same crimson versions, 15% stronger for each journey. From journey 4 on the limit stays at two until we decide otherwise. New ones get designed after you've played journey 2. **[Proposed]**
+- **Journeys 3 to 6:** they use the same crimson versions. Every red skill you have also makes all your damage 6% higher in journey 3, 12% in journey 4, 18% in journey 5 and 24% in journey 6 (`redder` in `TUNE`). The limit stays at two until we decide otherwise. **[Proposed]**
 
 **What this replaces [You]:** the late skills, the 2 + 2 extra slots from Gunpowder on, and the building levels that came with them. Everybody has 5 active and 5 passive slots for the whole game. The work isn't lost: rockets, ghosts, falling fire, the death ray, the thrown trees, the steam tank, the airship and the great cannon come back below as crimson versions (marked ♻).
 
@@ -295,7 +308,7 @@ Each step gets tested with the bot and published, so you can try it on the iPads
 | **5** | The other 21 crimson versions | Every pair is worth finishing |
 | **6** | Journeys 3 to 6 and their bosses, more store levels | The long road to the Mothership |
 
-**Steps 1 to 4 are live.** Next is step 5.
+**Steps 1 to 4 and 6 are live.** Step 5 is still open.
 
 ## 9. Decisions
 

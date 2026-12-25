@@ -1,6 +1,6 @@
 # Survival as a Monster
 
-You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. Survive five ages and beat the last boss, which opens the next journey: the first goes from clubs to cannons, the second from pitchforks to machine guns. Play alone or in a group of up to 5, as a Dragon, Necromancer, Evil Dwarf, Evil Scientist, Ogre, Vampire or Witch.
+You are the monster. Townsfolk pour in from every side, and they keep getting better weapons. Survive five ages and beat the last boss, which opens the next journey: the first goes from clubs to cannons, the sixth from machine guns to flying saucers. Beat all six and the monsters rule the world. Play alone or in a group of up to 5, as a Dragon, Necromancer, Evil Dwarf, Evil Scientist, Ogre, Vampire or Witch.
 
 ## Play
 
@@ -9,7 +9,7 @@ You are the monster. Townsfolk pour in from every side, and they keep getting be
 - **Move:** WASD, or the joystick on phones and tablets
 - **Skills:** tap the buttons on screen
 - **Level up:** collect gems, then pick one of three cards
-- **Super versions:** get a skill and its partner both to rank 6. They turn gold. In the second journey the first one you finish turns red and does something new, in the third the first two
+- **Super versions:** get a skill and its partner both to rank 6. They turn gold. In the second journey the first one you finish turns red and does something new, from the third on the first two
 - **Golden foes and bosses:** beat one to open its treasure chest; everybody in the group wins upgrades
 - **Win:** beat the last boss, which arrives at 20:00
 - **Store:** spend coins on upgrades you keep
