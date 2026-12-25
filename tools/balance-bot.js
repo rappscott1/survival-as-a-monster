@@ -20,10 +20,10 @@ const R = new Function(rules + "\nreturn Rules;")();
 const runs = +opt("runs", 100), picks = opt("picks", "smart"), from = +opt("from", 0), limit = +opt("limit", 40) * 60;
 
 const team = opt("team") ? opt("team").split(",") : null, kindOf = opt("kind", "dragon");
-const LIKES = { dragon: ["balls", "breath", "dive", "power", "boom", "axe", "egg", "nest", "catapult", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "stomp", "rush", "hook", "drum", "catapult", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls", "crusher", "momentum"],
-  necro: ["skel", "wail", "boom", "power", "golem", "crypt", "sword", "legion", "catapult", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "axe", "walk", "regen", "wall"],
-  dwarf: ["tower", "keg", "catapult", "axe", "power", "wall", "mason", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
-  sci: ["aura", "dyna", "power", "boom", "storm", "creature", "coil", "catapult", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
+const LIKES = { dragon: ["balls", "breath", "dive", "power", "skyfire", "rockets", "balloon", "pierce", "gun", "steel", "scope", "boom", "axe", "egg", "nest", "catapult", "quick", "ground", "tail", "health", "buffet", "bond", "walk", "regen"], ogre: ["axe", "club", "power", "trunk", "rockets", "balloon", "pierce", "gun", "steel", "scope", "stomp", "rush", "hook", "drum", "catapult", "hands", "quick", "hide", "boulder", "boom", "temper", "health", "roar", "walk", "regen", "balls", "crusher", "momentum"],
+  necro: ["skel", "wail", "boom", "power", "souls", "rockets", "balloon", "pierce", "gun", "steel", "scope", "golem", "crypt", "sword", "legion", "catapult", "burst", "quick", "grasp", "archers", "harvest", "bones", "health", "pact", "mark", "axe", "walk", "regen", "wall"],
+  dwarf: ["tower", "keg", "catapult", "axe", "power", "gun", "steel", "steamer", "rockets", "pierce", "balloon", "scope", "wall", "mason", "rivet", "pick", "quick", "builder", "forge", "mole", "traps", "over", "health", "flak", "pack", "turf", "walk", "regen", "balls"],
+  sci: ["aura", "dyna", "power", "laser", "rockets", "balloon", "pierce", "gun", "steel", "scope", "boom", "storm", "creature", "coil", "catapult", "quick", "bang", "overload", "static", "notes", "health", "mutagen", "unstable", "balls", "walk", "regen", "igor", "wall"] };
 const REACH = { ogre: 62, necro: 66, dwarf: 62, sci: 82, dragon: 95 }; // how close to a foe it likes to be
 function pick(G, rand) {
   if (picks === "random") return Math.floor(rand() * G.choices.length);

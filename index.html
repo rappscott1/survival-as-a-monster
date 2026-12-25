@@ -48,6 +48,7 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   baseReach: 170,      // buildings help everybody this close
   mend: [75, 0.015],   // a monster this close to a building repairs this part of its health every second
   topLevel: 4,         // how far a building can be improved
+  modern: { age: 4, slots: 2, levels: 2, start: 3, offer: 4, hp: 0.5, hit: 0.15 }, // from this age on (4 = gunpowder): more slots of each kind, more levels for buildings, new ones start at this level, and the late skills (age: in SKILLS) come up this many times as often until you have them. In this age and every later one, buildings get this much more health and damage
   workNear: 130,       // you improve a building this close to you
   better: { hp: 0.2, hit: 0.1, reach: 0.06, help: 0.12 }, // what each level adds to a building
   fort: [3, 5, 8],     // this many buildings close together make a camp, a fort and a castle
@@ -58,7 +59,7 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   core: [3, 2],        // and so do the must-haves of each monster (CORE): [new ones, upgrades]
   partner: [0.5, 0.75], // chance that a lottery offers the missing partner of an active you have: [any, a must-have of your monster]
   pair: [3, 2],        // cards that fit a pair come up more often: [a new active whose partner you have, upgrades when you have both]
-  slots: 5,            // active slots, and also passive slots
+  slots: 5,            // active slots, and also passive slots. Later you get more: see modern
   maxRank: 8,          // both halves of a pair need this for the super version
   upgrades: 3,         // on level-up cards, skills you own come up this many times as often as new ones
   strong: 1.3,         // a shared skill that suits your monster
@@ -152,11 +153,14 @@ const KIN = { // helpers and things you build. seen = foes this close go for it.
   creature: { r: 18, seen: 110, block: true, hp: 300, speed: 132, reach: 32, gap: 0.95, hit: 20, splash: 46, push: 140 },
   mutant:   { r: 12, seen: 60, block: true, hp: 40, speed: 150, reach: 23, gap: 0.7, hit: 8, life: 10 },
   igor:     { r: 10, seen: 0, hp: 1 },
+  steamer:  { r: 20, seen: 120, block: true, hp: 330, speed: 112, reach: 240, gap: 0.6, hit: 15, dart: "flak" },
+  balloon:  { r: 16, seen: 0, hp: 1 },
   tower:    { r: 15, seen: 70, block: true, struct: true, hp: 100, reach: 290, gap: 0.6, hit: 8, dart: "bolt" },
   flak:     { r: 15, seen: 70, block: true, struct: true, hp: 100, reach: 290, gap: 1, hit: 12, dart: "flak" },
   wall:     { r: 9, seen: 70, block: true, struct: true, hp: 95, reach: 230, gap: 1.2, hit: 6, dart: "bolt" },
   catapult: { r: 16, seen: 70, block: true, struct: true, hp: 95, reach: 340, gap: 2.8, hit: 13 },
   bones:    { r: 9, seen: 80, block: true, hp: 120 },
+  gun:      { r: 18, seen: 70, block: true, struct: true, hp: 150, reach: 430, gap: 2.6, hit: 42 },
   // base = also helps every monster and building near it, a friend's too: how much at rank r
   nest:     { r: 17, seen: 70, block: true, struct: true, hp: 130, base: r => 0.05 + 0.02 * r },  // hit harder
   crypt:    { r: 17, seen: 70, block: true, struct: true, hp: 130, base: r => 0.1 + 0.1 * r },    // heal this much a second
@@ -171,6 +175,7 @@ const SOLIDS = { tree: 15, rock: 25, home: 44 }; // how wide they are (radius). 
 
 /* kind: A = active, P = passive. button = you press it yourself. of = only this monster can learn it. No "of" = shared by all.
    fit = which monsters a shared skill suits well (strong) or badly (weak).
+   age = it only turns up from this age on: 4 = gunpowder.
    say(r) is the text on the lottery card for rank r. */
 const many = r => r - Math.floor(Math.max(0, r - 4) / 2); // things you count, like babies and skeletons: after rank 5, one more only at rank 7
 const soft = r => r > 5 ? 5 + (r - 5) / 2 : r;            // some passives would get out of hand: after rank 5 they grow half as fast
@@ -218,12 +223,24 @@ const SKILLS = {
   roar:    { kind: "A", of: "ogre", name: "Roar", button: true, say: r => r < 2 ? "Foes come for you, and hits hurt you 40% less for a while" : "Lasts longer, and hits hurt even less" },
   hook:    { kind: "A", of: "ogre", name: "Spiked Chain", say: r => r < 2 ? "Drags a line of foes to you, ready to be smashed" : steps(r) ? "One more chain" : "Hits harder and stuns longer" },
   rush:    { kind: "A", of: "ogre", name: "Bull Rush", button: true, say: r => r < 2 ? "Charge! Nothing can hurt you while you trample them" : "Longer, harder and ready sooner" },
+  // the late skills: something to look forward to, and an answer to guns and machines
+  gun:     { kind: "A", age: 4, builds: true, name: "Great Cannon", fit: { dwarf: TUNE.strong }, say: r => r < 2 ? "Builds a huge gun that blasts the toughest foe, far away" : r === 3 ? "One more at once, and all are stronger" : "Tougher, stronger and built sooner" },
+  rockets: { kind: "A", age: 4, name: "Rockets", fit: { sci: TUNE.strong, dwarf: TUNE.strong }, say: r => r < 2 ? "Chase foes, flyers first, and blow up" : steps(r) ? "One more rocket" : "Hit harder and blow up wider" },
+  balloon: { kind: "A", age: 4, name: "War Balloon", say: r => r < 2 ? "Floats above you and drops bombs. Nothing can hit it" : "Bigger, stronger bombs" },
+  skyfire: { kind: "A", age: 4, of: "dragon", name: "Rain of Fire", say: r => r < 2 ? "Burning rocks fall from the sky and set the ground on fire" : steps(r) ? "One more burning rock" : "Hits harder over more ground" },
+  souls:   { kind: "A", age: 4, of: "necro", name: "Hungry Ghosts", say: r => r < 2 ? "Ghosts hunt foes, and fly right through them" : steps(r) ? "One more ghost" : "Hit harder" },
+  steamer: { kind: "A", age: 4, of: "dwarf", name: "Steam Tank", say: r => r < 2 ? "Drives along with you, and its shells burst" : "Tougher, stronger and repaired sooner" },
+  laser:   { kind: "A", age: 4, of: "sci", name: "Death Ray", say: r => r < 2 ? "Burns through a whole line of foes" : "Hits harder and reaches further" },
+  trunk:   { kind: "A", age: 4, of: "ogre", name: "Tree Toss", say: r => r < 2 ? "Rips out a tree and hurls it straight through the crowd" : "A bigger tree that hits harder" },
+  steel:   { kind: "P", age: 4, builds: true, name: "Steel Plating", needs: ["gun", "wall", "catapult", "tower", "nest", "crypt", "coil", "drum"], say: r => `Buildings: ${r * 12}% more health, and they repair themselves` },
+  scope:   { kind: "P", age: 4, name: "Long Range", say: () => "All skills and buildings cover 4% more" },
+  pierce:  { kind: "P", age: 4, name: "Armor Breaker", say: r => `${r * 8}% more damage to machines, flyers and golden foes` },
   health:  { kind: "P", name: "Health", say: () => "+10% max health" },
   regen:   { kind: "P", name: "Regen", say: r => `Heal ${(r * 0.1).toFixed(1)} health every second` },
   walk:    { kind: "P", name: "Walk Speed", say: () => "Walk 5% faster" },
   power:   { kind: "P", name: "Power", say: () => "+8% damage" },
   quick:   { kind: "P", name: "Quick Recharge", say: () => "All skills are ready 5% sooner" },
-  mason:   { kind: "P", builds: true, name: "Stonemason", needs: ["wall", "catapult", "tower", "nest", "crypt", "coil", "drum"], say: r => `Buildings: ${r * 10}% more health, ${r * 6}% more damage` },
+  mason:   { kind: "P", builds: true, name: "Stonemason", needs: ["wall", "catapult", "gun", "tower", "nest", "crypt", "coil", "drum"], say: r => `Buildings: ${r * 10}% more health, ${r * 6}% more damage` },
   ground:  { kind: "P", of: "dragon", name: "Burning Ground", say: r => r < 2 ? "Your fire leaves flames on the ground" : "Hotter flames that burn longer" },
   bond:    { kind: "P", of: "dragon", name: "Brood Bond", needs: "egg", say: r => r < 2 ? "Babies grow bigger and stronger as they get older" : "Babies grow even faster" },
   hide:    { kind: "P", of: "ogre", name: "Thick Hide", say: r => `Every hit hurts ${r} less` },
@@ -237,15 +254,15 @@ const SKILLS = {
   legion:  { kind: "P", of: "necro", name: "Undying Legion", needs: "skel", say: r => `${many(r)} more skeletons, and ${soft(r) * 8}% get up again when they fall` },
   pact:    { kind: "P", of: "necro", name: "Dark Pact", needs: ["skel", "golem", "crypt"], say: r => `A minion takes ${soft(r) * 8}% of every hit meant for you` },
   flak:    { kind: "P", of: "dwarf", name: "Flak Tower", needs: "tower", say: r => r < 2 ? "Every third tower fires shells that burst, twice as hard on flyers" : "Bigger, stronger bursts" },
-  forge:   { kind: "P", of: "dwarf", name: "Forge Fire", needs: ["tower", "wall", "catapult"], say: r => `Things you built close together shoot ${r * 8}% faster` },
-  over:    { kind: "P", of: "dwarf", name: "Overbuilt", needs: ["tower", "wall", "catapult"], say: r => `What you build has ${r * 15}% more health, and explodes when it breaks` },
+  forge:   { kind: "P", of: "dwarf", name: "Forge Fire", needs: ["tower", "wall", "catapult", "gun"], say: r => `Things you built close together shoot ${r * 8}% faster` },
+  over:    { kind: "P", of: "dwarf", name: "Overbuilt", needs: ["tower", "wall", "catapult", "gun", "steamer"], say: r => `What you build has ${r * 15}% more health, and explodes when it breaks` },
   builder: { kind: "P", of: "dwarf", name: "Master Builder", needs: "tower", say: r => r > 5 ? "Towers are ready 4% sooner" : r % 2 ? "One more tower at once, and all are built 8% sooner" : "Towers are ready 8% sooner" },
-  turf:    { kind: "P", of: "dwarf", name: "Home Turf", needs: ["tower", "wall", "catapult", "traps"], say: r => `Hits hurt ${soft(r) * 6}% less near things you built and traps` },
+  turf:    { kind: "P", of: "dwarf", name: "Home Turf", needs: ["tower", "wall", "catapult", "gun", "traps"], say: r => `Hits hurt ${soft(r) * 6}% less near things you built and traps` },
   mutagen: { kind: "P", of: "sci", name: "Mutagen", say: r => `${3 + r * 3}% of foes beaten in your cloud turn into mutants on your side` },
   unstable:{ kind: "P", of: "sci", name: "Unstable Formula", needs: ["dyna", "overload"], say: r => `Your buttons have a ${soft(r) * 8}% chance to work twice` },
   bang:    { kind: "P", of: "sci", name: "Bigger Bang", needs: "dyna", say: () => "Dynamite covers 8% more" },
   static:  { kind: "P", of: "sci", name: "Static Charge", needs: ["storm", "overload"], say: r => `Lightning stuns for ${(soft(r) * 0.2).toFixed(1)} s and jumps to one more foe` },
-  notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: "dyna", say: r => `Each button you use makes the others ready ${noteTime(r).toFixed(1)} s sooner` }
+  notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: ["dyna", "laser"], say: r => `Each button you use makes the others ready ${noteTime(r).toFixed(1)} s sooner` }
 };
 
 const SPECIAL = { dragon: "dive", necro: "wail", dwarf: "keg", sci: "dyna", ogre: "stomp" }; // everybody's big attack with a wait. It's in the first lottery, and in every other one until you take it
@@ -296,7 +313,15 @@ const PAIRS = {
   roar:    ["temper", "Rampage", "Lasts 3 seconds longer, and you hit 50% harder during it"],
   hook:    ["crusher", "Chain Storm", "Chains whip all around you and drag everybody in"],
   rush:    ["momentum", "Stampede", "Longer and wider, and it ends with an earthquake"],
-  drum:    ["regen", "Thunder Drum", "Beats faster, wider and much harder"]
+  drum:    ["regen", "Thunder Drum", "Beats faster, wider and much harder"],
+  gun:     ["steel", "Monster Cannons", "Up to 3 of them, and each fires at three foes at once"],
+  rockets: ["pierce", "Rocket Rain", "Nine bigger rockets at once"],
+  balloon: ["scope", "Zeppelin", "A giant airship that drops three bombs at a time"],
+  skyfire: ["ground", "Armageddon", "Nine burning rocks at once"],
+  souls:   ["pact", "Ghost Parade", "Ten ghosts at once, and they hunt for longer"],
+  steamer: ["over", "Iron Titan", "A giant tank, much tougher, that hits twice as hard"],
+  laser:   ["notes", "Doom Ray", "Three wider rays at once"],
+  trunk:   ["crusher", "Flying Forest", "Three huge trees at once"]
 };
 
 const PRICE = [1, 2, 4, 7, 12];
@@ -401,7 +426,9 @@ const mastery = G => 1 + MASTERY[G.kind] * up(G, "m_" + G.kind); // for your two
 const kinHit = G => damage(G) * (1 + 0.08 * up(G, "fury")), kinHealth = G => 1 + 0.1 * up(G, "vigor");
 const last = G => 1 + 0.08 * up(G, "lasting");
 const heavy = G => 1 + 0.08 * rank(G, "hands");
-const area = G => 1 + 0.05 * up(G, "reach");
+const area = G => (1 + 0.05 * up(G, "reach")) * (1 + 0.04 * rank(G, "scope"));
+const modern = G => G.era >= TUNE.modern.age, slots = G => TUNE.slots + (modern(G) ? TUNE.modern.slots : 0), topLevel = G => TUNE.topLevel + (modern(G) ? TUNE.modern.levels : 0); // the later ages: more slots, better buildings
+const tough = f => !!(f.elite || FOES[f.kind].heavy || FOES[f.kind].air || f.kind === "robot"); // what Armor Breaker is for
 const wait = G => (1 - (G.base.coil || 0)) * (1 - 0.04 * up(G, "haste")) * (1 - 0.05 * rank(G, "quick"));
 const walkSpeed = G => MONSTERS[G.kind].speed * (1 + 0.03 * up(G, "swift")) * (1 + 0.05 * rank(G, "walk"));
 const healing = G => (G.base.crypt || 0) + 0.3 * up(G, "regen") + 0.1 * rank(G, "regen");
@@ -420,19 +447,19 @@ function goSuper(G, id) { // both halves of the pair are at full rank
   const s = G.skills[id], p = G.p; s.sup = true; if (s.cd > 1) s.cd = 1; show(G, "super", p.x, p.y, id, G.me);
   if (GIANT[id]) for (const b of G.brood) if (b.type === id) { const [size, hp] = GIANT[id]; b.size = size; b.r = KIN[id].r * size; b.hp *= hp; b.max *= hp; } // the one you have grows
 }
-const GIANT = { golem: [1.5, 2], creature: [1.35, 1.6] }; // super version: how big, and how much more health
+const GIANT = { golem: [1.5, 2], creature: [1.35, 1.6], steamer: [1.35, 1.8] }; // super version: how big, and how much more health
 function canLearn(G) {
   return Object.keys(SKILLS).filter(id => {
     const s = SKILLS[id], r = rank(G, id); if (s.of && s.of !== G.kind) return false;
     if (r) return r < TUNE.maxRank;
-    if ((s.kind === "A" ? G.actives : G.passives).length >= TUNE.slots) return false;
+    if ((s.kind === "A" ? G.actives : G.passives).length >= slots(G) || s.age > G.era) return false;
     return !s.needs || [].concat(s.needs).some(q => rank(G, q) > 0);
   });
 }
 const missing = (G, id) => SKILLS[id].kind === "P" && !rank(G, id) && (G.actives.some(a => PAIRS[a][0] === id) || id === "quick" && rank(G, SPECIAL[G.kind]) > 0); // the partner of an active you have, but you don't have it yet. Quick Recharge also goes with everybody's special
 function often(G, id) { // how often a card comes up, compared with an ordinary one
   const own = rank(G, id) ? 1 : 0, pair = own ? G.actives.some(a => !sup(G, a) && rank(G, PAIRS[a][0]) && (a === id || PAIRS[a][0] === id)) : PAIRS[id] && rank(G, PAIRS[id][0]);
-  return Math.max(1, CORE[G.kind].includes(id) ? TUNE.core[own] : 1, pair ? TUNE.pair[own] : 1, SKILLS[id].builds && !own ? TUNE.building : 1);
+  return Math.max(1, CORE[G.kind].includes(id) ? TUNE.core[own] : 1, pair ? TUNE.pair[own] : 1, SKILLS[id].builds && !own ? TUNE.building : 1, SKILLS[id].age && !own ? TUNE.modern.offer : 1);
 }
 function deal(G, not = []) { // 3 mixed cards, with at least one active and one passive when possible
   let pool = canLearn(G); const cards = []; if (pool.length >= 3 + not.length) pool = pool.filter(id => !not.includes(id));
@@ -442,6 +469,7 @@ function deal(G, not = []) { // 3 mixed cards, with at least one active and one 
     cards.push(some.find(id => (n -= often(G, id)) < 0) || some[0]);
   };
   if (G.lotteries % 2 === 0) take((s, id) => id === SPECIAL[G.kind] && !rank(G, id)); // your special, until you have it
+  if (G.lotteries % 2 === 0 && !cards.length) take((s, id) => s.age && !rank(G, id)); // a late skill in every other lottery, while you have room for one
   if (!G.lotteries) take(s => s.first); // the egg, the sword or the pickaxe is always in your first lottery
   if (G.lotteries % 2 && !G.actives.some(id => SKILLS[id].builds)) take(s => s.builds && s.kind === "A"); // nothing to build yet? Then every other lottery has a building
   if (!cards.some(id => SKILLS[id].kind === "A")) take(s => s.kind === "A");
@@ -543,6 +571,7 @@ function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
   if (f.hp <= 0 || G.low && flying(f)) return;
   if (G.guards.length && f.elite < 3 && !FOES[f.kind].guard && G.by !== "friend" && G.guards.some(o => o.hp > 0 && (o.x - f.x) ** 2 + (o.y - f.y) ** 2 < FOES[o.kind].guard ** 2)) hit *= 0.35; // inside the bubble of a shield drone
   if (G.by !== "friend") { // a friend's device has already worked this out
+    if (tough(f)) hit *= 1 + 0.08 * rank(G, "pierce");
     const k = FOES[f.kind], lucky = up(G, "precise"), push = (1 + 0.08 * up(G, "shove")) * (f.elite ? TUNE.elite.push[f.elite - 1] : k.heavy ? 0.15 : 1);
     if (lucky && G.rand() < 0.03 * lucky) { hit *= 2 + 0.15 * up(G, "cruel"); if (hit > 6) G.fx.push(["crit", f.x, f.y]); }
     if (G.mark && G.mark.id === f.id && G.t < G.mark.t) hit *= 1.3 + 0.1 * rank(G, "mark");
@@ -730,6 +759,7 @@ function fly(G, input, dt) { // over trees, walls and foes. Then the crash
   if (S) for (let i = 0; i < 10; i++) shoot(G, { kind: "ball", x: p.x, y: p.y, a: i * 0.6283, t: 0, life: 1.1, r: 14 * area(G), hit: 12 * ranks(r, 0.2) * damage(G), through: 3 });
 }
 const ranks = (r, more) => 1 + more * (r - 1);
+function fall(G, kind, f, life, r, hit, burn, kin) { shoot(G, { kind, kin, burn, x: f.x, y: f.y, x0: f.x, y0: f.y, tx: f.x + f.kx * 0.1, ty: f.y + f.ky * 0.1, a: 0, t: 0, life, r, hit }); } // something that comes down from the sky
 const AUTO = {
   breath(G, r) {
     const p = G.p, far = breathReach(G, r), f = closest(G, p.x, p.y, far * 1.05); if (!f) return 0;
@@ -778,7 +808,7 @@ const AUTO = {
     const k = spend(G), drag = f => { const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, v = Math.max(0, d - 48) * 7; hurtFoe(G, f, (S ? 13 : 9) * ranks(r, 0.3) * damage(G) * k, dx / d * v, dy / d * v, 0.4 + r * 0.1); };
     if (S) { big(G, 0, () => near(G, p.x, p.y, far, drag)); const turn = G.rand() * 6.283; for (let i = 0; i < 6; i++) show(G, "lash", p.x, p.y, turn + i * 1.047, far); return 3; }
     for (let i = 1 + extra(r); i--;) { // where the longest line of foes is
-      let best = null, most = 0; for (let j = 0; j < 8; j++) { const f = some[Math.floor(G.rand() * some.length)], a = Math.atan2(f.y - p.y, f.x - p.x); let n = 0; for (const o of some) if (onLine(o, p, a, far)) n++; if (n > most) { most = n; best = a; } } if (best === null) break;
+      const best = bestLine(G, some, p, far, 20); if (best === null) break;
       big(G, 0, () => { for (const f of some) if (onLine(f, p, best, far)) drag(f); }); for (let j = some.length; j--;) if (onLine(some[j], p, best, far)) some.splice(j, 1); show(G, "lash", p.x, p.y, best, far); if (!some.length) break;
     }
     return 3.8;
@@ -809,7 +839,7 @@ const AUTO = {
     return 5;
   },
   pick(G, r) { // hits foes and mends whatever you built close by
-    const p = G.p, S = sup(G, "pick"), far = (80 + r * 3) * area(G), f = closest(G, p.x, p.y, far + 10), broken = G.brood.filter(b => KIN[b.type].struct && b.hp < b.max && Math.hypot(b.x - p.x, b.y - p.y) < (S ? 220 : 100) + b.r); if (!f && !broken.length) return 0;
+    const p = G.p, S = sup(G, "pick"), far = (80 + r * 3) * area(G), f = closest(G, p.x, p.y, far + 10), broken = G.brood.filter(b => (KIN[b.type].struct || b.type === "steamer") && b.hp < b.max && Math.hypot(b.x - p.x, b.y - p.y) < (S ? 220 : 100) + b.r); if (!f && !broken.length) return 0;
     const at = f || broken[0]; slash(G, far, Math.atan2(at.y - p.y, at.x - p.x), 1.3, 14 * ranks(r, 0.3) * damage(G) * mastery(G), 240);
     if (S && f && f.hp > 0) show(G, "chain", p.x, p.y, ...chain(G, f, 6, 150, 12 * ranks(r, 0.3) * damage(G) * mastery(G), 0.2)); else if (S) { const o = closest(G, p.x, p.y, 200); if (o) show(G, "chain", p.x, p.y, ...chain(G, o, 6, 150, 12 * ranks(r, 0.3) * damage(G) * mastery(G), 0.2)); }
     for (const b of broken) { b.hp = Math.min(b.max, b.hp + (5 + r * 4) * (S ? 2 : 1)); show(G, "mend", b.x, b.y); } return 1;
@@ -834,9 +864,46 @@ const AUTO = {
     const S = sup(G, "storm"); for (let i = S ? 7 : (r >= 6 ? 4 : r >= 4 ? 3 : r >= 2 ? 2 : 1) + (rank(G, "static") ? 1 : 0); i--;) { const f = some[Math.floor(G.rand() * some.length)]; near(G, f.x, f.y, (S ? 52 : 34) * area(G), o => hurtFoe(G, o, 13 * ranks(r, 0.2) * damage(G), 0, 0, 0.2 * soft(rank(G, "static")))); show(G, "zap", f.x, f.y); }
     return 2.6;
   },
-  igor(G) { if (!count(G, "igor")) addKin(G, "igor", G.p.x - 30, G.p.y, {}); return 2; }
+  igor(G) { if (!count(G, "igor")) addKin(G, "igor", G.p.x - 30, G.p.y, {}); return 2; },
+  balloon(G) { if (!count(G, "balloon")) addKin(G, "balloon", G.p.x, G.p.y, {}); return 2; },
+  gun(G, r) {
+    const p = G.p, S = sup(G, "gun"); if (!closest(G, p.x, p.y, 330)) return 0;
+    return place(G, "gun", p.x, p.y + 6, { hp: KIN.gun.hp * (S ? 1.5 : 1) * ranks(r, 0.25) * fit(G, "gun") }) && (S ? 5 : 12 - r * 0.8);
+  },
+  rockets(G, r) {
+    const p = G.p, S = sup(G, "rockets"), n = S ? 9 : 2 + extra(r); if (!closest(G, p.x, p.y, 400)) return 0; const turn = G.rand() * 6.283;
+    for (let i = 0; i < n; i++) shoot(G, { kind: "rocket", x: p.x, y: p.y - 10, a: turn + i * 6.283 / n, t: 0, life: 1.9, r: 9, through: 0, tx: (46 + r * 3) * area(G) * (S ? 1.25 : 1), hit: 17 * ranks(r, 0.25) * damage(G) * fit(G, "rockets") });
+    show(G, "whoosh", p.x, p.y); return 3.8;
+  },
+  skyfire(G, r) {
+    const p = G.p, S = sup(G, "skyfire"), some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 390); if (!some.length) return 0;
+    for (let i = S ? 9 : 2 + extra(r); i--;) { const f = i ? some[Math.floor(G.rand() * some.length)] : thick(G, 390, 70) || some[0]; fall(G, "meteor", f, 0.7 + i * 0.12, (58 + r * 4) * area(G), 26 * ranks(r, 0.25) * damage(G), true); }
+    return 4.4;
+  },
+  souls(G, r) {
+    const p = G.p, S = sup(G, "souls"), n = S ? 10 : 3 + extra(r); if (!closest(G, p.x, p.y, 380)) return 0; const turn = G.rand() * 6.283;
+    for (let i = 0; i < n; i++) shoot(G, { kind: "ghost", x: p.x, y: p.y - 8, a: turn + i * 6.283 / n, t: 0, life: S ? 4 : 2.8, r: 15 * area(G), through: 999, hit: 17 * ranks(r, 0.25) * damage(G) });
+    show(G, "ghosts", p.x, p.y); return 4.2;
+  },
+  steamer(G, r) { // the wait starts when it breaks
+    const p = G.p; if (count(G, "steamer") || !closest(G, p.x, p.y, 420)) return 0;
+    addKin(G, "steamer", p.x + p.face * 46, p.y, giant(G, "steamer", KIN.steamer.hp * ranks(r, 0.25))); show(G, "build", p.x + p.face * 46, p.y); return 1;
+  },
+  laser(G, r) {
+    const p = G.p, S = sup(G, "laser"), far = (330 + r * 10) * area(G), w = S ? 32 : 20; let some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < far); if (!some.length) return 0;
+    for (let i = S ? 3 : 1; i--;) { const a = bestLine(G, some, p, far, w); if (a === null) break; for (const f of some) if (onLine(f, p, a, far, w)) hurtFoe(G, f, 36 * ranks(r, 0.25) * damage(G), Math.cos(a) * 90, Math.sin(a) * 90, 0.3); show(G, "laser", p.x, p.y - 10, a, far, w); some = some.filter(f => f.hp > 0 && !onLine(f, p, a, far, w)); }
+    return 4;
+  },
+  trunk(G, r) { // a whole tree, straight through everybody
+    const p = G.p, S = sup(G, "trunk"), some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 380), a = bestLine(G, some, p, 380, 40); if (a === null) return 0;
+    for (const q of S ? [0, -0.5, 0.5] : [0]) shoot(G, { kind: "trunk", x: p.x, y: p.y, a: a + q, t: 0, life: 1.1, r: (36 + r * 2) * area(G) * (S ? 1.25 : 1), through: 999, hit: 32 * ranks(r, 0.25) * damage(G) });
+    show(G, "whoosh", p.x, p.y); return 4;
+  }
 };
-function onLine(f, p, a, far) { const dx = f.x - p.x, dy = f.y - p.y, along = dx * Math.cos(a) + dy * Math.sin(a); return along > 0 && along < far && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < 20 + f.r; }
+function onLine(f, p, a, far, wide = 20) { const dx = f.x - p.x, dy = f.y - p.y, along = dx * Math.cos(a) + dy * Math.sin(a); return along > 0 && along < far && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < wide + f.r; }
+function bestLine(G, some, p, far, wide) { // the direction with the longest line of foes
+  let best = null, most = 0; for (let j = 0; j < 8 && some.length; j++) { const f = some[Math.floor(G.rand() * some.length)], a = Math.atan2(f.y - p.y, f.x - p.x); let n = 0; for (const o of some) if (onLine(o, p, a, far, wide)) n++; if (n > most) { most = n; best = a; } } return best;
+}
 function slash(G, far, a, wide, hit, push) { // a swing in front of you
   const p = G.p; let n = 0; p.face = Math.cos(a) >= 0 ? 1 : -1; p.swing = 0.3;
   near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; if (d < 26 || Math.abs(angleGap(Math.atan2(dy, dx), a)) < wide) { n++; hurtFoe(G, f, hit, dx / d * push, dy / d * push); } });
@@ -866,7 +933,7 @@ const PRESS = { // skills with a button. They say how long until the next use, o
   },
   dive(G, r) { G.p.fly = { t: 0, a: G.p.look }; show(G, "dive", G.p.x, G.p.y); return 9.5 - r * 0.45; },
   wail(G, r) { // everybody in your army screams. More than three at once don't make it worse for a foe
-    const p = G.p, S = sup(G, "wail"), big = S ? 1.4 : 1, far = (115 + r * 8) * area(G) * big, less = (62 + r * 5) * area(G) * big, army = G.brood.filter(b => !KIN[b.type].struct && b.type !== "bones"), heard = new Map(), at = [];
+    const p = G.p, S = sup(G, "wail"), big = S ? 1.4 : 1, far = (115 + r * 8) * area(G) * big, less = (62 + r * 5) * area(G) * big, army = G.brood.filter(b => !KIN[b.type].struct && KIN[b.type].seen && b.type !== "bones"), heard = new Map(), at = [];
     const scream = (o, reach, k) => near(G, o.x, o.y, reach, (f, dx, dy) => { const h = heard.get(f) || { n: 0, k: 0, x: dx, y: dy }; if (h.n++ < 3) h.k += k; heard.set(f, h); });
     scream(p, far, 1); for (const b of army) { scream(b, less, 0.6); at.push(b.x, b.y); if (S) b.hp = Math.min(b.max, b.hp + b.max * 0.25); }
     for (const [f, h] of heard) { const d = Math.hypot(h.x, h.y) || 1; hurtFoe(G, f, (S ? 28 : 14) * h.k * ranks(r, 0.3) * damage(G), h.x / d * 150, h.y / d * 150, 0.3); }
@@ -937,7 +1004,7 @@ const MANY = { skel: r => 3 + (r >= 3 ? 1 : 0) + (r >= 5 ? 1 : 0), tower: () => 
 const count = (G, type) => G.brood.reduce((n, b) => n + (b.type === type ? 1 : 0), 0);
 const towerRoom = G => 2 + Math.floor(Math.min(rank(G, "tower"), 5) / 2) + Math.ceil(Math.min(rank(G, "builder"), 5) / 2);
 const skelRoom = G => 2 + many(rank(G, "skel")) + many(rank(G, "legion")) + (sup(G, "skel") ? 5 : 0) + (sup(G, "crypt") ? 4 : 0);
-const isFull = (G, id) => KIN[id] && KIN[id].struct ? !!toImprove(G, id) && isBest(toImprove(G, id)) : id === "egg" ? !eggRoom(G) : id === "skel" ? count(G, "skel") + count(G, "archer") >= skelRoom(G) : id === "golem" || id === "creature" ? count(G, id) > 0 : false;
+const isFull = (G, id) => KIN[id] && KIN[id].struct ? !!toImprove(G, id) && isBest(G, toImprove(G, id)) : id === "egg" ? !eggRoom(G) : id === "skel" ? count(G, "skel") + count(G, "archer") >= skelRoom(G) : id === "golem" || id === "creature" ? count(G, id) > 0 : false;
 const giant = (G, id, hp) => sup(G, id) ? { size: GIANT[id][0], r: KIN[id].r * GIANT[id][0], hp: hp * GIANT[id][1] } : { hp };
 function addKin(G, type, x, y, o) {
   const hp = (o.hp || KIN[type].hp) * kinHealth(G) * (KIN[type].speed ? 1 + 0.05 * (G.level - 1) : 1), b = { id: G.id++, type, r: KIN[type].r, age: 0, cd: 0.4, face: G.p.face, flash: 0, step: 0, size: 1, puff: 0, a: 0, ...o, egg: type === "egg", x, y, hp, max: hp };
@@ -945,21 +1012,28 @@ function addKin(G, type, x, y, o) {
 }
 function raise(G, x, y, part) { const b = addKin(G, G.rand() < 0.1 * rank(G, "archers") + (rank(G, "archers") ? 0.15 : 0) ? "archer" : "skel", x, y, { hp: KIN.skel.hp * ranks(rank(G, "skel"), 0.25) * (sup(G, "skel") ? 1.4 : 1) }); b.hp *= part; show(G, "raise", b.x, b.y); return b; }
 function build(G, type, x, y, o) { addKin(G, type, x, y, { ...o, hp: o.hp * sturdy(G, o.lv) }); show(G, "build", x, y); }
-const sturdy = (G, lv) => (1 + 0.15 * rank(G, "over")) * (1 + 0.1 * rank(G, "mason")) * (1 + TUNE.better.hp * (lv - 1));
+const sturdy = (G, lv) => (1 + 0.15 * rank(G, "over")) * (1 + 0.1 * rank(G, "mason")) * (1 + 0.12 * rank(G, "steel")) * (1 + TUNE.better.hp * grown(lv)) * newer(G, TUNE.modern.hp);
+const newer = (G, more) => 1 + more * Math.max(0, G.era - TUNE.modern.age + 1); // the town keeps up with the times
+const grown = lv => lv - 1 + Math.max(0, lv - TUNE.topLevel); // the late levels count double for health and damage
+function modernize(G, was) { // a new age: what you have already built catches up. was = how strong buildings were in the age before
+  const first = G.era === TUNE.modern.age;
+  for (const b of G.brood) if (KIN[b.type].struct) { const lv = first ? Math.max(b.lv, TUNE.modern.start) : b.lv, k = sturdy(G, lv) / sturdy(G, b.lv) * newer(G, TUNE.modern.hp) / was; if (lv > b.lv) { b.lv = lv; show(G, "better", b.x, b.y, lv); } b.hp *= k; b.max *= k; }
+  if (first) G.fx.push(["modern", G.p.x, G.p.y]);
+}
 const sortOf = b => b.type === "flak" ? "tower" : b.type;
-const roomFor = (G, id) => id === "tower" ? towerRoom(G) : id === "wall" ? sup(G, "wall") ? 5 : rank(G, "wall") >= 7 ? 4 : rank(G, "wall") >= 5 ? 3 : 2 : id === "catapult" && sup(G, id) ? 3 : rank(G, id) >= 3 ? 2 : 1;
+const roomFor = (G, id) => id === "tower" ? towerRoom(G) : id === "wall" ? sup(G, "wall") ? 5 : rank(G, "wall") >= 7 ? 4 : rank(G, "wall") >= 5 ? 3 : 2 : (id === "catapult" || id === "gun") && sup(G, id) ? 3 : rank(G, id) >= 3 ? 2 : 1;
 function toImprove(G, id) { // do you have them all? Then building again improves the lowest one close to you
   if (!KIN[id] || !KIN[id].struct) return null; const p = G.p, mine = G.brood.filter(b => sortOf(b) === id); if (mine.length < roomFor(G, id)) return null;
   const far = b => Math.hypot(b.x - p.x, b.y - p.y); return mine.filter(b => far(b) < TUNE.workNear).sort((a, b) => a.lv - b.lv || far(a) - far(b))[0] || null;
 }
-const isBest = b => b.lv >= TUNE.topLevel && b.hp > b.max * 0.99;
+const isBest = (G, b) => b.lv >= topLevel(G) && b.hp > b.max * 0.99;
 function place(G, type, x, y, o) { // builds something new, improves what's there, or moves the farthest one here. 0 = nothing to do. Otherwise how many times the normal wait it costs
   const p = G.p, id = sortOf({ type }), b = toImprove(G, id); o.rank = rank(G, id);
   if (b) {
-    if (isBest(b) || !SKILLS[id].button && b.lv >= TUNE.topLevel && b.hp > b.max * 0.6) return 0;
-    if (b.lv < TUNE.topLevel) b.lv++; const was = b.max; b.max = o.hp * sturdy(G, b.lv) * kinHealth(G); b.hp = Math.min(b.max, b.hp + b.max - was + b.max * 0.3); b.rank = o.rank; if (o.half) { b.half = o.half; b.shoots = o.shoots; } show(G, "better", b.x, b.y, b.lv); return id === "tower" ? b.lv : 1; // the higher the tower, the longer until the next one
+    if (isBest(G, b) || !SKILLS[id].button && b.lv >= topLevel(G) && b.hp > b.max * 0.6) return 0;
+    if (b.lv < topLevel(G)) b.lv++; const was = b.max; b.max = o.hp * sturdy(G, b.lv) * kinHealth(G); b.hp = Math.min(b.max, b.hp + b.max - was + b.max * 0.3); b.rank = o.rank; if (o.half) { b.half = o.half; b.shoots = o.shoots; } show(G, "better", b.x, b.y, b.lv); return id === "tower" ? b.lv : 1; // the higher the tower, the longer until the next one
   }
-  const mine = G.brood.filter(b => sortOf(b) === id), far = b => Math.hypot(b.x - p.x, b.y - p.y); let lv = G.from ? 2 : 1; // start in a later age and you build better from the first moment
+  const mine = G.brood.filter(b => sortOf(b) === id), far = b => Math.hypot(b.x - p.x, b.y - p.y); let lv = modern(G) ? TUNE.modern.start : G.from ? 2 : 1; // start in a later age and you build better from the first moment
   if (mine.length >= roomFor(G, id)) { const old = mine.sort((a, b) => far(b) - far(a))[0]; if (!SKILLS[id].button && far(old) < 420) return 0; lv = Math.max(lv, old.lv - 1); G.brood = G.brood.filter(b => b !== old); } // moving costs one level
   if (!o.half) [x, y] = freeSpot(G, x, y, KIN[type].r); build(G, type, x, y, { ...o, lv }); return 1;
 }
@@ -982,14 +1056,14 @@ function myFort(G) {
 function helped(G, type, o) { // how much the best building of this sort helps this spot. Friends' buildings count, and two of a sort don't add up
   let most = 0; eachBuilding(G, b => { if (b.type === type && b !== o && Math.hypot(b.x - o.x, b.y - o.y) < TUNE.baseReach) most = Math.max(most, KIN[type].base(b.rank || 1) * (1 + TUNE.better.help * (b.lv - 1))); }); return most;
 }
-const hard = (G, b) => kinHit(G) / (1 + (G.base.nest || 0)) * (1 + helped(G, "nest", b)) * (1 + TUNE.better.hit * (b.lv - 1)) * (1 + 0.06 * rank(G, "mason")) * (1 + TUNE.fortHit * (b.fort || 0)); // how hard a building hits
+const hard = (G, b) => kinHit(G) / (1 + (G.base.nest || 0)) * (1 + helped(G, "nest", b)) * (1 + TUNE.better.hit * grown(b.lv)) * newer(G, TUNE.modern.hit) * (1 + 0.06 * rank(G, "mason")) * (1 + TUNE.fortHit * (b.fort || 0)); // how hard a building hits
 const soon = (G, b) => wait(G) / (1 - (G.base.coil || 0)) * (1 - helped(G, "coil", b)); // and how long it waits in between
 const wide = (G, b) => area(G) * (1 + TUNE.better.reach * (b.lv - 1));
 function hurtKin(G, b, hit) { b.hp -= hit * (KIN[b.type].struct ? 1 - helped(G, "drum", b) : 1); b.flash = 0.12; }
 function mend(G, b, dt) { // stand next to a building to repair it. Anybody can
   if (G.t > (b.look || 0)) { b.look = G.t + 0.5; b.fort = fortStep(G, fortAt(G, b.x, b.y)); }
   if (b.hp >= b.max) return; const near = G.here.some(q => Math.hypot(q.x - b.x, q.y - b.y) < TUNE.mend[0]), was = b.hp;
-  b.hp = Math.min(b.max, b.hp + ((near ? TUNE.mend[1] * b.max : 0) + TUNE.fortMend * b.fort * b.max + helped(G, "crypt", b) * 4) * dt);
+  b.hp = Math.min(b.max, b.hp + ((near ? TUNE.mend[1] * b.max : 0) + (TUNE.fortMend * b.fort + 0.004 * rank(G, "steel")) * b.max + helped(G, "crypt", b) * 4) * dt);
   if (b.hp > was && G.t > (b.told || 0)) { b.told = G.t + 1.2; G.fx.push(["mend", b.x, b.y]); }
 }
 function workBase(G, b) { // what these buildings do by themselves. The super version counts as one rank above the top
@@ -1015,7 +1089,7 @@ function fallen(G, b) { // one of your helpers or buildings is gone
   const k = KIN[b.type], burst = k.speed ? rank(G, "burst") : 0, over = k.struct ? rank(G, "over") : 0;
   if (b.type === "egg" || b.type === "baby") return show(G, b.egg ? "crack" : "lost", b.x, b.y);
   if (burst) blast(G, b.x, b.y, (52 + burst * 7) * area(G), 10 * ranks(burst, 0.35) * kinHit(G)); else if (over) blast(G, b.x, b.y, (60 + over * 6) * area(G), 13 * ranks(over, 0.35) * kinHit(G)); else show(G, "fall", b.x, b.y);
-  if (b.type === "creature" && G.skills.creature) { const s = G.skills.creature; s.cd = s.full = (27 - s.rank * 2) * wait(G); }
+  if ((b.type === "creature" || b.type === "steamer") && G.skills[b.type]) { const s = G.skills[b.type]; s.cd = s.full = (b.type === "steamer" ? 20 - s.rank * 1.5 : 27 - s.rank * 2) * wait(G); }
   if ((b.type === "skel" || b.type === "archer") && G.rand() < 0.08 * soft(rank(G, "legion"))) G.risen = [...(G.risen || []), { x: b.x, y: b.y }];
 }
 function blowAway(G, x, y, far) { G.stones = G.stones.filter(s => Math.hypot(s.x - x, s.y - y) > far); } // rocks and magic
@@ -1052,29 +1126,35 @@ function useSkills(G, press, dt) {
     if (b.t <= 0) { flame(G, p.x + Math.cos(b.a) * b.far * 0.6, p.y + Math.sin(b.a) * b.far * 0.6, 34); G.breath = null; }
   }
 }
-const DARTS = { ball: 270, rivet: 520, bolt: 520, arrow: 430, flak: 420, body: 430, keg: 330 }; // things that fly straight, and how fast
+const DARTS = { ball: 270, rivet: 520, bolt: 520, arrow: 430, flak: 420, body: 430, keg: 330, rocket: 400, ghost: 290, trunk: 400 }; // things that fly straight, and how fast
+const LOBS = new Set(["boulder", "dyna", "shell", "bomb", "meteor"]), SEEKS = { rocket: 420, ghost: 380 }; // things that come down on one spot, and things that chase foes this close
+function seek(G, s, dt) { // steer to the closest foe it hasn't hit yet. Rockets like flyers best
+  if (!(s.look > s.t)) { s.look = s.t + 0.15; let d = SEEKS[s.kind] ** 2; s.at = null; for (const f of G.foes) { if (f.hp <= 0 || s.seen.has(f.id)) continue; const q = ((f.x - s.x) ** 2 + (f.y - s.y) ** 2) * (s.kind === "rocket" && flying(f) ? 0.3 : 1); if (q < d) { d = q; s.at = f; } } }
+  if (s.at && s.at.hp > 0) s.a += Math.max(-9 * dt, Math.min(9 * dt, angleGap(Math.atan2(s.at.y - s.y, s.at.x - s.x), s.a)));
+}
 function moveShots(G, dt) {
   for (const s of G.shots) {
     s.t += dt; G.by = s.kin ? "kin" : ""; const p = s.show ? playerAt(G, s.who) : G.p; if (!p || p.down && (s.kind === "axe" || s.kind === "boom")) { s.gone = true; continue; }
     if (s.kind === "axe") { // round and round. Each axe can hit the same foe again after half a turn
       const a = s.a + s.t * 5.2, far = 74 + s.r * 0.6; s.x = p.x + Math.cos(a) * far; s.y = p.y + Math.sin(a) * far; if (s.t > (s.turn || 0)) { s.turn = s.t + 0.6; s.seen.clear(); } if (s.t > s.life) s.gone = true;
-    } else if (s.kind === "boulder" || s.kind === "dyna") {
+    } else if (LOBS.has(s.kind)) {
       const q = Math.min(1, s.t / s.life); s.x = s.x0 + (s.tx - s.x0) * q; s.y = s.y0 + (s.ty - s.y0) * q; if (q < 1) continue;
-      s.gone = true; G.fx.push([s.kind === "dyna" ? "blast" : "crash", s.x, s.y, s.r]); if (!s.show) { G.heavy = s.kind === "boulder" && !s.kin; near(G, s.x, s.y, s.r, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit, dx / d * 220, dy / d * 220); }); G.heavy = false; } if (s.burn) lay(G, "fire", s.x, s.y, s.r * 0.6, 2.5 * last(G), 9 * damage(G), 0); if (s.kind === "dyna" && !s.show && sup(G, "dyna")) lay(G, "fire", s.x, s.y, s.r * 0.7, 3 * last(G), 14 * damage(G), 0); continue;
+      s.gone = true; G.fx.push([s.kind === "dyna" ? "blast" : s.kind === "boulder" ? "crash" : "pow", s.x, s.y, s.r]); if (!s.show) { G.heavy = s.kind === "boulder" && !s.kin; near(G, s.x, s.y, s.r, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit, dx / d * 220, dy / d * 220); }); G.heavy = false; } if (s.burn) lay(G, "fire", s.x, s.y, s.r * 0.6, 2.5 * last(G), 9 * damage(G), 0); if (s.kind === "dyna" && !s.show && sup(G, "dyna")) lay(G, "fire", s.x, s.y, s.r * 0.7, 3 * last(G), 14 * damage(G), 0); continue;
     } else
     if (s.kind === "boom") { // out for 0.6 s, then home to wherever you are now
       const out = 0.6;
       if (s.t < out) { const v = 480 * (1 - s.t / out * 0.8); s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt; }
       else { if (!s.back) { s.back = true; s.seen.clear(); } const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1, v = Math.min(560, 160 + (s.t - out) * 900); s.x += dx / d * v * dt; s.y += dy / d * v * dt; if (d < 20 || s.t > 4) s.gone = true; }
-    } else { const v = DARTS[s.kind]; s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt; if (s.t > s.life) s.gone = true; }
+    } else { if (SEEKS[s.kind]) seek(G, s, dt); const v = DARTS[s.kind]; s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt; if (s.t > s.life) s.gone = true; }
     if (!s.gone) near(G, s.x, s.y, s.r, (f, dx, dy) => {
       if (s.gone || s.seen.has(f.id)) return; s.seen.add(f.id);
-      const dart = DARTS[s.kind], push = s.kind === "body" ? 190 : 60;
-      const twice = s.kind === "flak" && flying(f) ? 2 : 1; if (!s.show) hurtFoe(G, f, s.hit * twice, dart ? Math.cos(s.a) * push : dx * 5, dart ? Math.sin(s.a) * push : dy * 5); else if (!dart) return;
+      const dart = DARTS[s.kind], push = s.kind === "trunk" ? 330 : s.kind === "body" ? 190 : 60;
+      const twice = s.kind === "flak" && flying(f) ? 2 : 1; G.heavy = s.kind === "trunk"; if (!s.show) hurtFoe(G, f, s.hit * twice, dart ? Math.cos(s.a) * push : dx * 5, dart ? Math.sin(s.a) * push : dy * 5); else if (!dart) return; G.heavy = false;
       if (dart && s.through-- <= 0) s.gone = true; if (s.kind === "body") G.fx.push(["bonk", f.x, f.y, s.gone && !s.show ? 1 : 0]); // 1 = it knocked over three
       if (s.kind === "flak" && s.gone) { const far = s.r * 6; G.fx.push(["crash", s.x, s.y, far]); if (!s.show) near(G, s.x, s.y, far, o => { if (o !== f) hurtFoe(G, o, s.hit * (flying(o) ? 2 : 1), dx, dy); }); }
     });
     if (s.gone && s.kind === "keg") { G.fx.push(["blast", s.x, s.y, s.tx]); if (!s.show) near(G, s.x, s.y, s.tx, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit * 3, dx / d * 220, dy / d * 220); }); }
+    if (s.gone && s.kind === "rocket") { G.fx.push(["pow", s.x, s.y, s.tx]); if (!s.show) near(G, s.x, s.y, s.tx, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit, dx / d * 120, dy / d * 120); }); }
     if (s.gone && s.kind === "ball") { G.fx.push(["puff", s.x, s.y]); if (!s.show) flame(G, s.x, s.y, 20); }
   }
   G.by = ""; G.shots = G.shots.filter(s => !s.gone);
@@ -1094,7 +1174,7 @@ function moveShots(G, dt) {
   G.low = true; for (const f of G.flames) { f.t -= dt; f.tick -= dt; if (f.tick <= 0 && !f.show) { f.tick += 0.25; near(G, f.x, f.y, f.r, o => { let stun = 0; if (f.level && !f.seen.has(o.id)) { f.seen.add(o.id); stun = 0.8; } else if (f.level > 1) stun = 0.13; hurtFoe(G, o, f.hit * 0.25, 0, 0, stun); }); } } G.low = false;
   G.flames = G.flames.filter(f => f.t > 0);
 }
-const SUPER_HIT = { skel: 1.4, golem: 2, creature: 1.7 };
+const SUPER_HIT = { skel: 1.4, golem: 2, creature: 1.7, steamer: 2 };
 function fight(G, b, i, k, dt) { // a helper looks for trouble, close to you
   const p = G.p, far = Math.hypot(b.x - p.x, b.y - p.y), marked = G.mark && G.t < G.mark.t ? G.byId.get(G.mark.id) : null;
   const f = far > 340 ? null : marked && marked.hp > 0 && Math.hypot(marked.x - b.x, marked.y - b.y) < 260 ? marked : closest(G, b.x, b.y, 230 + (k.dart ? 40 : 0)), a = i * 2.4;
@@ -1105,13 +1185,13 @@ function fight(G, b, i, k, dt) { // a helper looks for trouble, close to you
   if (!f || b.cd > 0 || Math.hypot(f.x - b.x, f.y - b.y) > k.reach + f.r) return;
   const id = b.type === "archer" ? "skel" : b.type, r = id === "mutant" ? rank(G, "mutagen") : rank(G, id), hit = k.hit * ranks(r, 0.25) * kinHit(G) * (id === "skel" ? mastery(G) : 1) * (sup(G, id) ? SUPER_HIT[id] || 1 : 1), q = Math.atan2(f.y - b.y, f.x - b.x);
   b.cd = k.gap * (0.9 + G.rand() * 0.2); b.puff = 0.25; b.a = q;
-  if (k.dart) shoot(G, { kind: k.dart, kin: true, x: b.x, y: b.y - 6, a: q, t: 0, life: 0.6, r: 6, through: 0, hit });
+  if (k.dart) shoot(G, { kind: k.dart, kin: true, x: b.x, y: b.y - 6, a: q, t: 0, life: 0.6, r: k.dart === "flak" ? 8 : 6, through: 0, hit });
   else if (k.splash) near(G, f.x, f.y, k.splash * area(G) * 0.8 * (b.size || 1), (o, ox, oy) => { const e = Math.hypot(o.x - b.x, o.y - b.y) || 1; hurtFoe(G, o, hit, (o.x - b.x) / e * k.push, (o.y - b.y) / e * k.push, b.type === "golem" ? 0.25 : 0); });
   else hurtFoe(G, f, hit, Math.cos(q) * 70, Math.sin(q) * 70);
 }
 function guard(G, b, k) { // a tower, or a wall that shoots
   if (k.base) return workBase(G, b);
-  if (b.type === "catapult") return hurl(G, b, k);
+  if (b.type === "catapult") return hurl(G, b, k); if (b.type === "gun") return fireGun(G, b, k);
   if (!b.shoots || b.age < 0.8 || b.cd > 0) return;
   const f = closest(G, b.x, b.y, k.reach * wide(G, b)); if (!f) { b.cd = 0.15; return; }
   const forge = forged(G, b), wall = b.type === "wall", S = !wall && sup(G, "tower"); b.odd = !b.odd; const dart = S && b.odd ? "flak" : k.dart; // Siege Towers: every other shot bursts
@@ -1128,6 +1208,20 @@ function hurl(G, b, k) { // a catapult: a rock for the biggest crowd
   for (const f of at) shoot(G, { kind: "boulder", kin: true, burn: S, x: b.x, y: b.y - 20, x0: b.x, y0: b.y - 20, tx: f.x + f.kx * 0.1, ty: f.y + f.ky * 0.1, a: 0, t: 0, life: 0.75, r: far, hit: k.hit * ranks(r, 0.25) * fit(G, "catapult") * hard(G, b) });
   b.face = at[0].x > b.x ? 1 : -1; b.puff = 0.35; b.a = 0; b.cd = k.gap * soon(G, b) / forged(G, b); show(G, "whoosh", b.x, b.y);
 }
+function fireGun(G, b, k) { // a Great Cannon: a shell for the toughest foe it can see
+  if (b.age < 0.8 || b.cd > 0) return; const r = rank(G, "gun"), S = sup(G, "gun"), far = (62 + r * 4) * wide(G, b), some = [];
+  near(G, b.x, b.y, k.reach * wide(G, b), f => { some.push(f); }); if (!some.length) { b.cd = 0.25; return; } some.sort((a, b) => b.hp - a.hp);
+  const at = []; for (const f of some) if (at.length < (S ? 3 : 1) && at.every(o => Math.hypot(o.x - f.x, o.y - f.y) > far * 0.8)) at.push(f);
+  for (const f of at) shoot(G, { kind: "shell", kin: true, x: b.x, y: b.y - 20, x0: b.x, y0: b.y - 20, tx: f.x + f.kx * 0.1, ty: f.y + f.ky * 0.1, a: 0, t: 0, life: 0.45, r: far, hit: k.hit * ranks(r, 0.25) * fit(G, "gun") * hard(G, b) });
+  b.face = at[0].x > b.x ? 1 : -1; b.puff = 0.3; b.a = 0; b.cd = k.gap * soon(G, b) / forged(G, b); show(G, "gun", b.x + b.face * 26, b.y - 22);
+}
+function drift(G, b, dt) { // the War Balloon: stays above you, leans towards the crowd, and drops bombs
+  const p = G.p, S = sup(G, "balloon"), r = rank(G, "balloon"); if (S) b.size = 1.6; if (b.cd <= 0) { b.cd = 0.4; b.to = thick(G, 300, 70); }
+  const f = b.to && b.to.hp > 0 ? b.to : null, tx = f ? p.x + (f.x - p.x) * 0.8 : p.x - 50, ty = f ? p.y + (f.y - p.y) * 0.8 : p.y - 20, dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d * 2, Math.hypot(b.x - p.x, b.y - p.y) > 450 ? 420 : 170) * dt;
+  b.x += dx / d * v; b.y += dy / d * v; if (Math.abs(dx) > 20) b.face = dx > 0 ? 1 : -1; if ((b.load = (b.load || 0) - dt) > 0 || p.down) return;
+  const under = closest(G, b.x, b.y, 130); if (!under) return; b.load = 1.9 * wait(G); b.puff = 0.2; b.a = 0; const far = (60 + r * 4) * area(G) * (S ? 1.2 : 1);
+  for (let i = S ? 3 : 1; i--;) fall(G, "bomb", { x: under.x + (i ? (i * 2 - 3) * far * 0.9 : 0), y: under.y + (i ? (G.rand() - 0.5) * far : 0), kx: 0, ky: 0 }, 0.55 + i * 0.1, far, 27 * ranks(r, 0.25) * kinHit(G), false, true);
+}
 function fetch(G, b, dt) { // Igor
   const p = G.p, S = sup(G, "igor"), r = rank(G, "igor") + (S ? 6 : 0); let best = null, d = 1e9; if (p.down) return;
   for (const o of G.drops) if (!o.fly && Math.hypot(o.x - p.x, o.y - p.y) < (S ? 700 : 400)) { const q = Math.hypot(o.x - b.x, o.y - b.y) - (o.kind === "coin" ? 200 : 0); if (q < d) { d = q; best = o; } }
@@ -1143,7 +1237,7 @@ function moveBrood(G, dt) {
   const p = G.p, r = rank(G, "egg"), bond = rank(G, "bond"); G.by = "kin"; G.noCloud -= dt;
   G.brood.forEach((b, i) => {
     b.age += dt; b.flash -= dt; b.cd -= dt; const k = KIN[b.type]; if (k.struct) { mend(G, b, dt); if (sup(G, "pack")) follow(G, b, i, dt); } if (b.type === "creature" && sup(G, "creature")) b.hp = Math.min(b.max, b.hp + b.max * 0.04 * dt);
-    if (b.type !== "egg" && b.type !== "baby") { b.puff -= dt; if (b.life && b.age > b.life) { b.hp = 0; b.faded = true; } if (b.type === "igor") fetch(G, b, dt); else if (k.speed) fight(G, b, i, k, dt); else guard(G, b, k); return; }
+    if (b.type !== "egg" && b.type !== "baby") { b.puff -= dt; if (b.life && b.age > b.life) { b.hp = 0; b.faded = true; } if (b.type === "igor") fetch(G, b, dt); else if (b.type === "balloon") drift(G, b, dt); else if (k.speed) fight(G, b, i, k, dt); else guard(G, b, k); return; }
     if (b.egg) { if (b.age >= b.hatch) { b.egg = false; b.type = "baby"; b.age = 0; b.r = 10; b.hp = b.max = TUNE.babyHealth * ranks(r, 0.25) * kinHealth(G); show(G, "hatch", b.x, b.y); } return; }
     const size = 1 + Math.min(1.2, b.age / 60 * 0.35 * bond) + (sup(G, "egg") ? 0.6 : 0); // Brood Bond
     if (size > (b.size || 1)) { const more = TUNE.babyHealth * ranks(r, 0.25) * kinHealth(G) * (size - (b.size || 1)); b.max += more; b.hp += more; }
@@ -1220,7 +1314,7 @@ function step(G, input) {
   const dt = TUNE.dt, p = G.p;
   G.t += dt; p.safe -= dt; p.brave -= dt; p.swing -= dt;
   const era = Math.min(ERAS.length - 1, Math.floor(G.t / TUNE.eraTime));
-  if (era > G.era) { G.era = era; G.fx.push(["era", p.x, p.y, era]); }
+  if (era > G.era) { const was = newer(G, TUNE.modern.hp); G.era = era; G.fx.push(["era", p.x, p.y, era]); if (modern(G)) modernize(G, was); }
   if (p.down) waitForHelp(G, dt);
   else {
     const r = rank(G, "momentum"); if (r) p.pow = p.moving ? Math.min(1, p.pow + dt / 2.5) : Math.max(0, p.pow - dt / 1.5);
@@ -1341,7 +1435,7 @@ function joinRun(w, o) { // a new guest. Late? Then you get the group's average 
   return G;
 }
 
-return { FOE_KINDS, KIN, isFull, toImprove, fortStep, fortNeed, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, fortStep, fortNeed, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -1373,7 +1467,7 @@ const bank = (() => {
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 17; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 18; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1467,6 +1561,11 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   buy: [0, () => [523, 784, 1047].forEach((f, i) => beep(f, f * 1.01, 0.14, "triangle", 0.1, i * 0.08))],
   slash: [0.1, () => beep(700, 240, 0.09, "triangle", 0.05)],
   blast: [0.08, () => { beep(130, 34, 0.45, "sawtooth", 0.1); beep(80, 30, 0.4, "square", 0.06); }],
+  pow: [0.07, () => { beep(170, 45, 0.25, "sawtooth", 0.06); beep(90, 40, 0.2, "square", 0.035); }],
+  gun: [0.12, () => { beep(210, 34, 0.35, "sawtooth", 0.1); beep(70, 28, 0.4, "square", 0.06); }],
+  laser: [0.1, () => { beep(1900, 1500, 0.35, "sawtooth", 0.022); beep(950, 760, 0.35, "triangle", 0.06); }],
+  ghosts: [0.1, () => [520, 660].forEach((f, i) => { beep(f, f * 1.5, 0.3, "sine", 0.05, i * 0.08); beep(f * 1.5, f, 0.35, "sine", 0.05, 0.3 + i * 0.08); })],
+  modern: [0, () => [392, 494, 587, 784, 988].forEach((f, i) => beep(f, f * 1.01, 0.24, "triangle", 0.1, 0.65 + i * 0.09))],
   zap: [0.08, () => beep(1500, 200, 0.12, "sawtooth", 0.03)],
   chain: [0, () => [1600, 1200, 1700, 900].forEach((f, i) => beep(f, f / 4, 0.12, "sawtooth", 0.04, i * 0.05))],
   clang: [0.12, () => beep(1300, 900, 0.07, "square", 0.02)],
@@ -1852,7 +1951,7 @@ const BODY = { // helpers. leg: -1 to 1, act = hitting, hot = being hit. Feet at
   mutant: (l, a, h) => { const f = h ? "#ffd2c4" : "#8fd06f"; pencil([[-4, 6], [-6 - l * 5, 18]], { w: 3.4, seed: 490 }); pencil([[4, 6], [6 + l * 5, 18]], { w: 3.4, seed: 491 }); pencil([[-11, -4], [-6, -17], [6, -19], [13, -8], [10, 7], [-9, 8]], { close: true, fill: f, seed: 492 }); for (const [x, y, r] of [[-2, -10, 3], [6, -12, 4], [2, -4, 2.4]]) { ring(x, y, r, { fill: PAPER, w: 1.6, seed: 493 + x }); g.fillStyle = INK; g.fillRect(x, y - 1, 2, 2); } pencil([[10, -4], [a ? 22 : 17, a ? -8 : 4]], { w: 3.4, seed: 496 }); },
   igor: (l, a, h) => { pencil([[-2, 6], [-5 - l * 5, 18]], { w: 3, seed: 497 }); pencil([[3, 6], [5 + l * 5, 18]], { w: 3, seed: 498 }); pencil([[-10, 8], [-13, -8], [-6, -16], [5, -9], [8, 8]], { close: true, fill: "#8d8172", seed: 499 }); ring(9, -7, 7, { fill: "#cfe0b4", w: 2.2, seed: 500 }); g.fillStyle = INK; g.fillRect(9, -9, 2, 3); g.fillRect(13, -8, 2, 2.4); pencil([[-8, 0], [-17, -3], [-20, 8], [-12, 13], [-7, 8]], { close: true, fill: "#c98d5b", seed: 501 }); }
 };
-function towerBase(big) { pencil([[-13, 14], [-9, -14], [9, -14], [13, 14]], { close: true, fill: "#a57b50", seed: 505, w: 2.8 }); pencil([[-11, 4], [10, -8]], { w: 2, seed: 506 }); pencil([[11, 4], [-10, -8]], { w: 2, seed: 507 }); pencil([[-15, -14], [15, -14], [13, -20], [-13, -20]], { close: true, fill: big ? "#c8564b" : STEEL, seed: 508, w: 2.6 }); }
+function towerBase(big, iron) { pencil([[-13, 14], [-9, -14], [9, -14], [13, 14]], { close: true, fill: iron ? "#93a7b5" : "#a57b50", seed: 505, w: 2.8 }); pencil([[-11, 4], [10, -8]], { w: 2, seed: 506 }); pencil([[11, 4], [-10, -8]], { w: 2, seed: 507 }); pencil([[-15, -14], [15, -14], [13, -20], [-13, -20]], { close: true, fill: big ? "#c8564b" : STEEL, seed: 508, w: 2.6 }); }
 function towerGun(big) { if (big) { pencil([[-8, -8], [21, -7], [21, 7], [-8, 8]], { close: true, fill: "#6d6a68", seed: 509, w: 2.6 }); return; } pencil([[-9, 0], [20, 0]], { w: 5, seed: 510 }); pencil([[-9, 0], [20, 0]], { w: 2, col: "#c98d5b", seed: 510 }); pencil([[5, -14], [12, -6], [13, 0], [12, 6], [5, 14]], { w: 3, seed: 511 }); pencil([[5, -14], [-5, 0], [5, 14]], { w: 1.3, seed: 512 }); }
 const BASE_ART = { // on = it's doing something right now
   nest: on => { pencil([[-24, 4], [-20, 14], [0, 18], [20, 14], [24, 4], [12, 9], [-12, 9]], { close: true, fill: "#a57b50", seed: 700, w: 2.8 }); for (const [x, y] of [[-15, 3], [-5, 6], [6, 6], [15, 3]]) ring(x, y, 6, { fill: on ? "#ffb04a" : "#c8564b", w: 2.2, seed: 701 + x }); for (const [x, k] of [[-10, 0.8], [9, 0.8], [0, 1.2]]) flameShape(x, -8, k * (on ? 1.5 : 0.9), 705 + x); for (const x of [-19, 17]) pencil([[x, 13], [x + 5, 5]], { w: 2, seed: 709 + x }); },
@@ -1860,6 +1959,14 @@ const BASE_ART = { // on = it's doing something right now
   crypt: on => { pencil([[-21, 16], [-21, -12], [21, -12], [21, 16]], { close: true, fill: "#c9c4ba", seed: 710, w: 2.8 }); pencil([[-26, -11], [0, -30], [26, -11]], { close: true, fill: "#9aa39a", seed: 711, w: 2.8 }); pencil([[-9, 16], [-9, -1], [0, -8], [9, -1], [9, 16]], { close: true, fill: on ? "#8fe06b" : "#3b3836", seed: 712, w: 2.4 }); skull(0, -19, 0.55); for (const [x, y] of [[-16, 2], [15, -4]]) pencil([[x, y], [x + 3, y + 6]], { w: 1.8, seed: 713 + x }); },
   coil: on => { pencil([[-15, 16], [-11, 4], [11, 4], [15, 16]], { close: true, fill: "#a57b50", seed: 720, w: 2.8 }); pencil([[0, 5], [0, -26]], { w: 7, seed: 721 }); for (const y of [0, -7, -14, -21]) pencil([[-9, y], [9, y - 3]], { w: 4, col: "#c9773e", seed: 722 - y }); ring(0, -33, 9, { fill: on ? "#fff3a0" : "#bfe9f5", seed: 727 }); if (on) for (const a of [-2.6, -1.57, -0.5]) pencil([[Math.cos(a) * 11, -33 + Math.sin(a) * 11], [Math.cos(a + 0.25) * 17, -33 + Math.sin(a + 0.25) * 17], [Math.cos(a) * 23, -33 + Math.sin(a) * 23]], { w: 2.6, col: "#2f7f98", seed: 728 }); },
   drum: on => { pencil([[-20, -9], [-15, 16], [15, 16], [20, -9]], { close: true, fill: "#a5713f", seed: 730, w: 2.8 }); for (const x of [-12, 0, 12]) pencil([[x - 5, -6], [x, 14], [x + 5, -6]], { w: 1.8, seed: 731 + x }); ring(0, -10, 20, { fill: "#f1ddb5", flat: 0.38, seed: 736 }); for (const m of [-1, 1]) { pencil([[m * 27, on ? -20 : -33], [m * 8, on ? -12 : -24]], { w: 4, seed: 737 + m }); ring(m * 8, on ? -12 : -24, 4, { fill: BONE, w: 2, seed: 740 + m }); } }
+};
+BASE_ART.gun = on => { const k = on ? -5 : 0; pencil([[-24, 15], [-18, 1], [16, 1], [22, 15]], { close: true, fill: "#7d868e", seed: 770, w: 2.8 }); for (const x of [-16, 0, 15]) ring(x, 13, 4.5, { fill: "#4c4a50", w: 2.2, seed: 771 + x }); g.save(); g.translate(k, 0); g.rotate(-0.42); pencil([[-17, -13], [27, -10], [27, 3], [-17, 6]], { close: true, fill: "#5d6a72", seed: 775, w: 2.8 }); pencil([[26, -13], [34, -13], [34, 6], [26, 6]], { close: true, fill: STEEL, seed: 776, w: 2.6 }); for (const x of [-4, 9]) pencil([[x, -12], [x, 4]], { w: 3.4, col: GOLD, seed: 777 + x }); ring(-17, -3, 5.5, { fill: STEEL, w: 2.4, seed: 779 }); g.restore(); if (on) burstShape(30, -28, 15, "#ffb04a"); };
+BODY.steamer = (l, a, h) => { // the Steam Tank: a boiler on tracks, with a chimney and a short gun
+  const f = h ? "#ffd2c4" : "#a9773f"; pencil([[14, -7], [a ? 34 : 40, -8], [a ? 34 : 40, 0], [14, 1]], { close: true, fill: "#5d6a72", seed: 781, w: 2.6 }); pencil([[-15, -20], [-17, -38], [-5, -38], [-7, -20]], { close: true, fill: "#4c4a50", seed: 782, w: 2.6 }); for (const [x, y, r] of [[-13 - l * 2, -45, 5], [-20 - l * 2, -53, 4]]) ring(x, y, r, { fill: "#e6e0d6", col: SOFT, w: 1.8, seed: 783 + r });
+  pencil([[-25, 7], [-24, -13], [-14, -22], [8, -22], [20, -12], [22, 7]], { close: true, fill: f, seed: 785, w: 2.8 }); pencil([[-23, -7], [20, -7]], { w: 2.4, seed: 786, col: GOLD }); ring(6, -14, 4.5, { fill: "#ffb04a", w: 2.2, seed: 787 }); pencil([[-28, 6], [26, 6], [30, 12], [25, 19], [-26, 19], [-31, 12]], { close: true, fill: "#4c4a50", seed: 788, w: 2.6 }); for (const x of [-18, -4, 10, 21]) ring(x + l, 12.5, 4, { fill: STEEL, w: 1.8, seed: 789 + x });
+};
+BODY.balloon = (l, a, h) => { // seen from the side, the basket hangs below
+  for (const x of [-13, 12]) pencil([[x, 0], [x * 0.55, 21]], { w: 1.8, seed: 801 + x }); pencil([[-32, -26], [-46, -40], [-46, -12]], { close: true, fill: "#7a4f8f", seed: 803, w: 2.6 }); pencil([[-38, -25], [-24, -42], [6, -47], [34, -38], [43, -25], [34, -11], [6, -3], [-24, -9]], { close: true, fill: "#c8564b", seed: 804, w: 3 }); for (const y of [-35, -16]) pencil([[-29, y], [36, y]], { w: 2, seed: 805 - y, amp: 1 }); skull(5, -26, 0.85); box(-9, 19, 18, 12, { fill: "#a57b50", seed: 808, w: 2.4 });
 };
 const BASE_GLOW = { nest: "240,138,36", crypt: "95,160,70", coil: "47,127,152", drum: "165,113,63" };
 const FORT = ["", "CAMP", "FORT", "CASTLE"];
@@ -1870,9 +1977,10 @@ function drawPaths() { // paths between the buildings of a camp. Stone ones in a
 }
 function starShape(x, y, r) { const p = []; for (let i = 0; i < 10; i++) { const a = i * 0.6283 - 1.571, q = i % 2 ? r * 0.45 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } pencil(p, { close: true, fill: "#ffd34d", w: 1.6, seed: 760, amp: 0.4 }); }
 function drawBuilt(o) { // a better building is bigger, stands on stones and has a star for every level it gained
-  const n = (o.lv || 1) - 1; if (!n) return drawKin(o);
-  if (!o.half) { g.save(); g.translate(o.x, o.y + 16); g.scale(1 + n * 0.1, 1 + n * 0.1); g.translate(-o.x, -o.y - 16); stamp(picture("footing", 70, 30, () => { for (const x of [-21, -10, 1, 12, 22]) ring(x, x % 2 ? 2 : -1, 6.5, { fill: "#b3aca0", flat: 0.7, w: 2, seed: 761 + x }); }), o.x, o.y + 16); drawKin(o); g.restore(); } else drawKin(o);
-  for (let i = 0; i < n; i++) stamp(picture("star", 20, 20, () => starShape(0, 0, 7)), o.x + (i - (n - 1) / 2) * 14, o.y - (o.half ? 58 : (BASE_ART[o.type] ? 58 : 50) * (1 + n * 0.1)) - 10);
+  if (o.type === "balloon") { const up = 74 + Math.sin(time * 1.7) * 5, q = o.size || 1; return stamp(picture("balloon", 110, 110, () => BODY.balloon()), o.x, o.y - up * (0.8 + q * 0.2), o.face, q); }
+  const n = (o.lv || 1) - 1; if (!n) return drawKin(o); const big = 1 + Math.min(4, n) * 0.1, iron = n > 3; // iron = improved past level 4
+  if (!o.half) { g.save(); g.translate(o.x, o.y + 16); g.scale(big, big); g.translate(-o.x, -o.y - 16); if (iron) stamp(picture("ironfoot", 80, 34, () => { pencil([[-33, -3], [-27, -9], [27, -9], [33, -3], [28, 7], [-28, 7]], { close: true, fill: "#8d969d", w: 2.6, seed: 768 }); for (const x of [-24, -8, 8, 24]) ring(x, 0, 2.4, { fill: PAPER, w: 1.6, seed: 769 + x }); }), o.x, o.y + 16); else stamp(picture("footing", 70, 30, () => { for (const x of [-21, -10, 1, 12, 22]) ring(x, x % 2 ? 2 : -1, 6.5, { fill: "#b3aca0", flat: 0.7, w: 2, seed: 761 + x }); }), o.x, o.y + 16); drawKin(o); g.restore(); } else drawKin(o);
+  for (let i = 0; i < n; i++) stamp(picture("star", 20, 20, () => starShape(0, 0, 7)), o.x + (i - (n - 1) / 2) * 14, o.y - (o.half ? 58 : (BASE_ART[o.type] ? 58 : 50) * big) - 10);
 }
 function baseGround(o) { // a dashed ring shows how far a building helps. It lights up when it does something
   const c = BASE_GLOW[o.type], r = TUNE.baseReach; g.save(); g.strokeStyle = `rgba(${c},.4)`; g.lineWidth = 2; g.setLineDash([9, 13]); g.beginPath(); g.arc(o.x, o.y, r, 0, 6.3); g.stroke();
@@ -1881,16 +1989,16 @@ function baseGround(o) { // a dashed ring shows how far a building helps. It lig
 function drawKin(o) { // helpers and buildings
   const hot = o.flash > 0 ? 1 : 0, leg = o.on ? Math.sin(o.step) > 0 ? 1 : -1 : 0.4, k = o.type;
   if (o.half) { // a wall is a row of posts
-    const c = Math.cos(o.a), s = Math.sin(o.a), n = Math.round(o.half / 8), stone = k === "wall" ? Math.min(3, o.lv || 1) : 1, name = k + stone + (hot ? "h" : ""), list = []; for (let i = 0; i <= n; i++) list.push([o.x + c * o.half * (i / n * 2 - 1), o.y + s * o.half * (i / n * 2 - 1), i]); list.sort((a, b) => a[1] - b[1]);
-    for (const [x, y, i] of list) stamp(picture(name + i % 3, 34, 64, () => k === "bones" ? (pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 9, seed: 515 + i % 3, col: hot ? RED : INK }), pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 5, seed: 515 + i % 3, col: BONE }), ring(i % 3 - 1, -21, 5, { fill: BONE, w: 2.2, seed: 518 })) : pencil([[-7, 15], [-7, -15 - i % 3 * 3], [0, -24 - i % 3 * 3], [7, -15 - i % 3 * 3], [7, 15]], { close: true, fill: hot ? "#ffd2c4" : ["#b98a5a", "#a08a6e", "#b3aca0"][stone - 1], seed: 520 + i % 3, w: 2.4 })), x, y);
+    const c = Math.cos(o.a), s = Math.sin(o.a), n = Math.round(o.half / 8), stone = k === "wall" ? o.lv > 4 ? 4 : Math.min(3, o.lv || 1) : 1, name = k + stone + (hot ? "h" : ""), list = []; for (let i = 0; i <= n; i++) list.push([o.x + c * o.half * (i / n * 2 - 1), o.y + s * o.half * (i / n * 2 - 1), i]); list.sort((a, b) => a[1] - b[1]);
+    for (const [x, y, i] of list) stamp(picture(name + i % 3, 34, 64, () => k === "bones" ? (pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 9, seed: 515 + i % 3, col: hot ? RED : INK }), pencil([[-3 + i % 3, 14], [i % 3 - 1, -20]], { w: 5, seed: 515 + i % 3, col: BONE }), ring(i % 3 - 1, -21, 5, { fill: BONE, w: 2.2, seed: 518 })) : pencil([[-7, 15], [-7, -15 - i % 3 * 3], [0, -24 - i % 3 * 3], [7, -15 - i % 3 * 3], [7, 15]], { close: true, fill: hot ? "#ffd2c4" : ["#b98a5a", "#a08a6e", "#b3aca0", "#93a7b5"][stone - 1], seed: 520 + i % 3, w: 2.4 })), x, y);
     if (o.shoots) { stamp(picture("wallgun", 50, 50, () => { box(-12, -9, 24, 17, { fill: STEEL, w: 2.4, seed: 524 }); towerGun(false); }), o.x, o.y - 27, o.face); } lifeBar(o, 48); return;
   }
   if (o.on && Rules.KIN[k].struct) for (const m of [-1, 1]) { const q = Math.sin(o.step + m * 1.57) * 6; pencil([[o.x + m * 9, o.y + 12], [o.x + m * 11 + q, o.y + 25], [o.x + m * 11 + q + 6, o.y + 25]], { w: 5, seed: 519 }); } // Walking Fortress
-  if (BASE_ART[k]) { const on = o.puff > 0; stamp(picture(k + (on ? 1 : 0), 80, 110, () => BASE_ART[k](on)), o.x, o.y, k === "catapult" ? o.face : 1); if (hot) ring(o.x, o.y - 6, 24, { col: RED, w: 2.6, seed: 513 }); lifeBar(o, 56); return; }
+  if (BASE_ART[k]) { const on = o.puff > 0; stamp(picture(k + (on ? 1 : 0), 80, 110, () => BASE_ART[k](on)), o.x, o.y, k === "catapult" || k === "gun" ? o.face : 1); if (hot) ring(o.x, o.y - 6, 24, { col: RED, w: 2.6, seed: 513 }); lifeBar(o, 56); return; }
   if (k === "tower" || k === "flak") {
-    const big = k === "flak"; stamp(picture(k, 60, 70, () => towerBase(big)), o.x, o.y); g.save(); g.translate(o.x, o.y - 23); if (Math.cos(o.a) < 0) { g.scale(-1, 1); g.rotate(3.1416 - o.a); } else g.rotate(o.a); stamp(picture(k + "gun", 60, 50, () => towerGun(big)), o.puff > 0 ? -4 : 0, 0); g.restore(); if (hot) ring(o.x, o.y - 6, 20, { col: RED, w: 2.6, seed: 513 }); lifeBar(o, 48); return;
+    const big = k === "flak", iron = o.lv > 4; stamp(picture(k + (iron ? "i" : ""), 60, 70, () => towerBase(big, iron)), o.x, o.y); g.save(); g.translate(o.x, o.y - 23); if (Math.cos(o.a) < 0) { g.scale(-1, 1); g.rotate(3.1416 - o.a); } else g.rotate(o.a); stamp(picture(k + "gun", 60, 50, () => towerGun(big)), o.puff > 0 ? -4 : 0, 0); g.restore(); if (hot) ring(o.x, o.y - 6, 20, { col: RED, w: 2.6, seed: 513 }); lifeBar(o, 48); return;
   }
-  stamp(picture("kin-" + k + leg + (o.puff > 0 ? 1 : 0) + hot, 110, 110, () => BODY[k](leg, o.puff > 0 ? 1 : 0, hot)), o.x, o.y - 18 * ((o.size || 1) - 1), o.face, o.size || 1); if (k !== "igor") lifeBar(o, k === "golem" || k === "creature" ? 22 + 36 * (o.size || 1) : 32);
+  stamp(picture("kin-" + k + leg + (o.puff > 0 ? 1 : 0) + hot, 110, 110, () => BODY[k](leg, o.puff > 0 ? 1 : 0, hot)), o.x, o.y - 18 * ((o.size || 1) - 1), o.face, o.size || 1); if (k !== "igor") lifeBar(o, k === "golem" || k === "creature" || k === "steamer" ? 22 + 36 * (o.size || 1) : 32);
 }
 function graveShape(x, y, col) { pencil([[x - 26, y + 21], [x - 14, y + 13], [x + 15, y + 13], [x + 27, y + 21]], { close: true, fill: "#a5825a", seed: 320, w: 2.4 }); pencil([[x - 15, y + 16], [x - 15, y - 16], [x - 8, y - 27], [x + 8, y - 27], [x + 15, y - 16], [x + 15, y + 16]], { close: true, fill: "#c9c4ba", seed: 321, w: 2.8 }); pencil([[x, y - 20], [x, y]], { w: 4, col, seed: 322 }); pencil([[x - 7, y - 13], [x + 7, y - 13]], { w: 4, col, seed: 323 }); }
 function axeShape() { pencil([[-3, 16], [3, -14]], { w: 5, seed: 330 }); pencil([[-3, 16], [3, -14]], { w: 2, col: "#c98d5b", seed: 330 }); pencil([[1, -16], [15, -20], [19, -8], [13, 2], [0, -5]], { close: true, fill: "#b9c6cf", seed: 331, w: 2.4 }); }
@@ -1990,6 +2098,23 @@ const ICONS = { // small drawings about 40 wide, for cards, slots and buttons
   reach: () => { ring(0, 0, 6, { fill: FIRE, seed: 75 }); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; pencil([[Math.cos(a) * 10, Math.sin(a) * 10], [Math.cos(a) * 20, Math.sin(a) * 20]], { w: 3, seed: 76 + i }); } }
 };
 Object.assign(ICONS, { vitality: ICONS.health, might: ICONS.power, swift: ICONS.walk, haste: ICONS.quick });
+Object.assign(ICONS, { // the late skills
+  gun: () => { g.translate(-1, 5); g.scale(0.72, 0.72); BASE_ART.gun(false); },
+  rockets: () => { for (const [x, y, q] of [[-7, 7, 0.85], [6, -5, 1.15]]) { g.save(); g.translate(x, y); g.rotate(-0.8); g.scale(q, q); rocketShape(); g.restore(); } },
+  balloon: () => { g.translate(0, 6); g.scale(0.52, 0.52); BODY.balloon(); },
+  skyfire: () => { g.save(); g.translate(-4, 5); meteorShape(); g.restore(); g.save(); g.translate(13, 9); g.scale(0.5, 0.5); meteorShape(); g.restore(); },
+  souls: () => { for (const [x, y, q] of [[-9, 5, 0.9], [8, -3, 1.2]]) { g.save(); g.translate(x, y); g.scale(q, q); ghostShape(); g.restore(); } },
+  steamer: () => { g.translate(-1, 7); g.scale(0.62, 0.62); BODY.steamer(0, 0, 0); },
+  laser: () => { pencil([[-2, -4], [22, -17]], { w: 9, col: "#c2382e", seed: 820, amp: 0.4 }); pencil([[-2, -4], [22, -17]], { w: 4, col: "#ffe0d6", seed: 820, amp: 0.4 }); pencil([[-20, 0], [-1, -11], [5, -1], [-14, 10]], { close: true, fill: STEEL, seed: 821, w: 2.6 }); pencil([[-9, 6], [-14, 19]], { w: 4, seed: 822 }); pencil([[-9, 6], [1, 18]], { w: 4, seed: 823 }); },
+  trunk: () => { g.rotate(-0.6); g.scale(0.62, 0.62); trunkShape(); },
+  steel: () => { pencil([[-17, -14], [17, -15], [18, 13], [-17, 14]], { close: true, fill: STEEL, seed: 824, w: 2.8 }); pencil([[-16, 0], [17, -1]], { w: 2.4, seed: 825 }); pencil([[0, -14], [1, -1]], { w: 2.4, seed: 826 }); for (const x of [-12, 12]) for (const y of [-10, 9]) ring(x, y, 2.2, { fill: PAPER, w: 1.6, seed: 827 + x + y }); },
+  scope: () => { g.save(); g.rotate(-0.5); pencil([[-18, -5], [-3, -6], [-3, 6], [-18, 5]], { close: true, fill: "#a57b50", seed: 830, w: 2.6 }); pencil([[-3, -8], [15, -9], [15, 9], [-3, 8]], { close: true, fill: GOLD, seed: 831, w: 2.6 }); ring(16, 0, 9, { fill: "#bfe9f5", w: 2.4, seed: 832 }); g.restore(); pencil([[-3, 6], [-9, 18]], { w: 3, seed: 833 }); pencil([[0, 6], [7, 18]], { w: 3, seed: 834 }); },
+  pierce: () => { pencil([[-6, -17], [15, -13], [15, 3], [5, 16], [-7, 7]], { close: true, fill: STEEL, seed: 835, w: 2.6 }); pencil([[4, -14], [1, -5], [7, -1], [2, 12]], { w: 2.4, seed: 836 }); pencil([[-21, 4], [-4, -1]], { w: 5, seed: 837 }); pencil([[-6, -8], [6, -4], [-3, 6]], { close: true, fill: RED, seed: 838, w: 2.4 }); }
+});
+function rocketShape() { flameShape(-15, 0, 0.6, 840); pencil([[-11, -6], [-15, -10], [-6, -5], [6, -5], [15, 0], [6, 5], [-6, 5], [-15, 10], [-11, 6]], { close: true, fill: "#e8e2d4", w: 2.2, seed: 841, amp: 0.6 }); pencil([[6, -5], [15, 0], [6, 5]], { close: true, fill: RED, w: 2, seed: 842, amp: 0.4 }); }
+function ghostShape() { pencil([[-9, 12], [-9, -3], [-5, -11], [2, -13], [8, -9], [10, -1], [9, 12], [5, 8], [1, 13], [-4, 8]], { close: true, fill: "#e4f6f0", col: "#4d8791", w: 2.2, seed: 845 }); g.fillStyle = INK; g.fillRect(-1, -6, 2.6, 4); g.fillRect(4.5, -6, 2.6, 4); g.fillRect(1.4, 0, 3, 3.4); }
+function meteorShape() { pencil([[-3, -4], [12, -22], [10, -9], [22, -14], [8, 3]], { close: true, fill: FIRE, col: RED, w: 2.2, seed: 850 }); ring(-1, 3, 10, { fill: "#6b4a42", w: 2.6, seed: 851 }); ring(-4, 1, 2.4, { fill: "#ffb04a", w: 1.4, seed: 852 }); ring(3, 6, 1.8, { fill: "#ffb04a", w: 1.4, seed: 853 }); }
+function trunkShape() { pencil([[-34, -5], [12, -6], [12, 6], [-34, 6]], { close: true, fill: "#8a6242", seed: 855, w: 2.8 }); pencil([[-34, -4], [-43, -10]], { w: 3.4, seed: 856 }); pencil([[-34, 4], [-44, 8]], { w: 3.4, seed: 857 }); pencil([[-35, 0], [-46, -1]], { w: 3, seed: 858 }); for (const [x, y, r] of [[13, -9, 11], [14, 9, 11], [28, 0, 13]]) ring(x, y, r, { fill: "#86a95d", seed: 859 + x, w: 2.6 }); }
 for (const k in MONSTERS) ICONS["m_" + k] = () => { monster(k, k === "dragon" ? 2 : 0, 7, 1, { size: k === "ogre" ? 0.55 : 0.62, still: true }); };
 const icon = (id, x, y, size = 1) => stamp(picture("icon-" + id + (size > 1.3 ? "L" : ""), 60 * (size > 1.3 ? 2 : 1), 60 * (size > 1.3 ? 2 : 1), () => { if (size > 1.3) g.scale(2, 2); ICONS[id](); }), x, y, 1, size > 1.3 ? size / 2 : size);
 const gemPicture = n => picture("gem" + n, 26, 26, () => pencil([[0, -9], [7, -2], [0, 10], [-7, -2]], { close: true, fill: ["#7cc4d8", "#7cc4d8", "#8fd06f", "#c58be0"][n], seed: 80, w: 2, amp: 0.8 }));
@@ -2159,13 +2284,18 @@ function happen(e) { // the rules tell us what happened
   if (k === "crit") bit({ k: "text", x, y: y - 22, vy: -50, life: 0.5, say: "x2", col: "#a87408" });
   if (k === "clang") bit({ k: "star", x, y: y - 6, vy: -40, life: 0.25 });
   if (k === "blast") { if (!farAway(x, y) && a > 70) shake = Math.max(shake, 0.2); bit({ k: "boom", x, y, r: a, life: 0.4 }); for (let i = 0; i < 8; i++) bit({ k: "smoke", x, y, vx: Math.cos(i * 0.8) * a * 1.3, vy: Math.sin(i * 0.8) * a * 1.3, life: 0.5 }); }
+  if (k === "pow") { bit({ k: "boom", x, y, r: a, life: 0.35 }); for (let i = 0; i < 4; i++) bit({ k: "smoke", x, y, vx: Math.cos(i * 1.57) * a, vy: Math.sin(i * 1.57) * a, life: 0.4 }); }
+  if (k === "gun") for (let i = 0; i < 3; i++) bit({ k: "smoke", x, y, vx: rnd(i + x) * 80, vy: rnd(i + y) * 60 - 30, life: 0.4 });
+  if (k === "laser") bit({ k: "ray", x, y, a, r: b, w: e[5], life: 0.4 });
+  if (k === "ghosts") bit({ k: "wave", x, y, r: 60, life: 0.4, col: "#5a9aa5" });
+  if (k === "modern") banner = { t: 0, say: ERAS[G.era].name, sub: `+${TUNE.modern.slots} active and +${TUNE.modern.slots} passive slots, new skills, better buildings!`, gold: true };
   if (k === "grasp") bit({ k: "hands", x, y, r: a, life: 1.2 });
   if (k === "mole") { bit({ k: "mole", x, y, life: 0.7 }); bit({ k: "wave", x, y: y + 10, r: a, life: 0.3, col: "#a5825a" }); }
   if (k === "zap") bit({ k: "bolt", p: [x + rnd(x) * 60, y - 260, x, y], life: 0.25 });
   if (k === "chain") bit({ k: "bolt", p: e.slice(1), life: 0.45 });
   if (k === "mend") bit({ k: "text", x, y: y - 34, vy: -30, life: 0.5, say: "+", col: "#4f8a35" });
   if (k === "raise" || k === "build" || k === "fall") for (let i = 0; i < 6; i++) bit({ k: "smoke", dust: true, x, y: y + 12, vx: Math.cos(i) * 80, vy: Math.sin(i) * 50 - 10, life: 0.4 });
-  if (k === "better") { bit({ k: "text", x, y: y - 58, vy: -26, life: 1.2, say: a >= TUNE.topLevel ? "Top level!" : "Level " + a, col: "#a87408" }); for (let i = 0; i < 8; i++) bit({ k: "star", x, y: y - 8, vx: Math.cos(i * 0.785) * 90, vy: Math.sin(i * 0.785) * 90, life: 0.5 }); }
+  if (k === "better") { bit({ k: "text", x, y: y - 58, vy: -26, life: 1.2, say: a >= Rules.topLevel(G) ? "Top level!" : "Level " + a, col: "#a87408" }); for (let i = 0; i < 8; i++) bit({ k: "star", x, y: y - 8, vx: Math.cos(i * 0.785) * 90, vy: Math.sin(i * 0.785) * 90, life: 0.5 }); }
   if (k === "fort" && !(banner && banner.gold)) banner = { t: 0, say: FORT[a] + "!", sub: ["", "Gems fly to you, and buildings repair themselves", "More gems, faster repairs and harder hits", "The strongest base there is. Hold it!"][a] };
   if (k === "pack") bit({ k: "wave", x, y, r: a, life: 0.3, col: "#c98d5b" });
   if (k === "twice") bit({ k: "text", x, y: y - 60, vy: -30, life: 1, say: "Twice!", col: "#5f9f43" });
@@ -2204,6 +2334,7 @@ function drawBits() {
     if (b.k === "lash") { const far = b.r * Math.sin(Math.min(1, 0.25 + q * 0.75) * 3.14), n = Math.floor(far / 13); g.globalAlpha = 1; for (let i = 1; i <= n; i++) stamp(picture("link" + i % 2, 20, 20, () => ring(0, 0, 5.5, { flat: i % 2 ? 0.6 : 1, w: 2.6, fill: STEEL, seed: 361 })), b.x + Math.cos(b.a) * i * 13, b.y + Math.sin(b.a) * i * 13 + Math.sin(i * 0.9 + b.t * 30) * 3); if (n) stamp(picture("spikeball", 36, 36, () => { for (let i = 0; i < 8; i++) { const a = i * 0.785; pencil([[Math.cos(a) * 7, Math.sin(a) * 7], [Math.cos(a) * 15, Math.sin(a) * 15]], { w: 3, amp: 0.4 }); } ring(0, 0, 9, { fill: "#8d969d", w: 2.6, seed: 362 }); }), b.x + Math.cos(b.a) * far, b.y + Math.sin(b.a) * far); }
     if (b.k === "hands") for (let i = 0; i < 6; i++) { const a = i * 1.047, up = Math.sin(Math.min(1, b.t * 5) * 1.57); stamp(picture("hand", 30, 44, () => pencil([[-5, 17], [-6, 0], [-8, -10], [-2, -3], [0, -15], [2, -3], [8, -9], [6, 2], [5, 17]], { close: true, fill: "#a9c48c", seed: 536, w: 2.2 })), b.x + Math.cos(a) * b.r * 0.65, b.y + Math.sin(a) * b.r * 0.5 + 8 - up * 8, i % 2 ? 1 : -1, 0.5 + up * 0.5); }
     if (b.k === "mole") stamp(picture("mole", 60, 60, ICONS.mole), b.x, b.y - Math.sin(q * 3.14) * 16, 1, 0.9);
+    if (b.k === "ray") { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.lineCap = "round"; for (const [col, w] of [["rgba(194,56,46,.45)", 2], ["#f0705c", 1.1], ["#fff3ea", 0.45]]) { g.strokeStyle = col; g.lineWidth = b.w * w * (1 - q); g.beginPath(); g.moveTo(24, 0); g.lineTo(b.r, 0); g.stroke(); } g.restore(); }
     if (b.k === "bolt") for (let i = 0; i + 3 < b.p.length; i += 2) { const [x0, y0, x1, y1] = b.p.slice(i, i + 4), pts = [[x0, y0]], n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 28)), z = Math.floor(b.t * 20); for (let j = 1; j < n; j++) pts.push([x0 + (x1 - x0) * j / n + rnd(j + i + z * 7) * 24, y0 + (y1 - y0) * j / n + rnd(j * 3 + i + z) * 24]); pts.push([x1, y1]); pencil(pts, { w: 6, col: "#2f7f98", amp: 0 }); pencil(pts, { w: 2.6, col: "#d9f6ff", amp: 0 }); }
     if (b.k === "wave") { ring(b.x, b.y, 20 + b.r * q, { w: 5, col: b.col || "#7a9fb5", seed: 110 }); ring(b.x, b.y, 10 + b.r * q * 0.75, { w: 3, col: b.col || "#a9c4d2", seed: 111 }); }
   }
@@ -2224,6 +2355,11 @@ const dartPicture = k => picture("dart-" + k, 40, 24, () => { // things that fly
   if (k === "shot") { pencil([[-15, 0], [-3, 0]], { w: 2.4, col: "#c9774e", seed: 644 }); return ring(2, 0, 4.4, { fill: "#4c4a50", w: 2, seed: 645 }); }
   const col = k === "foearrow" ? RED : k === "bolt" ? "#4c6f8f" : INK; pencil([[-14, 0], [11, 0]], { w: 3, seed: 646, amp: 0.4, col }); pencil([[7, -5], [15, 0], [7, 5]], { close: true, fill: STEEL, w: 2, seed: 647, amp: 0.4, col }); pencil([[-15, -4], [-10, 0], [-15, 4]], { w: 2, seed: 648, amp: 0.4, col });
 });
+const LOFT = { // how things come down: [picture size, picture, how far from their shadow]
+  shell: [30, () => ring(0, 0, 9, { fill: "#4c4a50", w: 2.6, seed: 641 }), q => [0, -Math.sin(q * 3.14) * 70]],
+  bomb: [40, () => { pencil([[-5, -9], [-7, -16], [7, -16], [5, -9]], { close: true, fill: "#c8564b", w: 2, seed: 650 }); pencil([[-7, -9], [7, -9], [8, 4], [0, 14], [-8, 4]], { close: true, fill: "#4c4a50", w: 2.4, seed: 651 }); }, q => [0, -60 * (1 - q * q)]],
+  meteor: [70, () => { g.scale(1.3, 1.3); meteorShape(); }, q => [170 * (1 - q), -330 * (1 - q)]]
+};
 function drawField() {
   const p = eye, sx = shake > 0 ? rnd(time * 60) * 9 * shake / 0.22 : 0, sy = shake > 0 ? rnd(time * 77) * 9 * shake / 0.22 : 0, cx = p.x + sx, cy = p.y + sy;
   drawGround(G.era, cx, cy);
@@ -2244,7 +2380,7 @@ function drawField() {
     if (FOES[f.kind].guard && seen(f)) { const q = FOES[f.kind].guard; g.fillStyle = "rgba(90,170,225,.15)"; g.beginPath(); g.arc(f.x, f.y, q, 0, 6.3); g.fill(); ring(f.x, f.y, q, { col: "#4a9ccb", w: 2.4, seed: 860 + boil(), amp: 3 }); }
     if (f.fall > 0 && seen(f)) { g.strokeStyle = RED; g.lineWidth = 2.4; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(f.x, f.y + 17, 22, 9, 0, 0, 6.3); g.stroke(); g.setLineDash([]); }
   }
-  const depth = o => o.kind && FOES[o.kind] && o.slot === undefined && FOES[o.kind].air ? o.y + 60 : o.y; // flyers pass in front of trees
+  const depth = o => o.kind && FOES[o.kind] && o.slot === undefined && FOES[o.kind].air ? o.y + 60 : o.type === "balloon" ? o.y + 90 : o.y; // flyers pass in front of trees
   const all = [...G.foes.filter(o => seen(o) || o.elite > 2), ...solidsSeen(cx, cy), ...G.brood, G.p, ...G.mates.filter(q => q.seen), ...[].concat(...G.mates.map(q => q.brood))].filter(o => o.solid || seen(o)).sort((a, b) => depth(a) - depth(b));
   for (const o of all) {
     if (o.solid) { drawSolid(o, G.era); continue; } const me = o.slot !== undefined;
@@ -2267,6 +2403,12 @@ function drawField() {
     else if (s.kind === "dyna") { const q = s.t / s.life; g.save(); g.translate(s.x, s.y - Math.sin(q * 3.14) * 85 - 8); g.rotate(s.t * 9); stamp(picture("dyna", 50, 50, dynaShape), 0, 0, 1, 0.85); g.restore(); }
     else if (s.kind === "keg") { g.save(); g.translate(s.x, s.y); g.rotate(s.t * (Math.cos(s.a) < 0 ? -12 : 12)); stamp(picture("keg", 60, 60, kegShape), 0, 0, 1, s.r / 18); g.restore(); }
     else if (s.kind === "body") { const q = s.t / s.life; g.save(); g.translate(s.x, s.y - Math.sin(Math.min(1, q) * 3.14) * 16); g.rotate(s.t * (Math.cos(s.a) < 0 ? -15 : 15)); stamp(foePicture({ kind: Rules.FOE_KINDS[s.tx] || "club", step: 0, aim: 0, flash: 0 }), 0, 0, Math.cos(s.a) < 0 ? 1 : -1); g.restore(); }
+    else if (LOFT[s.kind]) { // on its way down. A shadow shows where it lands
+      const q = Math.min(1, s.t / s.life), [w, art, path] = LOFT[s.kind], [ox, oy] = path(q); g.fillStyle = "rgba(59,56,54,.16)"; g.beginPath(); g.ellipse(s.tx, s.ty + 8, s.r * 0.45 * q + 4, s.r * 0.22 * q + 2, 0, 0, 6.3); g.fill(); stamp(picture("loft-" + s.kind, w, w, art), s.x + ox, s.y + oy);
+    }
+    else if (s.kind === "ghost") { stamp(picture("ghost", 40, 44, ghostShape), s.x, s.y - 6 + Math.sin(s.t * 9) * 4, Math.cos(s.a) < 0 ? -1 : 1, s.r / 13); }
+    else if (s.kind === "trunk") { g.save(); g.translate(s.x, s.y - 10); g.rotate(s.t * (Math.cos(s.a) < 0 ? -10 : 10)); stamp(picture("trunk", 100, 60, trunkShape), 0, 0, 1, s.r / 38); g.restore(); }
+    else if (s.kind === "rocket") { g.save(); g.translate(s.x, s.y); g.rotate(s.a); stamp(picture("rocket", 50, 36, rocketShape), 0, 0, 1, s.tx > 85 ? 1.3 : 1); g.restore(); }
     else if (s.kind !== "ball") { g.save(); g.translate(s.x, s.y); g.rotate(s.a); stamp(dartPicture(s.kind), 0, 0); g.restore(); }
     else { stamp(picture("ball" + Math.floor(time * 10) % 2, 34, 34, () => { ring(0, 0, 9, { fill: FIRE, col: RED, w: 2.2, seed: 120 + Math.floor(time * 10) % 2 }); ring(1, 1, 4, { fill: "#ffe08a", w: 0, seed: 121 }); }), s.x, s.y, 1, s.r / 9); }
   }
@@ -2288,7 +2430,7 @@ function drawHints() { // small signs at the edge of the screen point to things 
   for (const f of [...G.finds, ...G.foes.filter(f => f.elite && f.hp > 0), ...G.mates.filter(q => q.seen && !q.away)]) {
     const dx = f.x - p.x, dy = f.y - p.y; if (Math.abs(dx) < VW / 2 - 10 && Math.abs(dy) < VH / 2 - 10) continue;
     const k = Math.min((VW / 2 - 44) / Math.abs(dx || 1), (VH / 2 - 44) / Math.abs(dy || 1)), a = Math.atan2(dy, dx); let x = VW / 2 + dx * k, y = VH / 2 + dy * k;
-    if (x < 250) y = Math.max(y, 190); if (x > VW - 290) y = Math.max(120, Math.min(y, VH - (Rules.buttons(G).length > 4 ? 410 : 300))); y = Math.max(y, 112); // not under the bars or the buttons
+    if (x < 60 + Rules.slots(G) * 38) y = Math.max(y, 190); if (x > VW - 290) y = Math.max(120, Math.min(y, VH - (Rules.buttons(G).length > 4 ? 410 : 300))); y = Math.max(y, 112); // not under the bars or the buttons
     g.globalAlpha = 0.9; pencil([[x + Math.cos(a) * 36, y + Math.sin(a) * 36], [x + Math.cos(a + 0.5) * 23, y + Math.sin(a + 0.5) * 23], [x + Math.cos(a - 0.5) * 23, y + Math.sin(a - 0.5) * 23]], { close: true, fill: f.level ? CREW[f.slot].col : GOLD, w: 2, amp: 0.6 });
     ring(x, y, 21, { fill: f.level ? CREW[f.slot].pale : PAPER, w: 2.4, seed: 145 }); if (f.elite) stamp(goldPicture(f), x, y - 2, dx < 0 ? 1 : -1, 60 / (WIDE[f.kind] || 96) / f.size); else if (!f.level) findIcon(f, x, y, 0.7); else if (f.down) { g.save(); g.translate(x, y + 3); g.scale(0.6, 0.6); graveShape(0, 0, CREW[f.slot].col); g.restore(); } else monster(f.kind, x, y + 3, 1, { size: 0.42, still: true }); g.globalAlpha = 1;
   }
@@ -2321,10 +2463,10 @@ const pads = () => { if (!G) return []; const at = [[VW - 78, VH - 84, 54], [VW 
 function drawTop() {
   const p = G.p; drawHints();
   g.fillStyle = "rgba(255,250,240,.85)"; g.fillRect(0, 0, VW, 15); g.fillStyle = "#6fb9cf"; g.fillRect(0, 0, VW * Math.min(1, G.gems / TUNE.need(G.level)), 15); pencil([[0, 15], [VW, 15]], { w: 2.4, seed: 140 });
-  g.globalAlpha = 0.62; g.fillStyle = PAPER; g.fillRect(6, 20, 206, 134); g.fillRect(VW / 2 - 74, 20, 148, 56); g.fillRect(VW - 174, 20, 168, 64); g.globalAlpha = 1;
+  g.globalAlpha = 0.62; g.fillStyle = PAPER; g.fillRect(6, 20, Math.max(206, 16 + Rules.slots(G) * 38), 134); g.fillRect(VW / 2 - 74, 20, 148, 56); g.fillRect(VW - 174, 20, 168, 64); g.globalAlpha = 1;
   write("Level " + G.level, 14, 42, 20, { align: "left", bold: true });
   box(14, 52, 190, 17, { w: 2.4, seed: 141, amp: 1 }); g.fillStyle = p.hp < p.max * 0.3 ? RED : "#7fb556"; g.fillRect(17, 55, 184 * p.hp / p.max, 11); write(`${Math.ceil(p.hp)} / ${Math.round(p.max)}`, 109, 66, 12, { bold: true });
-  const slots = (list, y, r) => { for (let i = 0; i < TUNE.slots; i++) { const x = 30 + i * 38, id = list[i], gold = id && (r ? G.actives.some(a => PAIRS[a][0] === id && isSup(a)) : isSup(id)); g.globalAlpha = id ? 0.95 : 0.45; stamp(picture("slot" + r + (gold ? "g" : ""), 40, 40, () => box(-16, -16, 32, 32, { w: gold ? 3 : 2, seed: 142, amp: 1.4, fill: gold ? "#ffdf7a" : r ? "#f0f4e6" : PAPER })), x, y); if (id) { icon(id, x, y - 2, 0.62); for (let k = 0; k < Rules.rank(G, id) - hidden(id); k++) { g.fillStyle = GOLD; g.fillRect(x - 14 + k * 3.6, y + 10, 2.7, 4); } } } g.globalAlpha = 1; };
+  const slots = (list, y, r) => { for (let i = 0; i < Rules.slots(G); i++) { const x = 30 + i * 38, id = list[i], gold = id && (r ? G.actives.some(a => PAIRS[a][0] === id && isSup(a)) : isSup(id)); g.globalAlpha = id ? 0.95 : 0.45; stamp(picture("slot" + r + (gold ? "g" : ""), 40, 40, () => box(-16, -16, 32, 32, { w: gold ? 3 : 2, seed: 142, amp: 1.4, fill: gold ? "#ffdf7a" : r ? "#f0f4e6" : PAPER })), x, y); if (id) { icon(id, x, y - 2, 0.62); for (let k = 0; k < Rules.rank(G, id) - hidden(id); k++) { g.fillStyle = GOLD; g.fillRect(x - 14 + k * 3.6, y + 10, 2.7, 4); } } } g.globalAlpha = 1; };
   slots(G.actives, 94, 0); slots(G.passives, 132, 1);
   write(clock(G.t), VW / 2, 50, 30, { bold: true }); write(G.mother || G.t > THE_END ? "THE MOTHERSHIP" : ERAS[G.era].name, VW / 2, 70, 14, { col: Rules.waveOn(G) ? RED : SOFT, bold: true });
   const ship = G.foes.find(f => f.elite > 2 && f.hp > 0); if (ship && !loot) { const w = 380, y = net ? 136 : 114; box(VW / 2 - w / 2, y, w, 18, { w: 2.6, amp: 1, seed: 672 }); g.fillStyle = "#8f7cc4"; g.fillRect(VW / 2 - w / 2 + 3, y + 3, (w - 6) * ship.hp / ship.max, 12); }
@@ -2402,10 +2544,10 @@ function partners(id) { // the other half: for an active its passive, for a pass
   return Object.keys(PAIRS).filter(a => PAIRS[a][0] === id && (!SKILLS[a].of || SKILLS[a].of === G.kind)).map(a => ({ id: a, name: PAIRS[a][1], own: Rules.rank(G, a) })).sort((a, b) => b.own - a.own);
 }
 function drawPairs(y) { // on the pause screen: every active you have, its partner, and how far both are
-  const n = G.actives.length, w = Math.min(196, (VW - 20) / n), full = TUNE.maxRank; write(`Pairs: get both to rank ${full} for a super version`, VW / 2, y - 48, 16, { bold: true });
+  const n = G.actives.length, w = Math.min(196, (VW - 20) / n), side = Math.min(34, w * 0.24), full = TUNE.maxRank; write(`Pairs: get both to rank ${full} for a super version`, VW / 2, y - 48, 16, { bold: true });
   G.actives.forEach((a, i) => {
     const [p, name] = PAIRS[a], x = VW / 2 + (i - (n - 1) / 2) * w, S = Rules.sup(G, a), r = [Rules.rank(G, a), Rules.rank(G, p)];
-    box(x - w / 2 + 4, y - 36, w - 8, 106, { w: S ? 4 : 2.4, seed: 180 + i, fill: S ? "#ffdf7a" : PAPER }); [a, p].forEach((id, k) => { g.globalAlpha = r[k] ? 1 : 0.4; icon(id, x - 34 + k * 68, y - 8, 0.8); g.globalAlpha = 1; write(`${r[k]} of ${full}`, x - 34 + k * 68, y + 25, 12, { bold: true, col: r[k] >= full ? "#5f7f43" : r[k] ? INK : SOFT }); });
+    box(x - w / 2 + 4, y - 36, w - 8, 106, { w: S ? 4 : 2.4, seed: 180 + i, fill: S ? "#ffdf7a" : PAPER }); [a, p].forEach((id, k) => { g.globalAlpha = r[k] ? 1 : 0.4; icon(id, x - side + k * side * 2, y - 8, w < 150 ? 0.65 : 0.8); g.globalAlpha = 1; write(`${r[k]} of ${full}`, x - side + k * side * 2, y + 25, 12, { bold: true, col: r[k] >= full ? "#5f7f43" : r[k] ? INK : SOFT }); });
     write("+", x, y, 22, { bold: true }); write(SKILLS[p].name, x, y + 42, 12, { col: SOFT, max: w - 18 }); write(S ? name + "!" : "= " + name, x, y + 60, 14, { bold: true, max: w - 18, col: S ? "#8a5a00" : INK });
   });
 }
@@ -2418,7 +2560,7 @@ function drawCards() {
     button("", x, y, w, h, () => pick(i)); g.fillStyle = A ? "#f6d9b0" : "#d6e5bf"; g.fillRect(x - w / 2 + 5, y - h / 2 + 5, w - 10, 28);
     write(A ? id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL  (button)" : s.button ? "ACTIVE  (button)" : "ACTIVE" : "PASSIVE", x, y - h / 2 + 25, 14, { bold: true });
     icon(id, x, y - 72, 1.7); write(s.name, x, y - 8, 23, { bold: true, max: w - 20 });
-    write(r ? `Rank ${r + 1} of ${TUNE.maxRank}` : "NEW! Takes a slot", x, y + 16, 15, { bold: true, col: r ? "#6d8f45" : RED }); if (id === "rage") return;
+    write(r ? `Rank ${r + 1} of ${TUNE.maxRank}` : s.age ? "NEW AGE! Takes a slot" : "NEW! Takes a slot", x, y + 16, 15, { bold: true, col: r ? "#6d8f45" : RED }); if (id === "rage") return;
     wrap(s.say(r + 1), x, y + 46, 16, w - 28);
     const q = SKILLS[id] ? Rules.fit(G, id) : 1; if (q !== 1) write(`${q > 1 ? "Strong" : "Weak"} for the ${MONSTERS[G.kind].name}${q > 1 ? "!" : ""}`, x, y + 146, 14, { bold: true, col: q > 1 ? "#a87408" : SOFT });
     const all = partners(id), best = all[0]; if (!best) return; if (best.own) { g.fillStyle = "#ffe9a8"; g.fillRect(x - w / 2 + 6, y + 96, w - 12, 34); }
@@ -2426,7 +2568,7 @@ function drawCards() {
     else { write("Pairs with", x - w / 2 + 14, y + 117, 13, { align: "left", col: SOFT }); all.slice(0, 5).forEach((o, k) => icon(o.id, x - w / 2 + 104 + k * 26, y + 112, 0.45)); }
   });
   g.globalAlpha = 1;
-  const used = (l) => `${l.length} of ${TUNE.slots}`; write(`Active slots used: ${used(G.actives)}      Passive slots used: ${used(G.passives)}`, mid, 520, 16, { col: SOFT });
+  const used = (l) => `${l.length} of ${Rules.slots(G)}`; write(`Active slots used: ${used(G.actives)}      Passive slots used: ${used(G.passives)}${G.era < TUNE.modern.age ? `      (+${TUNE.modern.slots} each at Gunpowder)` : ""}`, mid, 520, 16, { col: SOFT });
   if (G.rerolls > 0) button(`OTHER CARDS (${G.rerolls})`, mid, 566, 260, 50, () => pick(9), { size: 20 });
 }
 const teamCards = () => { const w = Math.min(196, (VW - 470) / 3), n = G.choices.length; return G.choices.map((id, i) => ({ id, i, w, h: 118, x: VW / 2 - 28 + (i - (n - 1) / 2) * (w + 8), y: VH - 68 })); }; // in a group the game goes on, so the cards wait at the bottom
@@ -2438,7 +2580,7 @@ function drawTeamCards() {
   for (const c of teamCards()) {
     const s = SKILLS[c.id] || { name: "Ancient Rage", kind: "P", say: () => "+2% damage" }, r = Rules.rank(G, c.id), top = c.y - c.h / 2, over = !touch && cardAt(mouse.x, mouse.y) === c.i; g.globalAlpha = guard > 0 ? 0.5 : 0.95;
     box(c.x - c.w / 2, top, c.w, c.h, { w: over ? 4 : 2.6, seed: 170 + c.i, fill: over ? "#ffe9a8" : PAPER }); g.fillStyle = s.kind === "A" ? "#f6d9b0" : "#d6e5bf"; g.fillRect(c.x - c.w / 2 + 4, top + 4, c.w - 8, 34);
-    icon(c.id, c.x - c.w / 2 + 22, top + 21, 0.7); write(s.name, c.x + 18, top + 19, 14, { bold: true, max: c.w - 50 }); write(r ? `Rank ${r + 1}` : c.id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL" : s.button ? "NEW button" : "NEW", c.x + 18, top + 34, 11, { bold: true, col: r ? "#5f7f43" : RED });
+    icon(c.id, c.x - c.w / 2 + 22, top + 21, 0.7); write(s.name, c.x + 18, top + 19, 14, { bold: true, max: c.w - 50 }); write(r ? `Rank ${r + 1}` : c.id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL" : s.age ? "NEW AGE SKILL" : s.button ? "NEW button" : "NEW", c.x + 18, top + 34, 11, { bold: true, col: r ? "#5f7f43" : RED });
     wrap(s.say(r + 1), c.x, top + 52, 12, c.w - 14); const best = partners(c.id)[0]; if (best) { if (best.own) { g.fillStyle = "#ffe9a8"; g.fillRect(c.x - c.w / 2 + 4, top + c.h - 21, c.w - 8, 17); } write(`+ ${SKILLS[best.id].name} = ${best.name}`, c.x, top + c.h - 8, 11, { bold: !!best.own, max: c.w - 14, col: best.own ? INK : SOFT }); } g.globalAlpha = 1;
   }
 }
@@ -2512,7 +2654,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 9; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 10; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored

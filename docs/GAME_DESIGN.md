@@ -88,6 +88,8 @@ A **passive** improves you or your actives.
 
 You can only fill half of what's available, so two Dragons in two runs can play very differently.
 
+**From Gunpowder on, everybody has 2 more slots of each kind: 7 actives and 7 passives [You].** That also goes for runs that start in Gunpowder or later. The numbers are `modern` in `TUNE`.
+
 ### The lottery
 
 On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[You]**.
@@ -200,6 +202,7 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 
 - You can have 1 at a time, and 2 from rank 3.
 - **Improving:** once you have as many as you can, building again next to one makes it better, up to level 4, and repairs part of it. Each level adds 20% health, 10% damage, 6% reach and 12% more help for the base. The button then says "Improve" and a golden ring shows which one. Towers take longer for each next level. Barricades and Catapults improve by themselves while you stay close.
+- **The town keeps up with the times [You]:** in Gunpowder, everything you have built goes up to at least level 3, new buildings start there, and the top level becomes 6 (these last two levels count double, and look like steel). In Gunpowder and each later age, buildings also get 50% more health and 15% more damage, including the ones already standing. **[Numbers proposed]**
 - **Moving:** build somewhere else and the farthest one comes down. The new one keeps all but one of its levels. In a run that starts in a later age, buildings start at level 2.
 - **Camp, fort, castle:** 3, 5 or 8 buildings close together, everybody's counted (each friend raises those numbers by 1, 2 and 3). Each step makes gems fly to you from further away while you stand in it, repairs the buildings, and makes them hit 4% harder.
 - Two of the same sort don't add up: the best one counts. Different sorts do, so a mixed group makes the best base.
@@ -332,6 +335,24 @@ The tables below list each monster's own skills, without its building from the s
 
 - **Hits air by era 7**, when the biplanes arrive. Only things on the ground miss flyers: flames and traps on the floor, stomps, moles and the Necromancer's grasping hands. Everything else hits them, and Flak hits them twice as hard. **[Proposed]**
 - **Answers ranged foes by era 4.** Archers punish anyone standing still, which hurts the Dwarf most.
+
+### Late skills
+
+These only turn up from Gunpowder on **[You]**, just when the extra slots open. Until you have them they come up 4 times as often as other new skills, and every other lottery has one for sure while you have room. None of them needs a button, because there is no room for a sixth. **[Proposed]**
+
+| Skill | Whose | What it does | Partner | Super version |
+|---|---|---|---|---|
+| Great Cannon | Everyone, strong for the Dwarf | A building that blasts the toughest foe, far away. 1 at a time, 2 from rank 3 | Steel Plating | Monster Cannons: 3 of them, three foes at once |
+| Rockets | Everyone, strong for Scientist and Dwarf | Chase foes, flyers first, and blow up | Armor Breaker | Rocket Rain: nine at once |
+| War Balloon | Everyone | Floats above you and drops bombs. Nothing can hit it | Long Range | Zeppelin: three bombs at a time |
+| Rain of Fire | Dragon | Burning rocks fall on crowds and set the ground on fire | Burning Ground | Armageddon: nine at once |
+| Hungry Ghosts | Necromancer | Ghosts hunt foes and fly right through them | Dark Pact | Ghost Parade: ten, for longer |
+| Steam Tank | Dwarf | Drives along, and its shells burst | Overbuilt | Iron Titan |
+| Death Ray | Scientist | Burns through a whole line of foes | Lab Notes | Doom Ray: three wider rays |
+| Tree Toss | Ogre | Hurls a tree straight through the crowd | Bone Crusher | Flying Forest: three huge trees |
+| Steel Plating | Everyone, passive | Buildings: 12% more health per rank, and they repair themselves | | |
+| Long Range | Everyone, passive | Skills and buildings cover 4% more per rank | | |
+| Armor Breaker | Everyone, passive | 8% more damage per rank to machines, flyers and golden foes | | |
 
 ## 4. The eras
 
@@ -598,7 +619,7 @@ Nothing is open that blocks building.
 - Online play in platformer-style rooms, HTML5, client-authoritative
 - Everyone keeps their own upgrades, in one save for solo and group
 - WASD or joystick, with on-screen skill buttons
-- 5 active and 5 passive slots, filled by lottery
+- 5 active and 5 passive slots, filled by lottery. 7 and 7 from Gunpowder on
 - About 10 to 12 hours to a first win, to be adjusted after playtesting
 - No two players can be the same monster
 - Hand-drawn style
