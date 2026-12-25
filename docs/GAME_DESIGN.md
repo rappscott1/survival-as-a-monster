@@ -68,7 +68,7 @@ Trees, rocks, and caves or huts block players, foes and baby dragons. Shots and 
 - The screen is the same everywhere: up to **three large skill buttons** at the bottom right, with every slot shown in a small strip
 - There is no aiming. Skills pick the nearest foes, and things you build or lay appear where you stand. **[Proposed]**
 - Button skills use cooldowns or charges, shown on the button. There is no mana. **[Proposed]**
-- Keys 1 to 4 also press the buttons, as an optional shortcut on computers. In a group, keys 4, 5 and 6 pick a lottery card while cards are showing. **[Proposed]**
+- Keys 1 to 5 also press the buttons, as an optional shortcut on computers. In a group, keys 4, 5 and 6 pick a lottery card while cards are showing. **[Proposed]**
 
 ### Slots [You]
 
@@ -82,7 +82,7 @@ An **active** does something in the world. There are two kinds:
 - **Auto:** works by itself, like the boomerang or fire breath
 - **Button:** you press it, like laying an egg
 
-Each monster has at most 4 button skills (3 of its own, plus its building), so there are never more than four buttons. All shared actives are auto. **[Proposed]**
+Each monster has at most 5 button skills, so there are never more than five buttons (only the Necromancer can have five). All shared actives are auto. **[Proposed]**
 
 A **passive** improves you or your actives.
 
@@ -97,6 +97,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 - Upgrades to skills you own come up 3 times as often as new skills **[You]**. Early on there is little to upgrade, so the first few level-ups still show more new skills.
 - A new building comes up 3 times as often as any other new skill **[You]**. Until you own one, every other lottery has a building for sure.
 - Each monster's must-haves come up 3 times as often when new, and twice as often as upgrades **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
+- **Everybody has a special [You]:** a big attack with a wait, so being ready sooner matters to every monster. Dragon Dive, Death Wail, Powder Keg, Dynamite and Ground Stomp **[Proposed]**. The card says "YOUR SPECIAL". It is in the first lottery, and in every other one until you take it (as long as you have a free slot). It counts as a must-have, and so does Quick Recharge for everybody; once you have the special, a missing Quick Recharge is offered like a missing must-have partner. The list is `SPECIAL` in the rules.
 - **Partners come up a lot [You]:** while you have an active but not its partner, half of all lotteries offer a missing partner. For a must-have like Brood Bond, Undying Legion, Flak Tower, Bigger Bang or Big Hands it is 3 out of 4. It also works the other way: a new active comes up 3 times as often when you already have its partner. Once you have both halves, their upgrades come up twice as often, until the super version is there. The numbers are `partner` and `pair` in `TUNE`.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
@@ -122,6 +123,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Dragon | Tail Sweep | Power | Wrecking Tail | Sweeps all the way around you, harder and more often |
 | Dragon | Lay Egg | Brood Bond | Elder Dragons | Eggs hatch in 2 seconds, into much bigger dragons |
 | Dragon | Wing Buffet | Walk Speed | Hurricane | A storm that hurts, reaches much further and is ready sooner |
+| Dragon | Dragon Dive | Quick Recharge | Comet Crash | A gigantic crash that throws fireballs all around |
 | Dragon | Fire Nest | Regen | Volcano | Spits fireballs all around and burns a wider circle |
 | Everyone | Boomerang | Walk Speed | Boomerang Storm | Five giant boomerangs at once |
 | Everyone | Fireballs | Power | Meteor Shower | 14 big fireballs that fly through foes |
@@ -134,11 +136,13 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Necromancer | Raise Skeleton | Undying Legion | Army of the Dead | 3 skeletons at a time, 5 more at once, and all are stronger |
 | Necromancer | Bone Shield | Health | Bone Fortress | A full circle of bone walls around you |
 | Necromancer | Summon Golem | Corpse Burst | Bone Colossus | A giant golem, twice as tough and twice as strong |
+| Necromancer | Death Wail | Quick Recharge | Banshee Choir | Twice as loud and much wider, and it heals you and your minions |
 | Necromancer | Bone Crypt | Bone Archers | Necropolis | Raises two at a time, and you can have 4 more |
 | Dwarf | Sparking Pickaxe | Power | Thunder Pickaxe | Every swing throws lightning, and repairs twice as much from further away |
 | Dwarf | Rivet Gun | Quick Recharge | Rivet Storm | Fires twice as fast, straight through foes |
 | Dwarf | Clockwork Mole | Walk Speed | Drill Army | Six bigger moles that stun for longer |
 | Dwarf | Bolt Tower | Flak Tower | Siege Towers | All towers shoot faster, and every other shot bursts |
+| Dwarf | Powder Keg | Quick Recharge | Rolling Thunder | Three bigger kegs at once |
 | Dwarf | Trap Kit | Home Turf | Killing Field | Covers five times as much ground, for longer |
 | Dwarf | Pack Up | Forge Fire | Walking Fortress | Everything you built grows legs and follows you |
 | Scientist | Toxic Cloud | Mutagen | Plague | A much wider and stronger cloud |
@@ -228,7 +232,7 @@ These last for one run and add to the permanent store upgrades. Everyone still s
 
 The Ogre was planned at 180 health. The bot showed that this lasted well past the 3 to 4 minute wall, so he has 120, and his Roar and Thick Hide make him tougher during a run.
 
-The tables below list each monster's own 11 skills, without its building from the shared base above. Add the 9 shared ones for its full pool of 20.
+The tables below list each monster's own skills, without its building from the shared base above. The shared ones come on top.
 
 ### Dragon
 
@@ -239,7 +243,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Shriek | Auto | Pulse that slows foes and knocks flyers down |
 | ☆ Lay Egg | Button | Hatches in 5 s into a baby dragon that fights until killed. Foes attack eggs. Cap of 1, rising to 5. |
 | Wing Buffet | Button | Knocks back everything around you |
-| Take Flight | Button | 2 s of flight over foes and obstacles |
+| Dragon Dive | Button, special | Half a second of flight over foes, trees and walls, unhurt, then a burning crash. Goes where you walk, and you can steer. Ready in 9 to 6 s |
 | Burning Ground | Passive | Fire skills leave flames behind |
 | Brood Bond | Passive | Babies grow larger the longer they live |
 | Molten Scales | Passive | Foes that touch you catch fire |
@@ -257,6 +261,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Grave Hands | Auto | Hands burst from the ground and hold foes in place |
 | ★ Raise Skeleton | Button | Summons a skeleton fighter. Holds several charges. The skill you start with **[You]** |
 | Bone Shield | Button | Stationary wall. Monsters walk around it, foes stop to destroy it, and it breaks quickly. **[You]** |
+| Death Wail | Button, special | He and each minion scream, hurting foes around every one of them. Up to three screams add up on one foe, so a big army makes it stronger. Ready in 9 to 6 s |
 | Summon Golem | Button | One slow, tough golem on a long cooldown **[You]** |
 | Bone Archers | Passive | Some skeletons rise with bows. Hits air. |
 | Soul Harvest | Passive | Foes killed by minions shorten summon cooldowns |
@@ -274,6 +279,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | Rivet Gun | Auto | Fast, short-range shots. Hits air. |
 | Clockwork Mole | Auto | Digs around you and pops up under foes |
 | ★ Bolt Tower | Button | Long-range tower. Hits air at reduced damage. Cap of 2, rising to 4 (6 made the Dwarf far too strong once upgrades came up more often). **[You]** |
+| Powder Keg | Button, special | Rolls over foes to the thickest part of the crowd and blows up. Ready in 8 to 5 s |
 | Trap Kit | Button | Lays spikes. Higher ranks add snares, then tar. **[You]** |
 | Pack Up | Button | Pulls all your structures to your position |
 | Flak Tower | Passive | Every third tower built is a flak tower, strong against air |
@@ -293,7 +299,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | ★ Toxic Aura | Auto | Damages everything close by **[You]** |
 | Storm Machine | Auto | Lightning strikes random foes, favouring flyers |
 | Igor | Auto | Assistant who fetches distant gems and coins |
-| ☆ Dynamite | Button | Single big blast, then a cooldown **[You]** |
+| ☆ Dynamite | Button, special | Single big blast, then a cooldown **[You]** |
 | Frankenstein's Creature | Button | One powerful creature. Reassembles some time after falling. **[You]** |
 | Overload | Button | Chain lightning burst. Your aura switches off for 3 s afterward. |
 | Mutagen | Passive | Foes that die in your aura may turn into short-lived mutants on your side |
@@ -311,7 +317,7 @@ The tables below list each monster's own 11 skills, without its building from th
 | ★ Club | Auto | Slow, wide smash. Beaten foes fly off and knock over others **[You]** |
 | Boulder Toss | Auto | Hurls a rock at the farthest foe. Hits air. |
 | Spiked Chain | Auto | Drags the longest line of foes to you, stunned and ready to be smashed. More chains at ranks 3, 5 and 7 |
-| ☆ Ground Stomp | Button | Stuns nearby foes |
+| ☆ Ground Stomp | Button, special | Stuns nearby foes. Ready in 9 to 6 s |
 | Roar | Button | Foes target you, and you take less damage |
 | Bull Rush | Button | Charge that tramples a line. Nothing can hurt you meanwhile, and you can steer a little |
 | Thick Hide | Passive | Reduces damage from each hit |

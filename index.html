@@ -182,6 +182,7 @@ const SKILLS = {
   tail:    { kind: "A", of: "dragon", name: "Tail Sweep", say: r => r < 2 ? "Swats whatever is behind you" : "Hits harder and reaches further" },
   egg:     { kind: "A", of: "dragon", name: "Lay Egg", button: true, first: true, say: r => r < 2 ? "Hatches into a baby dragon that fights for you. Guard the egg!" : `Up to ${many(r)} babies at once, and tougher ones` },
   buffet:  { kind: "A", of: "dragon", name: "Wing Buffet", button: true, say: r => r < 2 ? "Blows back everything around you" : "Stronger, wider and ready sooner" },
+  dive:    { kind: "A", of: "dragon", name: "Dragon Dive", button: true, say: r => r < 2 ? "Fly over foes, safe from harm, and crash down in flames" : "Bigger, stronger and ready sooner" },
   boom:    { kind: "A", name: "Boomerang", fit: { necro: TUNE.strong, sci: TUNE.strong, dwarf: TUNE.weak }, say: r => r < 2 ? "Flies out and back all by itself" : steps(r) ? "One more boomerang" : "Hits harder" },
   balls:   { kind: "A", name: "Fireballs", fit: { dragon: TUNE.strong, ogre: TUNE.weak, necro: TUNE.weak }, say: r => r < 2 ? "Shoot out from you in all directions" : r === 4 ? "1 more, and they fly through a foe" : "1 more fireball, and all hit harder" },
   axe:     { kind: "A", name: "Spinning Axe", fit: { ogre: TUNE.strong, sci: TUNE.weak }, say: r => r < 2 ? "Axes circle around you for a while" : steps(r) ? "One more axe" : "Hits harder" },
@@ -196,11 +197,13 @@ const SKILLS = {
   grasp:   { kind: "A", of: "necro", name: "Grave Hands", say: r => r < 2 ? "Hands burst from the ground and hold foes" : r === 4 || r === 7 ? "Hands in one more place at once" : "Hold longer and grab more foes" },
   skel:    { kind: "A", of: "necro", name: "Raise Skeleton", button: true, say: r => r < 2 ? "Skeletons rise and fight for you, up to 3 at once" : `Up to ${many(r) + 2} skeletons, and tougher ones` },
   bones:   { kind: "A", of: "necro", name: "Bone Shield", button: true, say: r => r < 2 ? "A wall of bones. You walk through it, foes have to break it" : "Longer, tougher and ready sooner" },
+  wail:    { kind: "A", of: "necro", name: "Death Wail", button: true, say: r => r < 2 ? "You and your minions scream, and hurt every foe nearby" : "Louder, wider and ready sooner" },
   golem:   { kind: "A", of: "necro", name: "Summon Golem", button: true, say: r => r < 2 ? "One slow, tough golem that foes can't ignore" : "Tougher, stronger and ready sooner" },
   pick:    { kind: "A", of: "dwarf", name: "Sparking Pickaxe", first: true, say: r => r < 2 ? "A small swing that also repairs what you built" : "Hits harder and repairs more" },
   rivet:   { kind: "A", of: "dwarf", name: "Rivet Gun", say: r => r < 2 ? "Fast shots at foes close by" : r === 4 ? "Rivets fly through a foe" : "Hits harder" },
   mole:    { kind: "A", of: "dwarf", name: "Clockwork Mole", say: r => r < 2 ? "Digs around and pops up under foes" : steps(r) ? "One more mole" : "Hits harder" },
   tower:   { kind: "A", of: "dwarf", name: "Bolt Tower", button: true, builds: true, say: r => r < 2 ? "Builds a tower with a long reach, up to 2 at once" : `Up to ${2 + Math.floor(Math.min(r, 5) / 2)} stronger towers. Build next to one to improve it` },
+  keg:     { kind: "A", of: "dwarf", name: "Powder Keg", button: true, say: r => r < 2 ? "Rolls into the thick of the crowd and blows up" : "Bigger, stronger and ready sooner" },
   traps:   { kind: "A", of: "dwarf", name: "Trap Kit", button: true, say: r => r < 2 ? "Lays spikes where you stand" : r === 3 ? "Snares: foes get stuck when they step in" : r === 5 ? "Tar: foes can only crawl through" : "Sharper spikes over more ground" },
   pack:    { kind: "A", of: "dwarf", name: "Pack Up", button: true, say: r => r < 2 ? "Pulls everything you built to you" : "Repairs more, and is ready sooner" },
   aura:    { kind: "A", of: "sci", name: "Toxic Cloud", say: r => r < 2 ? "Hurts everything close to you" : steps(r) ? "Stronger and wider" : "Stronger" },
@@ -245,9 +248,10 @@ const SKILLS = {
   notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: "dyna", say: r => `Each button you use makes the others ready ${noteTime(r).toFixed(1)} s sooner` }
 };
 
-const CORE = { // what each monster is all about. These cards come up more often
-  dragon: ["egg", "bond"], necro: ["skel", "legion", "archers", "burst"], dwarf: ["tower", "wall", "catapult", "mason", "builder", "forge", "flak"],
-  sci: ["dyna", "bang", "creature"], ogre: ["club", "hands", "stomp"]
+const SPECIAL = { dragon: "dive", necro: "wail", dwarf: "keg", sci: "dyna", ogre: "stomp" }; // everybody's big attack with a wait. It's in the first lottery, and in every other one until you take it
+const CORE = { // what each monster is all about. These cards come up more often. Quick Recharge is for everybody: it makes the special ready sooner
+  dragon: ["dive", "quick", "egg", "bond"], necro: ["wail", "quick", "skel", "legion", "archers", "burst"], dwarf: ["keg", "quick", "tower", "wall", "catapult", "mason", "builder", "forge", "flak"],
+  sci: ["dyna", "quick", "bang", "creature"], ogre: ["stomp", "quick", "club", "hands"]
 };
 
 /* Every active has a partner: a passive. When both are at full rank, the active turns into its super version.
@@ -257,6 +261,7 @@ const PAIRS = {
   tail:    ["power", "Wrecking Tail", "Sweeps all the way around you, harder and more often"],
   egg:     ["bond", "Elder Dragons", "Eggs hatch in 2 seconds, into much bigger dragons"],
   buffet:  ["walk", "Hurricane", "A storm that hurts, reaches much further and is ready sooner"],
+  dive:    ["quick", "Comet Crash", "A gigantic crash that throws fireballs all around"],
   nest:    ["regen", "Volcano", "Spits fireballs all around and burns a wider circle"],
   boom:    ["walk", "Boomerang Storm", "Five giant boomerangs at once"],
   balls:   ["power", "Meteor Shower", "14 big fireballs that fly through foes"],
@@ -269,11 +274,13 @@ const PAIRS = {
   skel:    ["legion", "Army of the Dead", "3 skeletons at a time, 5 more at once, and all are stronger"],
   bones:   ["health", "Bone Fortress", "A full circle of bone walls around you"],
   golem:   ["burst", "Bone Colossus", "A giant golem, twice as tough and twice as strong"],
+  wail:    ["quick", "Banshee Choir", "Twice as loud and much wider, and it heals you and your minions"],
   crypt:   ["archers", "Necropolis", "Raises two at a time, and you can have 4 more"],
   pick:    ["power", "Thunder Pickaxe", "Every swing throws lightning, and repairs twice as much from further away"],
   rivet:   ["quick", "Rivet Storm", "Fires twice as fast, straight through foes"],
   mole:    ["walk", "Drill Army", "Six bigger moles that stun for longer"],
   tower:   ["flak", "Siege Towers", "All towers shoot faster, and every other shot bursts"],
+  keg:     ["quick", "Rolling Thunder", "Three bigger kegs at once"],
   traps:   ["turf", "Killing Field", "Covers five times as much ground, for longer"],
   pack:    ["forge", "Walking Fortress", "Everything you built grows legs and follows you"],
   aura:    ["mutagen", "Plague", "A much wider and stronger cloud"],
@@ -422,7 +429,7 @@ function canLearn(G) {
     return !s.needs || [].concat(s.needs).some(q => rank(G, q) > 0);
   });
 }
-const missing = (G, id) => SKILLS[id].kind === "P" && !rank(G, id) && G.actives.some(a => PAIRS[a][0] === id); // the partner of an active you have, but you don't have it yet
+const missing = (G, id) => SKILLS[id].kind === "P" && !rank(G, id) && (G.actives.some(a => PAIRS[a][0] === id) || id === "quick" && rank(G, SPECIAL[G.kind]) > 0); // the partner of an active you have, but you don't have it yet. Quick Recharge also goes with everybody's special
 function often(G, id) { // how often a card comes up, compared with an ordinary one
   const own = rank(G, id) ? 1 : 0, pair = own ? G.actives.some(a => !sup(G, a) && rank(G, PAIRS[a][0]) && (a === id || PAIRS[a][0] === id)) : PAIRS[id] && rank(G, PAIRS[id][0]);
   return Math.max(1, CORE[G.kind].includes(id) ? TUNE.core[own] : 1, pair ? TUNE.pair[own] : 1, SKILLS[id].builds && !own ? TUNE.building : 1);
@@ -434,7 +441,8 @@ function deal(G, not = []) { // 3 mixed cards, with at least one active and one 
     if (!some.length) return; let n = G.rand() * some.reduce((q, id) => q + often(G, id), 0);
     cards.push(some.find(id => (n -= often(G, id)) < 0) || some[0]);
   };
-  if (!G.lotteries) take(s => s.first); // the egg, the stomp or the sword is always in your first lottery
+  if (G.lotteries % 2 === 0) take((s, id) => id === SPECIAL[G.kind] && !rank(G, id)); // your special, until you have it
+  if (!G.lotteries) take(s => s.first); // the egg, the sword or the pickaxe is always in your first lottery
   if (G.lotteries % 2 && !G.actives.some(id => SKILLS[id].builds)) take(s => s.builds && s.kind === "A"); // nothing to build yet? Then every other lottery has a building
   if (!cards.some(id => SKILLS[id].kind === "A")) take(s => s.kind === "A");
   const core = id => CORE[G.kind].includes(id), luck = G.rand(); // a missing partner: first the must-haves, like Brood Bond once you have the egg
@@ -462,7 +470,7 @@ function choose(G, i) {
   if (G.waiting > 0) deal(G); else if (G.bonus) giveBonus(G);
   return true;
 }
-const buttons = G => G.actives.filter(id => SKILLS[id].button); // never more than four
+const buttons = G => G.actives.filter(id => SKILLS[id].button); // never more than five
 
 /* ---- 1f. the group ---- */
 const playerAt = (G, slot) => slot === G.me ? G.p : G.mates.find(q => q.slot === slot);
@@ -710,6 +718,17 @@ function charge(G, input, dt) { // Bull Rush: straight ahead, you can steer a li
   if (!S && !stuck) return; const far = (S ? 170 : 85) * area(G); // the earthquake, or you ran into something solid
   big(G, 3, () => near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 24 : 12) * ranks(r, 0.3) * damage(G), dx / d * 260, dy / d * 260, 1); })); show(G, "stomp", p.x, p.y, far);
 }
+const HOP = { t: 0.55, speed: 430 }; // Dragon Dive: how long you are in the air, and how fast you go
+function fly(G, input, dt) { // over trees, walls and foes. Then the crash
+  const p = G.p, c = p.fly, S = sup(G, "dive"), r = rank(G, "dive");
+  if (Math.hypot(input.x, input.y) > 0.2) c.a += Math.max(-4 * dt, Math.min(4 * dt, angleGap(Math.atan2(input.y, input.x), c.a)));
+  p.look = c.a; if (Math.abs(Math.cos(c.a)) > 0.1) p.face = Math.cos(c.a) > 0 ? 1 : -1; p.moving = true; p.step += dt * 20; p.safe = Math.max(p.safe, 0.12); c.t += dt;
+  p.x += Math.cos(c.a) * HOP.speed * dt; p.y += Math.sin(c.a) * HOP.speed * dt; p.lift = Math.sin(Math.min(1, c.t / HOP.t) * 3.1416); if (c.t < HOP.t) return;
+  p.fly = null; p.lift = 0; p.safe = Math.max(p.safe, 0.5); walk(G, p, 0, 0, 13); const far = (92 + r * 8) * area(G) * (S ? 1.5 : 1);
+  near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 48 : 26) * ranks(r, 0.3) * damage(G), dx / d * 260, dy / d * 260, 0.4); });
+  show(G, "blast", p.x, p.y, far); lay(G, "fire", p.x, p.y, far * 0.6, 2.5 * last(G), 7 * ranks(r, 0.2) * damage(G), 0);
+  if (S) for (let i = 0; i < 10; i++) shoot(G, { kind: "ball", x: p.x, y: p.y, a: i * 0.6283, t: 0, life: 1.1, r: 14 * area(G), hit: 12 * ranks(r, 0.2) * damage(G), through: 3 });
+}
 const ranks = (r, more) => 1 + more * (r - 1);
 const AUTO = {
   breath(G, r) {
@@ -830,6 +849,10 @@ function chain(G, f, n, jump, hit, stun) { // lightning, from one foe to the nex
   return path;
 }
 const breathReach = (G, r) => (132 + Math.floor(Math.min(r, 6) / 2) * 22) * area(G) * (sup(G, "breath") ? 1.25 : 1);
+function thick(G, reach, far) { // the foe with the most others around it
+  const p = G.p, some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < reach).slice(0, 24); let best = null, most = 0;
+  for (const f of some) { let n = 0; near(G, f.x, f.y, far * 0.7, () => { n++; }); if (n > most) { most = n; best = f; } } return best;
+}
 const PRESS = { // skills with a button. They say how long until the next use, or 0 if you can't use them now
   egg(G, r) {
     if (!eggRoom(G)) return 0;
@@ -841,10 +864,24 @@ const PRESS = { // skills with a button. They say how long until the next use, o
     near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1, k = 720 + r * 60; hurtFoe(G, f, (S ? 22 : 5) * ranks(r, 0.35) * damage(G), dx / d * k, dy / d * k, 0.5 + r * 0.1); });
     blowAway(G, p.x, p.y, far); show(G, "buffet", p.x, p.y, far); return S ? 4.5 : 10 - r * 0.6;
   },
+  dive(G, r) { G.p.fly = { t: 0, a: G.p.look }; show(G, "dive", G.p.x, G.p.y); return 9.5 - r * 0.45; },
+  wail(G, r) { // everybody in your army screams. More than three at once don't make it worse for a foe
+    const p = G.p, S = sup(G, "wail"), big = S ? 1.4 : 1, far = (115 + r * 8) * area(G) * big, less = (62 + r * 5) * area(G) * big, army = G.brood.filter(b => !KIN[b.type].struct && b.type !== "bones"), heard = new Map(), at = [];
+    const scream = (o, reach, k) => near(G, o.x, o.y, reach, (f, dx, dy) => { const h = heard.get(f) || { n: 0, k: 0, x: dx, y: dy }; if (h.n++ < 3) h.k += k; heard.set(f, h); });
+    scream(p, far, 1); for (const b of army) { scream(b, less, 0.6); at.push(b.x, b.y); if (S) b.hp = Math.min(b.max, b.hp + b.max * 0.25); }
+    for (const [f, h] of heard) { const d = Math.hypot(h.x, h.y) || 1; hurtFoe(G, f, (S ? 28 : 14) * h.k * ranks(r, 0.3) * damage(G), h.x / d * 150, h.y / d * 150, 0.3); }
+    if (S) p.hp = Math.min(p.max, p.hp + p.max * 0.04); show(G, "wail", p.x, p.y, far, less, ...at); return 9.5 - r * 0.45;
+  },
+  keg(G, r) { // rolls to where the most foes are
+    const p = G.p, S = sup(G, "keg"), far = (88 + r * 7) * area(G) * (S ? 1.25 : 1), f = thick(G, 330, far); if (!f) return 0;
+    const a = Math.atan2(f.y - p.y, f.x - p.x), life = Math.max(0.35, Math.hypot(f.x - p.x, f.y - p.y) / DARTS.keg);
+    for (const q of S ? [0, -0.5, 0.5] : [0]) shoot(G, { kind: "keg", x: p.x, y: p.y + 6, a: a + q, t: 0, life, r: 20 * area(G), through: 999, tx: far, hit: 10 * ranks(r, 0.3) * damage(G) });
+    show(G, "whoosh", p.x, p.y); return 8.5 - r * 0.4;
+  },
   stomp(G, r) {
     const p = G.p, S = sup(G, "stomp"), far = (130 + r * 12) * area(G) * (S ? 1.5 : 1);
     const k = spend(G); G.low = true; big(G, 3, () => near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 20 : 8) * ranks(r, 0.35) * damage(G) * mastery(G) * k, dx / d * 160, dy / d * 160, 1.4 + r * 0.25 + (S ? 1 : 0)); }));
-    G.low = false; show(G, "stomp", p.x, p.y, far); return 11 - r * 0.6;
+    G.low = false; show(G, "stomp", p.x, p.y, far); return 9.5 - r * 0.45;
   },
   rush(G, r) {
     const p = G.p, S = sup(G, "rush"); p.rush = { t: (0.45 + r * 0.04) * (S ? 1.5 : 1), a: p.look, k: spend(G), seen: new Set(), left: S ? 12 : 6, dust: 0 }; show(G, "rush", p.x, p.y, p.look); return 9 - r * 0.5;
@@ -881,8 +918,7 @@ const PRESS = { // skills with a button. They say how long until the next use, o
   },
   nest: (G, r) => raiseBase(G, "nest", r), crypt: (G, r) => raiseBase(G, "crypt", r), coil: (G, r) => raiseBase(G, "coil", r), drum: (G, r) => raiseBase(G, "drum", r),
   dyna(G, r) { // flies to where the most foes are
-    const p = G.p, some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 240).slice(0, 24), far = (100 + r * 8) * area(G) * (1 + 0.08 * rank(G, "bang")) * (sup(G, "dyna") ? 1.5 : 1); let best = null, most = 0;
-    for (const f of some) { let n = 0; near(G, f.x, f.y, far * 0.7, () => { n++; }); if (n > most) { most = n; best = f; } } if (!best) return 0;
+    const p = G.p, far = (100 + r * 8) * area(G) * (1 + 0.08 * rank(G, "bang")) * (sup(G, "dyna") ? 1.5 : 1), best = thick(G, 240, far); if (!best) return 0;
     shoot(G, { kind: "dyna", x: p.x, y: p.y, x0: p.x, y0: p.y, tx: best.x, ty: best.y, a: 0, t: 0, life: 0.6, r: far, hit: (sup(G, "dyna") ? 72 : 40) * ranks(r, 0.3) * damage(G) * mastery(G) }); show(G, "whoosh", p.x, p.y); return 8 - r * 0.4;
   },
   creature(G, r) { // the wait starts when it falls
@@ -1016,7 +1052,7 @@ function useSkills(G, press, dt) {
     if (b.t <= 0) { flame(G, p.x + Math.cos(b.a) * b.far * 0.6, p.y + Math.sin(b.a) * b.far * 0.6, 34); G.breath = null; }
   }
 }
-const DARTS = { ball: 270, rivet: 520, bolt: 520, arrow: 430, flak: 420, body: 430 }; // things that fly straight, and how fast
+const DARTS = { ball: 270, rivet: 520, bolt: 520, arrow: 430, flak: 420, body: 430, keg: 330 }; // things that fly straight, and how fast
 function moveShots(G, dt) {
   for (const s of G.shots) {
     s.t += dt; G.by = s.kin ? "kin" : ""; const p = s.show ? playerAt(G, s.who) : G.p; if (!p || p.down && (s.kind === "axe" || s.kind === "boom")) { s.gone = true; continue; }
@@ -1038,6 +1074,7 @@ function moveShots(G, dt) {
       if (dart && s.through-- <= 0) s.gone = true; if (s.kind === "body") G.fx.push(["bonk", f.x, f.y, s.gone && !s.show ? 1 : 0]); // 1 = it knocked over three
       if (s.kind === "flak" && s.gone) { const far = s.r * 6; G.fx.push(["crash", s.x, s.y, far]); if (!s.show) near(G, s.x, s.y, far, o => { if (o !== f) hurtFoe(G, o, s.hit * (flying(o) ? 2 : 1), dx, dy); }); }
     });
+    if (s.gone && s.kind === "keg") { G.fx.push(["blast", s.x, s.y, s.tx]); if (!s.show) near(G, s.x, s.y, s.tx, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, s.hit * 3, dx / d * 220, dy / d * 220); }); }
     if (s.gone && s.kind === "ball") { G.fx.push(["puff", s.x, s.y]); if (!s.show) flame(G, s.x, s.y, 20); }
   }
   G.by = ""; G.shots = G.shots.filter(s => !s.gone);
@@ -1177,7 +1214,7 @@ function moveFinds(G) {
   G.finds = G.finds.filter(f => !f.gone);
 }
 
-/* ---- 1j. one step of the game. input = { x, y, press: [button 1, 2, 3] } ---- */
+/* ---- 1j. one step of the game. input = { x, y, press: [button 1, 2, 3, 4, 5] } ---- */
 function step(G, input) {
   if (G.over || G.choices && G.role === ALONE) return; // alone, the game waits while you choose. In a group it goes on
   const dt = TUNE.dt, p = G.p;
@@ -1187,8 +1224,8 @@ function step(G, input) {
   if (p.down) waitForHelp(G, dt);
   else {
     const r = rank(G, "momentum"); if (r) p.pow = p.moving ? Math.min(1, p.pow + dt / 2.5) : Math.max(0, p.pow - dt / 1.5);
-    let { x, y } = input; if (p.rush) { charge(G, input, dt); x = y = 0; } const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
-    p.moving = d > 0.08 || !!p.rush;
+    let { x, y } = input; if (p.fly) { fly(G, input, dt); x = y = 0; } else if (p.rush) { charge(G, input, dt); x = y = 0; } const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+    p.moving = d > 0.08 || !!p.rush || !!p.fly;
     if (d > 0.08) { const v = walkSpeed(G); walk(G, p, x * v * dt, y * v * dt, 13); p.step += dt * 12; p.look = Math.atan2(y, x); if (Math.abs(x) > 0.1) p.face = x > 0 ? 1 : -1; }
     p.hp = Math.min(p.max, p.hp + healing(G) * dt);
   }
@@ -1213,30 +1250,30 @@ function finish(G) { if (G.over) return; G.over = true; G.choices = null; G.fx.p
    "Foe packs" say where the foes are: 8 bytes each, a third of them at a time. A lost row or pack doesn't matter, the next one is newer. ---- */
 function addMate(G, slot, kind) {
   let q = G.mates.find(q => q.slot === slot); if (q && q.kind === kind) return q; if (q) dropMate(G, slot);
-  q = { slot, kind, x: G.p.x, y: G.p.y, nx: G.p.x, ny: G.p.y, vx: 0, vy: 0, seen: false, look: 0, face: 1, moving: false, hp: 1, max: 1, down: false, rev: 0, safe: 0, brave: 0, swing: 0, step: 0, level: 1, brood: [], breath: null, cloud: 0, away: true };
+  q = { slot, kind, x: G.p.x, y: G.p.y, nx: G.p.x, ny: G.p.y, vx: 0, vy: 0, seen: false, look: 0, face: 1, moving: false, hp: 1, max: 1, down: false, rev: 0, safe: 0, brave: 0, swing: 0, step: 0, lift: 0, level: 1, brood: [], breath: null, cloud: 0, away: true };
   G.mates.push(q); return q;
 }
 function dropMate(G, slot) { G.mates = G.mates.filter(q => q.slot !== slot); }
 function moveMates(G, dt) {
   for (const q of G.mates) {
     const k = Math.min(1, dt * 14); q.nx += q.vx * dt; q.ny += q.vy * dt; q.x += (q.nx - q.x) * k; q.y += (q.ny - q.y) * k;
-    q.swing -= dt; if (q.moving) q.step += dt * 12;
+    q.lift += ((q.fly ? 1 : 0) - q.lift) * Math.min(1, dt * 9); q.swing -= dt; if (q.moving) q.step += dt * 12;
     for (const b of q.brood) { b.x += (b.nx - b.x) * k; b.y += (b.ny - b.y) * k; if (b.on || b.type === "baby") b.step += dt * 12; b.puff -= dt; }
     const b = q.breath; if (!b) continue; b.t -= dt; if (b.t <= 0) { q.breath = null; continue; }
     const f = closest(G, q.x, q.y, b.far * 1.1); if (f) b.a += Math.max(-3.2 * dt, Math.min(3.2 * dt, angleGap(Math.atan2(f.y - q.y, f.x - q.x), b.a)));
   }
 }
 function row(G) { // where I am and how I'm doing
-  const p = G.p, v = p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
+  const p = G.p, v = p.fly ? HOP.speed : p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
   return [G.me, R0(p.x), R0(p.y), R0(Math.cos(p.look) * v), R0(Math.sin(p.look) * v), R2(p.look), p.face, p.moving ? 1 : 0, Math.ceil(p.hp), R0(p.max), p.down ? 1 : 0, R2(p.rev), p.safe > 0 ? 1 : 0, p.brave > 0 ? 1 : 0, G.level,
-    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, b.shoots ? 1 : 0, b.rank || 0, b.lv || 1]), R0(G.cloud)];
+    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, b.shoots ? 1 : 0, b.rank || 0, b.lv || 1]), R0(G.cloud), p.fly ? 1 : 0];
 }
 function hearRow(G, r) {
   const q = G.mates.find(q => q.slot === r[0]); if (!q) return;
   [, q.nx, q.ny, q.vx, q.vy, q.look, q.face, q.moving, q.hp, q.max, q.down, q.rev, q.safe, q.brave, q.level] = r; q.down = !!q.down; q.moving = !!q.moving;
   if (!q.seen || Math.hypot(q.nx - q.x, q.ny - q.y) > 220) { q.x = q.nx; q.y = q.ny; } q.seen = true; q.away = false; if (q.down) q.breath = null;
   const was = new Map(q.brood.map(b => [b.id, b]));
-  q.cloud = r[16] || 0;
+  q.cloud = r[16] || 0; q.fly = r[17];
   q.brood = r[15].map(([id, kind, x, y, size, hp, face, a, k, shoots, rank, lv]) => {
     const type = KINDS[kind], wall = type === "wall" || type === "bones", b = was.get(id) || { id, x, y, step: 0, puff: 0, show: true, flash: 0, a: 0 };
     return Object.assign(b, { type, nx: x, ny: y, egg: type === "egg", age: type === "egg" ? k : 9, hatch: 1, size: wall ? 1 : size, half: wall ? size : 0, r: type === "baby" ? 10 * size : KIN[type].r * (wall ? 1 : size), hp, max: 1, face, on: k === 1, shoots: !!shoots, rank, lv }, a < 9 ? { a, puff: 0.2 } : null, wall ? { a: k } : null);
@@ -1304,7 +1341,7 @@ function joinRun(w, o) { // a new guest. Late? Then you get the group's average 
   return G;
 }
 
-return { FOE_KINDS, KIN, isFull, toImprove, fortStep, fortNeed, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, sup, STORE, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { FOE_KINDS, KIN, isFull, toImprove, fortStep, fortNeed, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -1336,7 +1373,7 @@ const bank = (() => {
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 16; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 17; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1401,6 +1438,8 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   hatch: [0, () => [600, 800, 1100].forEach((f, i) => beep(f, f * 1.2, 0.09, "triangle", 0.08, i * 0.07))],
   crack: [0, () => beep(500, 90, 0.3, "square", 0.05)],
   lost: [0, () => beep(400, 120, 0.35, "triangle", 0.08)],
+  dive: [0, () => { beep(260, 900, 0.3, "triangle", 0.07); beep(900, 160, 0.25, "triangle", 0.07, 0.3); }],
+  wail: [0, () => { [620, 655, 930].forEach((f, i) => { beep(f, f * 1.35, 0.25, "triangle", 0.05, i * 0.02); beep(f * 1.35, f * 0.6, 0.5, "triangle", 0.05, 0.25 + i * 0.02); }); }],
   buffet: [0, () => beep(90, 260, 0.3, "sawtooth", 0.08)],
   club: [0.1, () => { beep(240, 90, 0.12, "triangle", 0.09); beep(90, 50, 0.14, "square", 0.04, 0.05); }],
   stomp: [0, () => { beep(120, 38, 0.4, "sawtooth", 0.12); beep(70, 30, 0.5, "square", 0.06); }],
@@ -1862,6 +1901,7 @@ function flameShape(x, y, s, seed = 1, col = FIRE) { const blue = col === BLUE; 
 function skull(x, y, s) { ring(x, y - 3 * s, 11 * s, { fill: BONE, w: 2.2, seed: 620 }); pencil([[x - 6 * s, y + 5 * s], [x + 6 * s, y + 5 * s], [x + 5 * s, y + 13 * s], [x - 5 * s, y + 13 * s]], { close: true, fill: BONE, w: 2, seed: 621, amp: 0.8 }); g.fillStyle = INK; g.beginPath(); g.arc(x - 4 * s, y - 2 * s, 3 * s, 0, 6.3); g.arc(x + 4 * s, y - 2 * s, 3 * s, 0, 6.3); g.fill(); }
 function spike(x, y) { pencil([[x - 4, y + 4], [x, y - 10], [x + 4, y + 4]], { close: true, fill: STEEL, w: 2, seed: 553 + x, amp: 0.8 }); }
 function burstShape(x, y, r, col) { const p = []; for (let i = 0; i < 16; i++) { const a = i * 0.3927, q = i % 2 ? r * 0.58 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } pencil(p, { close: true, fill: col, seed: 622, w: 2.2 }); }
+function kegShape() { pencil([[-10, -15], [10, -15], [14, 0], [10, 15], [-10, 15], [-14, 0]], { close: true, fill: "#a5713f", seed: 764, w: 2.6 }); for (const y of [-9, 9]) pencil([[-12, y], [12, y]], { w: 4.4, col: "#6d6a68", seed: 765 + y }); skull(0, 0, 0.6); pencil([[0, -15], [3, -21], [9, -21]], { w: 2.2, seed: 768 }); burstShape(11, -21, 5, "#f6c945"); }
 function dynaShape() { for (const x of [-8, 0, 8]) pencil([[x - 4, -8], [x + 4, -8], [x + 4, 15], [x - 4, 15]], { close: true, fill: "#d9483b", seed: 623 + x, w: 2.2 }); pencil([[-13, 4], [13, 4]], { w: 4, seed: 624 }); pencil([[0, -8], [3, -16], [11, -17]], { w: 2.4, seed: 625 }); burstShape(13, -17, 6, "#f6c945"); }
 const ICONS = { // small drawings about 40 wide, for cards, slots and buttons
   breath: () => { flameShape(6, 2, 1.4, 50); pencil([[-18, -7], [-8, -4], [-8, 7], [-18, 9]], { close: true, fill: GREEN, seed: 51 }); },
@@ -1907,6 +1947,9 @@ const ICONS = { // small drawings about 40 wide, for cards, slots and buttons
   storm: () => { for (const x of [-9, 0, 9]) ring(x, x ? -8 : -12, 8, { fill: "#a9b7c4", w: 2.2, seed: 560 + x }); pencil([[2, -4], [-6, 8], [1, 8], [-3, 20], [9, 4], [2, 4], [6, -4]], { close: true, fill: "#f6c945", seed: 561, w: 2.2 }); },
   igor: () => { g.scale(1.1, 1.1); g.translate(2, 0); BODY.igor(0.5, 0, 0); },
   dyna: () => dynaShape(),
+  keg: () => kegShape(),
+  dive: () => { flameShape(0, 13, 1.15, 760); g.save(); g.translate(1, -5); g.rotate(0.5); dragon(0, 4, 1, { size: 0.5, still: true }); g.restore(); },
+  wail: () => { skull(-7, 1, 1.05); for (const r of [11, 18]) pencil([-0.7, -0.35, 0, 0.35, 0.7].map(a => [3 + Math.cos(a) * r, 3 + Math.sin(a) * r]), { w: 3, col: "#5a9aa5", seed: 762 + r, amp: 0.6 }); },
   creature: () => { g.scale(0.7, 0.7); g.translate(-2, 10); BODY.creature(0.4, 0, 0); },
   overload: () => { ring(0, 0, 9, { fill: "#bfe9f5", seed: 565 }); for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57, q = r => [Math.cos(a + (r === 15 ? 0.25 : 0)) * r, Math.sin(a + (r === 15 ? 0.25 : 0)) * r]; pencil([q(9), q(15), q(21)], { w: 3, col: "#2f7f98", seed: 566 + i }); } },
   archers: () => { g.translate(-3, 1); skeleton(0.5, 1, 0, true); },
@@ -2138,6 +2181,8 @@ function happen(e) { // the rules tell us what happened
   if (k === "crash") { bit({ k: "wave", x, y, r: a, life: 0.25, col: "#a59d92" }); for (let i = 0; i < 6; i++) bit({ k: "smoke", dust: true, x, y, vx: Math.cos(i) * 120, vy: Math.sin(i) * 90, life: 0.4 }); }
   if (k === "down") { bit({ k: "pop", x, y, life: 0.5 }); if (net && a !== net.me) banner = { t: 0, say: `${nameOf(a)} is down!`, sub: "Stand on the grave to help" }; }
   if (k === "rise") { bit({ k: "text", x, y: y - 46, vy: -30, life: 1.3, say: "Back again!", col: "#4f8a35" }); for (let i = 0; i < 9; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.7) * 130, vy: Math.sin(i * 0.7) * 130, life: 0.7 }); }
+  if (k === "dive") for (let i = 0; i < 7; i++) bit({ k: "smoke", dust: true, x, y: y + 14, vx: Math.cos(i * 0.9) * 110, vy: Math.sin(i * 0.9) * 60, life: 0.4 });
+  if (k === "wail") { bit({ k: "wave", x, y, r: a, life: 0.5, col: "#5a9aa5" }); for (let i = 5; i + 1 < e.length; i += 2) bit({ k: "wave", x: e[i], y: e[i + 1], r: b, life: 0.45, col: "#8fc0b4" }); }
   if (k === "buffet") bit({ k: "wave", x, y, r: a, life: 0.38 });
   if (k === "hatch" || k === "learn") for (let i = 0; i < 9; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.7) * 120, vy: Math.sin(i * 0.7) * 120, life: 0.6 });
   if (k === "crack" || k === "lost") { bit({ k: "text", x, y: y - 20, vy: -30, life: 1.4, say: k === "crack" ? "Egg smashed!" : "Baby lost!", col: RED }); bit({ k: "pop", x, y, life: 0.4 }); }
@@ -2220,6 +2265,7 @@ function drawField() {
     else if (s.kind === "axe") { g.save(); g.translate(s.x, s.y); g.rotate(s.t * 13); stamp(picture("axe", 50, 50, axeShape), 0, 0, 1, s.r / 17); g.restore(); }
     else if (s.kind === "boulder") { const q = s.t / s.life; g.fillStyle = "rgba(59,56,54,.16)"; g.beginPath(); g.ellipse(s.x, s.y + 10, 15, 6, 0, 0, 6.3); g.fill(); stamp(picture("bigrock", 44, 44, bigRock), s.x, s.y - Math.sin(q * 3.14) * 95 - 8); }
     else if (s.kind === "dyna") { const q = s.t / s.life; g.save(); g.translate(s.x, s.y - Math.sin(q * 3.14) * 85 - 8); g.rotate(s.t * 9); stamp(picture("dyna", 50, 50, dynaShape), 0, 0, 1, 0.85); g.restore(); }
+    else if (s.kind === "keg") { g.save(); g.translate(s.x, s.y); g.rotate(s.t * (Math.cos(s.a) < 0 ? -12 : 12)); stamp(picture("keg", 60, 60, kegShape), 0, 0, 1, s.r / 18); g.restore(); }
     else if (s.kind === "body") { const q = s.t / s.life; g.save(); g.translate(s.x, s.y - Math.sin(Math.min(1, q) * 3.14) * 16); g.rotate(s.t * (Math.cos(s.a) < 0 ? -15 : 15)); stamp(foePicture({ kind: Rules.FOE_KINDS[s.tx] || "club", step: 0, aim: 0, flash: 0 }), 0, 0, Math.cos(s.a) < 0 ? 1 : -1); g.restore(); }
     else if (s.kind !== "ball") { g.save(); g.translate(s.x, s.y); g.rotate(s.a); stamp(dartPicture(s.kind), 0, 0); g.restore(); }
     else { stamp(picture("ball" + Math.floor(time * 10) % 2, 34, 34, () => { ring(0, 0, 9, { fill: FIRE, col: RED, w: 2.2, seed: 120 + Math.floor(time * 10) % 2 }); ring(1, 1, 4, { fill: "#ffe08a", w: 0, seed: 121 }); }), s.x, s.y, 1, s.r / 9); }
@@ -2242,7 +2288,7 @@ function drawHints() { // small signs at the edge of the screen point to things 
   for (const f of [...G.finds, ...G.foes.filter(f => f.elite && f.hp > 0), ...G.mates.filter(q => q.seen && !q.away)]) {
     const dx = f.x - p.x, dy = f.y - p.y; if (Math.abs(dx) < VW / 2 - 10 && Math.abs(dy) < VH / 2 - 10) continue;
     const k = Math.min((VW / 2 - 44) / Math.abs(dx || 1), (VH / 2 - 44) / Math.abs(dy || 1)), a = Math.atan2(dy, dx); let x = VW / 2 + dx * k, y = VH / 2 + dy * k;
-    if (x < 250) y = Math.max(y, 190); if (x > VW - 290) y = Math.max(120, Math.min(y, VH - 300)); y = Math.max(y, 112); // not under the bars or the buttons
+    if (x < 250) y = Math.max(y, 190); if (x > VW - 290) y = Math.max(120, Math.min(y, VH - (Rules.buttons(G).length > 4 ? 410 : 300))); y = Math.max(y, 112); // not under the bars or the buttons
     g.globalAlpha = 0.9; pencil([[x + Math.cos(a) * 36, y + Math.sin(a) * 36], [x + Math.cos(a + 0.5) * 23, y + Math.sin(a + 0.5) * 23], [x + Math.cos(a - 0.5) * 23, y + Math.sin(a - 0.5) * 23]], { close: true, fill: f.level ? CREW[f.slot].col : GOLD, w: 2, amp: 0.6 });
     ring(x, y, 21, { fill: f.level ? CREW[f.slot].pale : PAPER, w: 2.4, seed: 145 }); if (f.elite) stamp(goldPicture(f), x, y - 2, dx < 0 ? 1 : -1, 60 / (WIDE[f.kind] || 96) / f.size); else if (!f.level) findIcon(f, x, y, 0.7); else if (f.down) { g.save(); g.translate(x, y + 3); g.scale(0.6, 0.6); graveShape(0, 0, CREW[f.slot].col); g.restore(); } else monster(f.kind, x, y + 3, 1, { size: 0.42, still: true }); g.globalAlpha = 1;
   }
@@ -2261,16 +2307,17 @@ function drawPlayer(p) { // you, or one of your friends
     const mx = p.x + face * 20, my = p.y - 12, n = 7;
     for (let i = 1; i <= n; i++) { const d = i / n * b.far * 0.94, q = (time * 9 + i * 0.37) % 1; for (const side of i < 3 ? [0] : i < 5 ? [-0.5, 0.5] : [-0.75, 0, 0.75]) { const a = b.a + side * b.wide, tx = p.x + Math.cos(a) * d, ty = p.y + Math.sin(a) * d, m = Math.max(0, 1 - i / 3); stamp(picture((b.blue ? "blue" : "flame") + (i + Math.floor(time * 12)) % 3, 34, 40, flame3((i + Math.floor(time * 12)) % 3, b.blue ? BLUE : FIRE)), tx + (mx - tx) * m, ty + (my - ty) * m - 4, 1, 0.45 + i / n * 1.05 + q * 0.12); } }
   }
-  const safe = mine ? p.safe > 0 : p.safe; g.globalAlpha = p.away ? 0.35 : safe && Math.floor(time * 20) % 2 ? 0.55 : 1;
+  const safe = mine ? p.safe > 0 : p.safe; g.globalAlpha = p.away ? 0.35 : safe && !p.fly && Math.floor(time * 20) % 2 ? 0.55 : 1;
   if ((mine ? p.brave > 0 : p.brave) && !p.away) ring(p.x, p.y - 10, 42, { w: 3, col: "#c9774e", seed: 155 + boil() });
-  monster(p.kind, p.x, p.y, face, { step: p.step, run: p.moving, hurt: mine && p.safe > 0.15 && p.safe <= TUNE.safeTime, open: !!b || p.brave > 0 || !!p.rush, swing: Math.max(0, p.swing) / 0.3 }); g.globalAlpha = 1;
+  const up = (p.lift || 0) * 70; if (up > 2) { g.save(); g.globalAlpha = 0.2; g.fillStyle = INK; g.beginPath(); g.ellipse(p.x, p.y + 20, 28 - up / 7, 9 - up / 25, 0, 0, 6.3); g.fill(); g.restore(); }
+  monster(p.kind, p.x, p.y - up, face, { step: p.step, run: p.moving, hurt: mine && p.safe > 0.15 && p.safe <= TUNE.safeTime, open: !!b || p.brave > 0 || !!p.rush, swing: Math.max(0, p.swing) / 0.3 }); g.globalAlpha = 1;
   g.fillStyle = "#fff"; g.fillRect(p.x - w / 2, p.y + 27, w, 6); g.fillStyle = p.hp < p.max * 0.3 ? RED : "#6da544"; g.fillRect(p.x - w / 2, p.y + 27, w * p.hp / p.max, 6); g.strokeStyle = INK; g.lineWidth = 1.6; g.strokeRect(p.x - w / 2, p.y + 27, w, 6);
   if (!mine) write(nameOf(p.slot), p.x, p.y - (p.kind === "ogre" || p.kind === "necro" || p.kind === "sci" ? 62 : 50), 14, { bold: true, col: c.col });
 }
 
 /* ---- 2i. WHAT LIES ON TOP: bars, slots and the skill buttons ---- */
 const KINB = id => !!(Rules.KIN[id] && Rules.KIN[id].struct);
-const pads = () => { if (!G) return []; const at = [[VW - 78, VH - 84, 54], [VW - 200, VH - 66, 50], [VW - 82, VH - 208, 50], [VW - 208, VH - 190, 48]]; return Rules.buttons(G).map((id, i) => ({ id, i, x: at[i][0], y: at[i][1], r: at[i][2] })); };
+const pads = () => { if (!G) return []; const at = [[VW - 78, VH - 84, 54], [VW - 200, VH - 66, 50], [VW - 82, VH - 208, 50], [VW - 208, VH - 190, 48], [VW - 84, VH - 322, 46]]; return Rules.buttons(G).map((id, i) => ({ id, i, x: at[i][0], y: at[i][1], r: at[i][2] })); };
 function drawTop() {
   const p = G.p; drawHints();
   g.fillStyle = "rgba(255,250,240,.85)"; g.fillRect(0, 0, VW, 15); g.fillStyle = "#6fb9cf"; g.fillRect(0, 0, VW * Math.min(1, G.gems / TUNE.need(G.level)), 15); pencil([[0, 15], [VW, 15]], { w: 2.4, seed: 140 });
@@ -2369,7 +2416,7 @@ function drawCards() {
     const s = SKILLS[id] || { name: "Ancient Rage", kind: "P", say: () => "+2% damage" }, r = Rules.rank(G, id), x = mid + (i - (n - 1) / 2) * (w + 24), y = 316, A = s.kind === "A";
     g.globalAlpha = guard > 0 ? 0.6 : 1;
     button("", x, y, w, h, () => pick(i)); g.fillStyle = A ? "#f6d9b0" : "#d6e5bf"; g.fillRect(x - w / 2 + 5, y - h / 2 + 5, w - 10, 28);
-    write(A ? s.button ? "ACTIVE  (button)" : "ACTIVE" : "PASSIVE", x, y - h / 2 + 25, 14, { bold: true });
+    write(A ? id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL  (button)" : s.button ? "ACTIVE  (button)" : "ACTIVE" : "PASSIVE", x, y - h / 2 + 25, 14, { bold: true });
     icon(id, x, y - 72, 1.7); write(s.name, x, y - 8, 23, { bold: true, max: w - 20 });
     write(r ? `Rank ${r + 1} of ${TUNE.maxRank}` : "NEW! Takes a slot", x, y + 16, 15, { bold: true, col: r ? "#6d8f45" : RED }); if (id === "rage") return;
     wrap(s.say(r + 1), x, y + 46, 16, w - 28);
@@ -2391,7 +2438,7 @@ function drawTeamCards() {
   for (const c of teamCards()) {
     const s = SKILLS[c.id] || { name: "Ancient Rage", kind: "P", say: () => "+2% damage" }, r = Rules.rank(G, c.id), top = c.y - c.h / 2, over = !touch && cardAt(mouse.x, mouse.y) === c.i; g.globalAlpha = guard > 0 ? 0.5 : 0.95;
     box(c.x - c.w / 2, top, c.w, c.h, { w: over ? 4 : 2.6, seed: 170 + c.i, fill: over ? "#ffe9a8" : PAPER }); g.fillStyle = s.kind === "A" ? "#f6d9b0" : "#d6e5bf"; g.fillRect(c.x - c.w / 2 + 4, top + 4, c.w - 8, 34);
-    icon(c.id, c.x - c.w / 2 + 22, top + 21, 0.7); write(s.name, c.x + 18, top + 19, 14, { bold: true, max: c.w - 50 }); write(r ? `Rank ${r + 1}` : s.button ? "NEW button" : "NEW", c.x + 18, top + 34, 11, { bold: true, col: r ? "#5f7f43" : RED });
+    icon(c.id, c.x - c.w / 2 + 22, top + 21, 0.7); write(s.name, c.x + 18, top + 19, 14, { bold: true, max: c.w - 50 }); write(r ? `Rank ${r + 1}` : c.id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL" : s.button ? "NEW button" : "NEW", c.x + 18, top + 34, 11, { bold: true, col: r ? "#5f7f43" : RED });
     wrap(s.say(r + 1), c.x, top + 52, 12, c.w - 14); const best = partners(c.id)[0]; if (best) { if (best.own) { g.fillStyle = "#ffe9a8"; g.fillRect(c.x - c.w / 2 + 4, top + c.h - 21, c.w - 8, 17); } write(`+ ${SKILLS[best.id].name} = ${best.name}`, c.x, top + c.h - 8, 11, { bold: !!best.own, max: c.w - 14, col: best.own ? INK : SOFT }); } g.globalAlpha = 1;
   }
 }
@@ -2409,8 +2456,8 @@ function drawOver() {
 
 /* ---- 2k. CONTROLS ---- */
 const keys = {}, fingers = new Map(); // finger -> skill button number, "stick" or "menu"
-let stick = null, tapped = [0, 0, 0, 0]; // tapped: remembers a quick press until the next step
-const held = i => tapped[i] > 0 || mouse.pad === i || [...fingers.values()].includes(i) || i < 3 && !!keys["Digit" + (i + 1)] || i < 3 && !!keys["Numpad" + (i + 1)]; // 4 only counts as a quick press, because in a group it also picks a card
+let stick = null, tapped = [0, 0, 0, 0, 0]; // tapped: remembers a quick press until the next step
+const held = i => tapped[i] > 0 || mouse.pad === i || [...fingers.values()].includes(i) || i < 3 && !!keys["Digit" + (i + 1)] || i < 3 && !!keys["Numpad" + (i + 1)]; // 4 and 5 only count as a quick press, because in a group they also pick a card
 const playing = () => state === "play" && G && (net ? !net.menu : !G.choices);
 function press(i) { tapped[i] = 0.12; }
 function tap(x, y, slop) { if (guard > 0) return; const b = hot.find(b => Math.abs(x - b.x) < b.w / 2 + slop && Math.abs(y - b.y) < b.h / 2 + slop); if (b) b.go(); }
@@ -2418,11 +2465,11 @@ const padAt = (x, y, slop) => { const b = pads().find(b => Math.hypot(x - b.x, y
 const onPause = (x, y) => Math.hypot(x - VW + 36, y - 42) < 32;
 const spot = e => { const q = cv.getBoundingClientRect(); return [(e.clientX - q.left) / q.width * VW, (e.clientY - q.top) / q.height * VH]; };
 function pause() { if (net) { if (state === "play") { net.menu = !net.menu; net.sure = -1; net.sureLeave = false; letGo(); } return; } if (state === "play") { state = "pause"; letGo(); } }
-function letGo() { for (const k in keys) keys[k] = false; fingers.clear(); stick = null; mouse.pad = -1; tapped = [0, 0, 0, 0]; }
+function letGo() { for (const k in keys) keys[k] = false; fingers.clear(); stick = null; mouse.pad = -1; tapped = [0, 0, 0, 0, 0]; }
 addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
-  if (e.repeat) return; wakeSound(); touch = false; const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+  if (e.repeat) return; wakeSound(); touch = false; const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
   if (e.code === "KeyM") { const on = muted && !bank.music; muted = !on; setMusic(on); } // everything off, or everything on
   if (e.code === "Escape" || e.code === "KeyP") { if (state === "play") return pause(); if (state === "pause") { state = "play"; behind = 0; } else if (state === "store") state = net ? "group" : storeBack; else if (state === "pick" || state === "group" && !net) state = "title"; return; }
   if (state === "group" && !net) { const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (d) typeDigit(d[1]); else if (e.code === "Backspace") typed = ""; else if (e.code === "Enter" && typed.length === 2) joinGroup(typed); return; }
@@ -2458,14 +2505,14 @@ addEventListener("blur", lookAway); document.addEventListener("visibilitychange"
 function readInput() {
   const on = (...k) => k.some(c => keys[c]) ? 1 : 0;
   const x = on("KeyD", "ArrowRight") - on("KeyA", "ArrowLeft"), y = on("KeyS", "ArrowDown") - on("KeyW", "ArrowUp");
-  return { x: stick ? stick.x : x, y: stick ? stick.y : y, press: [held(0), held(1), held(2), held(3)] };
+  return { x: stick ? stick.x : x, y: stick ? stick.y : y, press: [held(0), held(1), held(2), held(3), held(4)] };
 }
 
 /* ---- 2l. PLAYING AS A GROUP: up to 5 devices, no server of our own (the same way as in the platformer).
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 8; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 9; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored
