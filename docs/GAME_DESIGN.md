@@ -14,7 +14,7 @@ You are the monster. Villagers pour in to kill you, and the longer you survive, 
 ### Rules for later decisions
 
 1. **Eras are the reward.** Reaching a new era should be the most exciting thing in a run, so each one changes how you play as well as how foes look.
-2. **Shared skills never replace identity.** Anyone can swing an axe, but the Ogre does it best. A monster's own skills belong to it alone.
+2. **Shared skills never replace identity.** Anyone can throw fireballs, but the Dragon does it best. A monster's own skills belong to it alone.
 3. **The early wall is honest.** Players die at 3 to 4 minutes because foes outscale them, never because of a scripted kill.
 4. **Every monster works alone.** Team play makes a monster better. It is never required to make it function.
 
@@ -74,12 +74,12 @@ Trees, rocks, and caves or huts block players, foes and baby dragons. Shots and 
 
 | | Slots in a run | Skills available per monster | Made up of |
 |---|---|---|---|
-| **Actives** | 5 | 10 | 4 shared + 6 of its own |
+| **Actives** | 5 | 9 or 10 | 3 shared (2 for the Necromancer) + 6 to 8 of its own |
 | **Passives** | 5 | 10 | 5 shared + 5 of its own |
 
 An **active** does something in the world. There are two kinds:
 
-- **Auto:** works by itself, like the boomerang or fire breath
+- **Auto:** works by itself, like fireballs or fire breath
 - **Button:** you press it, like laying an egg
 
 Each monster has at most 5 button skills, so there are never more than five buttons (only the Necromancer can have five). All shared actives are auto. **[Proposed]**
@@ -127,10 +127,8 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Dragon | Wing Buffet | Walk Speed | Hurricane | A storm that hurts, reaches much further and is ready sooner |
 | Dragon | Dragon Dive | Quick Recharge | Comet Crash | A gigantic crash that throws fireballs all around |
 | Dragon | Fire Nest | Regen | Volcano | Spits fireballs all around and burns a wider circle |
-| Everyone | Boomerang | Walk Speed | Boomerang Storm | Five giant boomerangs at once |
 | Everyone | Fireballs | Power | Meteor Shower | 14 big fireballs that fly through foes |
-| Everyone | Spinning Axe | Quick Recharge | Endless Axes | Five giant axes that never stop spinning |
-| Everyone | Barricade | Health | Castle Walls | Up to 5 long, tough walls that shoot twice as fast |
+| Everyone but the Necromancer | Barricade | Health | Castle Walls | Up to 5 long, tough walls that shoot twice as fast |
 | Everyone | Catapult | Stonemason | Fire Catapults | Up to 3 of them, throwing three burning rocks at a time |
 | Necromancer | Rusty Sword | Regen | Vampire Blade | Cuts all around you, and every foe it hits heals you |
 | Necromancer | Death Mark | Soul Harvest | Reaper's Mark | When you beat the marked foe it explodes, and the next one is marked |
@@ -177,15 +175,13 @@ Anyone can pick these, but they work better for some monsters **[You]**.
 
 | Skill | What it does | Strong | Weak |
 |---|---|---|---|
-| Boomerang | Flies out and back by itself, hitting everything on the way. Hits air. **[You]** | Necromancer, Scientist | Dwarf |
-| Spinning Axe | Axe that circles you **[You]** | Ogre | Scientist |
 | Fireballs | Shoot out from you in several directions. Hits air. **[You]** | Dragon | Necromancer, Ogre |
 | Barricade | Builds a wall by itself between you and the nearest crowd. At rank 3 it becomes a tower that fights back. **[You]** | Dwarf | Dragon |
 | Catapult | Builds a catapult by itself where you stand. It lobs rocks at the biggest crowd. 1 at a time, 2 from rank 3 | Dwarf, Ogre | Necromancer |
 
 **[Proposed]** Strong means 30% better, weak means 25% worse, and everyone else is normal. For the Barricade, this covers its health as well as its damage. The card shows a thumbs up or down so players learn the matches.
 
-Each monster also gets its own look for these: the Necromancer throws a bone, the Scientist a humming gadget.
+The Boomerang and the Spinning Axe were taken out **[You]**. A checkpoint that still has one gives as many cards to pick as it had ranks. The Necromancer never gets the Barricade, because he has his Bone Shield **[You]**.
 
 Barricade counts as a structure, so the Dwarf's structure passives improve it too. Teammates can walk around walls but never get trapped by them.
 
@@ -382,6 +378,7 @@ Your technology order is kept, spread over 10 eras.
 - The map ages too: caves become a village, then a castle, a factory and a neon city.
 - **Beating the Mothership wins the run [You].** An endless mode can come later.
 - **The Mothership is the only boss we have to build.** The bosses for eras 1 to 9 are ideas we may layer in later **[You]**. Until then, each of those eras ends with a larger wave of its own foes. **[Proposed]**
+- **Each era starts calmer and builds up [You].** New foes hit harder, so from the Village on an era starts with half the normal number of foes, is back to normal after a minute, and reaches 1.2 times before the last wave. The tight mobs shrink the same way, and no golden foe comes in the first 45 seconds. The numbers are `build` and `eliteLate` in `TUNE`. **[Numbers proposed]**
 
 ### Look [You]
 
