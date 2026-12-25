@@ -106,7 +106,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 2. Your ☆ skill is always one of the cards in your first lottery. You may refuse it.
 3. The three cards always include at least one active and one passive, while both are still possible.
 4. A passive that needs a certain skill appears only once you own that skill. Brood Bond needs Lay Egg, for example.
-5. If nothing you own hits air as era 7 approaches, a card that does will appear. If your actives are full by then, an existing skill gains weak anti-air instead.
+5. No rule is needed for flyers: almost everything hits them (see the checks in section 3). **[Proposed]**
 
 ### Levelling [Proposed]
 
@@ -324,7 +324,7 @@ The tables below list each monster's own 11 skills, without its building from th
 
 ### Two checks on every monster
 
-- **Hits air by era 7**, when the biplanes arrive. Boomerang and Fireballs give everyone an option, and lottery rule 5 covers bad luck.
+- **Hits air by era 7**, when the biplanes arrive. Only things on the ground miss flyers: flames and traps on the floor, stomps, moles and the Necromancer's grasping hands. Everything else hits them, and Flak hits them twice as hard. **[Proposed]**
 - **Answers ranged foes by era 4.** Archers punish anyone standing still, which hurts the Dwarf most.
 
 ## 4. The eras
@@ -344,6 +344,13 @@ Your technology order is kept, spread over 10 eras.
 | 9 | 24–27 | Drones | Drone swarms, shield drones | Small, fast, everywhere | Drone carrier |
 | 10 | 27–30 | Saucers | Flying saucers, teleporting troops | Walls and distance stop working | Mothership |
 
+- **How the new foes work [Proposed]:**
+  - Machine gunners fire 6 bullets in a row. Trucks charge at you from far away.
+  - Biplanes fly past and drop bombs. Paratroopers float down onto a red ring, and can't hurt you or be hit from the ground until they land.
+  - Helicopters hover near you and fire bursts. Tanks shell a red circle.
+  - Drones come in swarms. A shield drone's blue bubble protects the foes inside it, so take the drone out first.
+  - Robots just keep walking. Aliens blink from place to place. Saucers hover and shoot a beam down into a red circle.
+- **The Mothership** arrives at 30:00. It fires rings of orbs, beams into red circles, and calls in more foes. Below half health it gets faster. Its health grows with the size of the group. Winning gives everybody 100 coins.
 - Older foes thin out as new ones arrive, and a few linger for comedy.
 - The map ages too: caves become a village, then a castle, a factory and a neon city.
 - **Beating the Mothership wins the run [You].** An endless mode can come later.
@@ -367,14 +374,25 @@ How it works **[Proposed]:**
 
 **Starting in a later age [You].** On the group screen the host picks the age the run starts in, and everybody sees the choice. Each age skips 3 minutes. **[Proposed]** details:
 
-- Everyone starts at the level a good run from the Stone Age has by then (8, 14, 20 or 25), with that many skills to pick. After the last card you also get the 1, 5, 7 or 11 upgrades from the treasure chests you skipped. Friends who join in the middle of a run get them too.
-- No foes come for the first 2 seconds per level (16 to 42 s), so there is time to choose.
+- Everyone starts at the level a good run from the Stone Age has by then (8, 14, 20, 25, 30, 34, 38, 42 or 46), with that many skills to pick. After the last card you also get the upgrades (1 to 17) from the treasure chests you skipped. Friends who join in the middle of a run get them too.
+- No foes come for the first 2 seconds per level (16 s or more), so there is time to choose.
 - Skipped ages don't count towards your longest run.
 - With an empty store, five bots starting in the Village fall at about 4:43 on the clock, like a normal run. In the Knights or later they last 1 to 2 minutes, so those ages are for players with upgrades.
 
 **How we check it:** a bot that dodges well plays hundreds of runs at high speed. With an empty store, the typical death must fall between about 3:30 and 4:30, and few runs should pass 5. We re-run it after every balance change.
 
 **Now, typical bot runs:** empty store Dragon 3:48 (20 runs), Necromancer 4:15, Dwarf 3:52, Scientist 4:19, Ogre 4:22 (30 runs; 12 for the others), two players 4:02 and five players 4:53 (8 runs each). With every upgrade at level 2 (6 runs each): Dragon 8:55, Necromancer 9:55, Dwarf 9:45, Scientist 10:28, Ogre 10:08 (8 runs). The results below are from before the game was made easier.
+
+**With all ten ages, typical bot runs** (3 runs each, so rough; 2 for level 10):
+
+| All upgrades at | Dragon | Necromancer | Dwarf | Scientist | Ogre |
+|---|---|---|---|---|---|
+| Level 3 | 13:55 | 15:46 | 16:22 | 15:42 | 12:23 |
+| Level 5 | 29:02 | 22:28 | 24:08 | 21:02 | 29:33 |
+| Level 7 | 32:29, no wins | 28:57, no wins | wins 3 of 3 | wins 2 of 3 | wins 3 of 3 |
+| Level 10 | wins in 0:53 | wins in 0:58 | wins in 0:58 | wins in 3:18 | wins in 4:04 |
+
+"Wins in" is how long the Mothership fight takes. From minute 14, foes gain an extra 18% health and 7% damage per minute; without that, a level 5 store won easily.
 
 **First results, solo Dragon:** with an empty store, 95% of 40 bot runs ended between 3 and 4 minutes, typically at 3:24, and none passed 5. Choosing lottery cards at random gave almost the same answer. With all 8 current upgrades at level 5, a typical run reached about 6 minutes. Adding things to find and things in the way left this unchanged: 91% of 32 runs ended between 3 and 4 minutes, typically at 3:23, and none passed 5. A first run now earns about 12 coins. A bot is only a stand-in for a good player, so real playtests decide.
 
@@ -540,7 +558,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 
 ## 9. Build order [Proposed]
 
-**Status:** steps 1, 2 and 3 are built in `index.html`, with the bot in `tools/balance-bot.js`. All five monsters can be played, alone or in a group of up to 5. After Gunpowder (minute 15) no new foes appear until step 4, but they keep getting stronger.
+**Status:** steps 1 to 4 are built in `index.html`, with the bot in `tools/balance-bot.js`. All five monsters can be played, alone or in a group of up to 5. All ten ages, the Mothership and the ending are in.
 
 **What differs from the tables above, after testing:**
 
@@ -552,7 +570,7 @@ Even in one file, the game rules never touch drawing or sound. That lets the bal
 
 **Bot results before the game was made easier, typical run:** empty store Dragon 3:36, Necromancer 3:35, Dwarf 3:29, Scientist 3:10, Ogre 3:50, none past 5 minutes. A group of five 3:11. With every upgrade bought (2 or 3 runs each): Dragon 10:39, Scientist 11:58, Ogre 12:19, Dwarf 15:12, Necromancer past 16:00. The Dwarf and Necromancer may still be too strong late on.
 
-**Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood; Giant Killer in the store, which waits for bosses.
+**Not built yet:** Dragon's Shriek, Take Flight, Molten Scales, Hoard and Hot Blood; Giant Killer in the store.
 
 | Step | What we build | What it proves |
 |---|---|---|

@@ -42,8 +42,8 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   eggSeen: 50,         // foes this close to an egg attack it
   babyHealth: 150,
   babySeen: 90,
-  ageLevel: [1, 8, 14, 20, 25], // a run that starts in a later age starts at this level: what a good run from the Stone Age has by then
-  ageElites: [0, 1, 3, 5, 7],   // and with the upgrades from this many golden foes
+  ageLevel: [1, 8, 14, 20, 25, 30, 34, 38, 42, 46], // a run that starts in a later age starts at this level: what a good run from the Stone Age has by then
+  ageElites: [0, 1, 3, 5, 7, 9, 11, 13, 15, 17],   // and with the upgrades from this many golden foes
   calm: 2,             // and no foes come for this many seconds per level, so everybody can pick their skills
   baseReach: 170,      // buildings help everybody this close
   mend: [75, 0.015],   // a monster this close to a building repairs this part of its health every second
@@ -68,22 +68,23 @@ const TUNE = { // m = minutes. The first 4 minutes get hard fast (the early wall
   eraTime: 180,        // seconds per era
   waveTime: 18,        // the last seconds of an era bring a bigger wave
   waveSize: 2.1,       // how much bigger
-  coinEra: [1, 1, 1.33, 1.67, 2], // later eras drop coins this many times as often
+  coinEra: [1, 1, 1.33, 1.67, 2, 2.67, 3.33, 4, 5, 6], // later eras drop coins this many times as often
   coinGap: [9, 17],    // seconds until the next foe you beat drops a coin. With the time to beat and reach it, about one every 20 s
   findGap: [9, 15],     // seconds until something new to find appears
   findAway: [700, 1000], // how far away it appears, just off the screen
   findMost: 5,         // no more than this many lying around
   finds: { coin: 0.5, heart: 0.3, magnet: 0.2 }, // how common each kind is
   eliteGap: 90,        // seconds between golden foes. Every third one is a boss
-  // [golden foe, boss]: how many times the health, damage and size of a normal one, how much shoves and stuns work on it, coins and upgrades in its chest
-  elite: { health: [18, 42], hit: [1.4, 1.8], size: [1.7, 2.3], push: [0.3, 0.1], coins: [3, 8], ups: [1, 3], kinds: ["club", "pitch", "sword", "horse", "sword"] },
+  winCoins: 100,       // for everybody, when the Mothership falls
+  // [golden foe, boss, Mothership]: how many times the health, damage and size of a normal one, how much shoves and stuns work on it, coins and upgrades in its chest
+  elite: { health: [18, 42, 1], hit: [1.4, 1.8, 1], size: [1.7, 2.3, 1], push: [0.3, 0.1, 0], coins: [3, 8], ups: [1, 3], kinds: ["club", "pitch", "sword", "horse", "sword", "truck", "gunner", "tank", "robot", "saucer"] },
   heart: 0.4,          // part of your max health that a heart gives back
   levelHeal: 0.15,     // part of your max health that each new level gives back
   levelHealth: 0.03,   // each level adds this much of your starting max health
   levelDamage: 0.03,   // and this much damage
   spawn: m => 1.1 + Math.min(m, 4) * 0.95 + Math.max(0, m - 4) * 0.2,      // foes per second after m minutes
-  foeHealth: m => 1.1 + Math.min(m, 4) * 0.3 + Math.max(0, m - 4) * 0.1 + Math.max(0, m - 8) * 0.12,     // foe health after m minutes
-  foeDamage: m => 1.1 + Math.min(m, 4) * 0.1 + Math.max(0, m - 4) * 0.04,
+  foeHealth: m => (1.1 + Math.min(m, 4) * 0.3 + Math.max(0, m - 4) * 0.1 + Math.max(0, m - 8) * 0.12) * 1.18 ** Math.max(0, m - 14),     // foe health after m minutes
+  foeDamage: m => (1.1 + Math.min(m, 4) * 0.1 + Math.max(0, m - 4) * 0.04) * 1.07 ** Math.max(0, m - 14), // from the engines on, better weapons every minute
   foeSpeed: m => 1.05 + Math.min(m, 4) * 0.035 + Math.min(0.2, Math.max(0, m - 4) * 0.015),
   mobGap: 24,          // seconds between tight mobs that arrive from one side
   mobSize: m => Math.round(6 + Math.min(m, 4) * 4 + Math.max(0, m - 4)),
@@ -100,13 +101,19 @@ const MONSTERS = { // the monsters you can be. start = the skill you always have
   ogre: { name: "Ogre", health: 120, speed: 142, start: "club", auto: "club", say: "Sends villagers flying into each other" }
 };
 
-const ERAS = [
-  { name: "STONE AGE", foes: [["club", 1, 0], ["rock", 0.2, 40]] },              // kind, how common, seconds into the era before it shows up
-  { name: "THE VILLAGE", foes: [["pitch", 1, 0], ["dog", 0.4, 10], ["wizard", 0.16, 25], ["club", 0.25, 0]] },
-  { name: "THE KNIGHTS", say: "Shields stop hits from the front", foes: [["sword", 1, 0], ["shield", 0.4, 12], ["pitch", 0.3, 0], ["dog", 0.2, 0], ["wizard", 0.1, 0]] },
-  { name: "THE CAVALRY", say: "Horses charge and arrows fly: keep moving", foes: [["sword", 0.8, 0], ["horse", 0.3, 0], ["archer", 0.35, 12], ["shield", 0.25, 0], ["club", 0.05, 0]] },
-  { name: "GUNPOWDER", say: "Get out of the red circles!", foes: [["musket", 0.5, 0], ["sword", 0.7, 0], ["cannon", 0.07, 20], ["horse", 0.2, 0], ["shield", 0.25, 0], ["archer", 0.1, 0]] }
+const ERAS = [ // mob = the tight mobs from one side, also = what they sometimes are instead
+  { name: "STONE AGE", mob: "club", foes: [["club", 1, 0], ["rock", 0.2, 40]] },              // kind, how common, seconds into the era before it shows up
+  { name: "THE VILLAGE", mob: "pitch", also: ["dog"], foes: [["pitch", 1, 0], ["dog", 0.4, 10], ["wizard", 0.16, 25], ["club", 0.25, 0]] },
+  { name: "THE KNIGHTS", say: "Shields stop hits from the front", mob: "sword", also: ["dog"], foes: [["sword", 1, 0], ["shield", 0.4, 12], ["pitch", 0.3, 0], ["dog", 0.2, 0], ["wizard", 0.1, 0]] },
+  { name: "THE CAVALRY", say: "Horses charge and arrows fly: keep moving", mob: "sword", also: ["dog", "horse"], foes: [["sword", 0.8, 0], ["horse", 0.3, 0], ["archer", 0.35, 12], ["shield", 0.25, 0], ["club", 0.05, 0]] },
+  { name: "GUNPOWDER", say: "Get out of the red circles!", mob: "sword", also: ["dog", "horse"], foes: [["musket", 0.5, 0], ["sword", 0.7, 0], ["cannon", 0.07, 20], ["horse", 0.2, 0], ["shield", 0.25, 0], ["archer", 0.1, 0]] },
+  { name: "RAPID FIRE", say: "Machine guns: step out of the line of fire", mob: "soldier", also: ["dog", "truck"], foes: [["soldier", 1, 0], ["gunner", 0.28, 6], ["truck", 0.1, 25], ["musket", 0.2, 0], ["sword", 0.2, 0]] },
+  { name: "BIPLANES", say: "They come from above, and land behind you", mob: "soldier", also: ["para", "dog"], foes: [["soldier", 0.8, 0], ["para", 0.4, 0], ["plane", 0.15, 8], ["gunner", 0.2, 0], ["truck", 0.05, 0], ["horse", 0.05, 0]] },
+  { name: "HELICOPTERS", say: "They hover and follow you, and tanks roll in", mob: "soldier", also: ["para", "truck"], foes: [["soldier", 0.7, 0], ["heli", 0.15, 5], ["tank", 0.08, 20], ["para", 0.25, 0], ["gunner", 0.2, 0], ["plane", 0.05, 0]] },
+  { name: "DRONES", say: "Blue bubbles protect them: break the shield drones", mob: "drone", also: ["robot"], foes: [["robot", 0.7, 0], ["drone", 0.35, 0], ["shielder", 0.06, 15], ["soldier", 0.35, 0], ["heli", 0.05, 0], ["tank", 0.04, 0]] },
+  { name: "SAUCERS", say: "Nowhere is far enough away", mob: "robot", also: ["drone", "alien"], foes: [["alien", 0.6, 0], ["robot", 0.5, 0], ["saucer", 0.12, 8], ["drone", 0.2, 0], ["shielder", 0.05, 0], ["club", 0.04, 0]] }
 ];
+const THE_END = ERAS.length * TUNE.eraTime; // now the Mothership comes. Beat it and you win
 
 const FOES = { // r = size. far = stops this far away and throws things. aim = how long it takes aim
   club:   { hp: 9,  speed: 66,  hit: 9,  r: 13, gem: 1 },
@@ -116,10 +123,24 @@ const FOES = { // r = size. far = stops this far away and throws things. aim = h
   wizard: { hp: 18, speed: 54,  hit: 6,  r: 13, gem: 3, far: 300, gap: 3.6, shot: { hit: 13, speed: 150, r: 10, life: 3.2 } },
   sword:  { hp: 18, speed: 76,  hit: 13, r: 13, gem: 3 },
   shield: { hp: 24, speed: 60,  hit: 10, r: 14, gem: 4, block: 0.4 },               // block = how much of a hit from the front gets through
-  horse:  { hp: 32, speed: 104, hit: 15, r: 18, gem: 5, rush: 270 },                // rush = how fast it charges
+  horse:  { hp: 32, speed: 104, hit: 15, r: 18, gem: 5, rush: 270, few: 0.35 },                // rush = how fast it charges
   archer: { hp: 14, speed: 62,  hit: 6,  r: 13, gem: 3, far: 310, gap: 3.4, shot: { hit: 10, speed: 250, r: 5, life: 1.8 } },
   musket: { hp: 19, speed: 58,  hit: 7,  r: 13, gem: 4, far: 330, gap: 4.4, aim: 0.95, shot: { hit: 16, speed: 420, r: 5, life: 1.1 } },
-  cannon: { hp: 75, speed: 30,  hit: 8,  r: 18, gem: 10, far: 430, gap: 5.5, aim: 0.9, heavy: true, shot: { hit: 24, r: 11, life: 1.3, boom: 66 } } // boom = lands on a red circle this big
+  cannon: { hp: 75, speed: 30,  hit: 8,  r: 18, gem: 10, far: 430, gap: 5.5, aim: 0.9, heavy: true, shot: { hit: 24, r: 11, life: 1.3, boom: 66 } }, // boom = lands on a red circle this big
+  // from here on: air = flies, so things on the ground don't reach it. n = shots in a row, gap = time between them, spread = how far they fan out. gold = the health a golden one is based on
+  soldier: { hp: 22, speed: 80,  hit: 14, r: 13, gem: 4 },
+  gunner: { hp: 24, speed: 56,  hit: 7,  r: 13, gem: 5, far: 300, gap: 4.6, aim: 0.8, shot: { hit: 9, speed: 330, r: 5, life: 1.2, n: 6, gap: 0.1, spread: 0.34 } },
+  truck:  { hp: 100, speed: 62, hit: 21, r: 24, gem: 12, rush: 330, see: 320, heavy: true, few: 0.15, gold: 40 },  // see = it charges from this far
+  plane:  { hp: 38, speed: 185, hit: 0,  r: 22, gem: 7, air: true, pass: true, gap: 2.6, shot: { hit: 20, r: 10, life: 0.9, boom: 56 } }, // pass = flies straight over you, then turns around
+  para:   { hp: 22, speed: 84,  hit: 14, r: 13, gem: 4, fall: 2.4 },                // fall = comes down on a parachute this long, close to you
+  heli:   { hp: 72, speed: 112, hit: 9,  r: 24, gem: 11, air: true, hover: true, far: 235, gap: 4.4, aim: 0.8, shot: { hit: 11, speed: 310, r: 5, life: 1.2, n: 5, gap: 0.12, spread: 0.4 } },
+  tank:   { hp: 160, speed: 36, hit: 18, r: 27, gem: 16, far: 370, gap: 5, aim: 1, heavy: true, gold: 48, shot: { hit: 27, r: 11, life: 1.1, boom: 72 } },
+  drone:  { hp: 11, speed: 150, hit: 9,  r: 11, gem: 2, air: true, swarm: 4 },      // swarm = this many at once
+  shielder: { hp: 50, speed: 84, hit: 8, r: 15, gem: 9, air: true, far: 215, guard: 112 }, // guard = foes this close to it take much less damage
+  robot:  { hp: 34, speed: 74,  hit: 18, r: 15, gem: 6 },
+  alien:  { hp: 28, speed: 66,  hit: 12, r: 13, gem: 6, far: 235, gap: 3.6, aim: 0.7, blink: true, shot: { hit: 15, speed: 260, r: 7, life: 1.4 } }, // blink = jumps to another place near you
+  saucer: { hp: 105, speed: 118, hit: 12, r: 28, gem: 15, air: true, hover: true, far: 190, gap: 3.6, aim: 0.6, gold: 46, shot: { hit: 24, r: 10, life: 1, boom: 60 } },
+  mother: { hp: 12000, speed: 40, hit: 30, r: 78, gem: 0, air: true, boss: true, heavy: true, gap: 3.4, shot: { hit: 18, speed: 150, r: 10, life: 4.5, n: 16, gap: 0, spread: 5.89 }, beam: { hit: 26, r: 10, life: 1.25, boom: 70 } }
 };
 
 const KIN = { // helpers and things you build. seen = foes this close go for it. block = stops arrows and rocks. struct = built, not alive
@@ -212,7 +233,7 @@ const SKILLS = {
   burst:   { kind: "P", of: "necro", name: "Corpse Burst", needs: ["skel", "golem", "crypt"], say: r => r < 2 ? "Fallen minions explode" : "Bigger, stronger explosions" },
   legion:  { kind: "P", of: "necro", name: "Undying Legion", needs: "skel", say: r => `${many(r)} more skeletons, and ${soft(r) * 8}% get up again when they fall` },
   pact:    { kind: "P", of: "necro", name: "Dark Pact", needs: ["skel", "golem", "crypt"], say: r => `A minion takes ${soft(r) * 8}% of every hit meant for you` },
-  flak:    { kind: "P", of: "dwarf", name: "Flak Tower", needs: "tower", say: r => r < 2 ? "Every third tower fires shells that burst" : "Bigger, stronger bursts" },
+  flak:    { kind: "P", of: "dwarf", name: "Flak Tower", needs: "tower", say: r => r < 2 ? "Every third tower fires shells that burst, twice as hard on flyers" : "Bigger, stronger bursts" },
   forge:   { kind: "P", of: "dwarf", name: "Forge Fire", needs: ["tower", "wall", "catapult"], say: r => `Things you built close together shoot ${r * 8}% faster` },
   over:    { kind: "P", of: "dwarf", name: "Overbuilt", needs: ["tower", "wall", "catapult"], say: r => `What you build has ${r * 15}% more health, and explodes when it breaks` },
   builder: { kind: "P", of: "dwarf", name: "Master Builder", needs: "tower", say: r => r > 5 ? "Towers are ready 4% sooner" : r % 2 ? "One more tower at once, and all are built 8% sooner" : "Towers are ready 8% sooner" },
@@ -342,7 +363,7 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
   const kind = MONSTERS[o.kind] ? o.kind : "dragon", me = o.me || 0, role = o.role || ALONE, a = me * 1.257;
   const G = {
     t: 0, era: 0, from: 0, calm: 0, up: { ...o.up }, rand: null, kind, me, role,
-    land: (o.seed ?? Math.random() * 4294967296) >>> 0, solids: new Map(), // the same land number always makes the same map
+    land: (o.seed ?? Math.random() * 4294967296) >>> 0, solids: new Map(), guards: [], low: false, won: false, mother: false, // the same land number always makes the same map
     p: { slot: me, kind, x: role === ALONE ? 0 : R0(Math.cos(a) * 60), y: role === ALONE ? 0 : R0(Math.sin(a) * 60), hp: 0, max: 0, safe: 0, face: 1, look: 0, moving: false, down: false, rev: 0, falls: 0, brave: 0, swing: 0, step: 0, pow: 0, rush: null },
     mates: [], here: [], tell: [], hits: new Map(), // the group: your friends, who is still standing, and what to tell the others
     skills: {}, actives: [], passives: [],
@@ -378,7 +399,7 @@ const wait = G => (1 - (G.base.coil || 0)) * (1 - 0.04 * up(G, "haste")) * (1 - 
 const walkSpeed = G => MONSTERS[G.kind].speed * (1 + 0.03 * up(G, "swift")) * (1 + 0.05 * rank(G, "walk"));
 const healing = G => (G.base.crypt || 0) + 0.3 * up(G, "regen") + 0.1 * rank(G, "regen");
 const magnet = G => TUNE.magnet * (1 + 0.15 * up(G, "magnet")) + TUNE.fortMagnet[G.fort];
-const waveOn = G => G.t % TUNE.eraTime > TUNE.eraTime - TUNE.waveTime;
+const waveOn = G => G.t < THE_END && G.t % TUNE.eraTime > TUNE.eraTime - TUNE.waveTime;
 
 /* ---- 1e. the lottery ---- */
 function learn(G, id) {
@@ -470,7 +491,7 @@ function closest(G, x, y, r = 1e9) {
   return best;
 }
 function putFoe(G, id, kind, x, y, hp, quick, who, elite = 0) { // elite: 1 = a golden foe, 2 = a boss
-  const f = { id, kind, x, y, elite, size: elite ? TUNE.elite.size[elite - 1] : 1, r: FOES[kind].r * (elite ? TUNE.elite.size[elite - 1] : 1), hp, max: hp, kx: 0, ky: 0, ex: 0, ey: 0, mine: 0, sq: -1, who, roar: 0, stun: 0, cd: 0.2, aim: 0, rush: 0, ra: 0, dir: Math.atan2(G.p.y - y, G.p.x - x), clang: 0, shoot: 1 + G.rand() * 2, flash: 0, face: 1, step: G.rand() * 6, quick };
+  const f = { id, kind, x, y, elite, size: elite ? TUNE.elite.size[elite - 1] : 1, r: FOES[kind].r * (elite ? TUNE.elite.size[elite - 1] : 1), hp, max: hp, kx: 0, ky: 0, ex: 0, ey: 0, mine: 0, sq: -1, who, roar: 0, stun: 0, cd: 0.2, aim: 0, rush: 0, ra: 0, dir: Math.atan2(G.p.y - y, G.p.x - x), clang: 0, fall: FOES[kind].fall || 0, hop: 2 + G.rand() * 3, shoot: 1 + G.rand() * 2, flash: 0, face: 1, step: G.rand() * 6, quick };
   G.foes.push(f); G.byId.set(id, f); if (elite) G.fx.push(["elite", G.p.x, G.p.y, elite]);
 }
 function addFoe(G, kind, x, y, elite = 0) {
@@ -481,7 +502,7 @@ function addFoe(G, kind, x, y, elite = 0) {
     if (!out) out = G.foes.find(f => !f.elite);
     more = Math.min(Math.max(0, out.hp) * 0.5, k.hp * TUNE.foeHealth(m)); G.foes.splice(G.foes.indexOf(out), 1); G.byId.delete(out.id); if (G.role !== ALONE) G.tell.push(["home", out.id]);
   }
-  const hp = R2(k.hp * TUNE.foeHealth(m) * (elite ? TUNE.elite.health[elite - 1] * crowd(G) : 1) + more), quick = R2(0.9 + G.rand() * 0.2);
+  const hp = R2((elite && k.gold || k.hp) * TUNE.foeHealth(m) * (elite ? TUNE.elite.health[elite - 1] * crowd(G) : 1) + more), quick = R2(0.9 + G.rand() * 0.2);
   do G.foeId = G.foeId % 65535 + 1; while (G.byId.has(G.foeId)); // fits in 2 bytes
   putFoe(G, G.foeId, kind, x, y, hp, quick, G.me, elite); if (G.role !== ALONE) G.tell.push(["new", G.foeId, kind, R0(x), R0(y), hp, quick, elite]);
 }
@@ -496,20 +517,23 @@ function spawn(G, dt) {
   const m = G.t / 60;
   const side = p => p.moving && G.rand() < 0.5 ? p.look + (G.rand() - 0.5) * 2 : G.rand() * 6.283; // half of them cut you off, so running away forever doesn't work
   const at = (p, a, d) => [p.x + Math.cos(a) * d, p.y + Math.sin(a) * d];
-  G.toSpawn += TUNE.spawn(m) * (waveOn(G) ? TUNE.waveSize : 1) * crowd(G) * dt;
-  while (G.toSpawn >= 1) { G.toSpawn--; const p = anyPlayer(G); addFoe(G, pickKind(G), ...at(p, side(p), TUNE.spawnRing)); }
+  G.toSpawn += TUNE.spawn(m) * (waveOn(G) ? TUNE.waveSize : G.mother ? 0.6 : 1) * crowd(G) * dt;
+  while (G.toSpawn >= 1) { G.toSpawn--; const p = anyPlayer(G); const kind = pickKind(G), k = FOES[kind], a = k.fall ? G.rand() * 6.283 : side(p), [x, y] = at(p, a, k.fall ? 110 + G.rand() * 240 : TUNE.spawnRing); addFoe(G, kind, x, y); if (k.swarm) { G.toSpawn--; for (let i = k.swarm - 1; i--;) addFoe(G, kind, x + (G.rand() - 0.5) * 90, y + (G.rand() - 0.5) * 90); } }
+  if (G.t >= THE_END) { if (!G.mother) { G.mother = true; const p = anyPlayer(G); addFoe(G, "mother", ...at(p, -1.57, 560), 3); } G.nextElite = 1e9; }
   if (G.t >= G.nextElite) { G.nextElite += TUNE.eliteGap; const p = anyPlayer(G); addFoe(G, TUNE.elite.kinds[G.era], ...at(p, side(p), TUNE.spawnRing - 120), ++G.elites % 3 ? 1 : 2); }
   if (G.t >= G.nextMob) { // a tight mob from one side
     G.nextMob += TUNE.mobGap;
     for (const p of G.here) {
       if (G.rand() > crowd(G) / G.here.length) continue; // in a group, not everybody gets one every time
-      const a = side(p), kind = G.era && G.rand() < 0.4 ? (G.era > 2 && G.rand() < 0.5 ? "horse" : "dog") : G.era === 4 ? "sword" : ERAS[G.era].foes[0][0];
-      for (let i = Math.round(TUNE.mobSize(m) * (kind === "horse" ? 0.35 : 1)); i--;) { const [x, y] = at(p, a, TUNE.spawnRing + 40); addFoe(G, kind, x + (G.rand() - 0.5) * 180, y + (G.rand() - 0.5) * 180); }
+      const a = side(p), E = ERAS[G.era], kind = E.also && G.rand() < 0.4 ? E.also[Math.floor(G.rand() * E.also.length)] : E.mob, near = FOES[kind].fall;
+      for (let i = Math.round(TUNE.mobSize(m) * (FOES[kind].few || 1)); i--;) { const [x, y] = at(p, a, near ? 260 : TUNE.spawnRing + 40); addFoe(G, kind, x + (G.rand() - 0.5) * 180, y + (G.rand() - 0.5) * 180); }
     }
   }
 }
+const flying = f => !!FOES[f.kind].air || f.fall > 0;
 function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
-  if (f.hp <= 0) return;
+  if (f.hp <= 0 || G.low && flying(f)) return;
+  if (G.guards.length && f.elite < 3 && !FOES[f.kind].guard && G.by !== "friend" && G.guards.some(o => o.hp > 0 && (o.x - f.x) ** 2 + (o.y - f.y) ** 2 < FOES[o.kind].guard ** 2)) hit *= 0.35; // inside the bubble of a shield drone
   if (G.by !== "friend") { // a friend's device has already worked this out
     const k = FOES[f.kind], lucky = up(G, "precise"), push = (1 + 0.08 * up(G, "shove")) * (f.elite ? TUNE.elite.push[f.elite - 1] : k.heavy ? 0.15 : 1);
     if (lucky && G.rand() < 0.03 * lucky) { hit *= 2 + 0.15 * up(G, "cruel"); if (hit > 6) G.fx.push(["crit", f.x, f.y]); }
@@ -536,9 +560,13 @@ function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
 }
 function beaten(G, f) { // only the host decides what drops
   G.kills++; if (G.role !== ALONE) G.tell.push(["ko", f.id]);
+  if (f.elite > 2) { if (G.role !== ALONE) G.tell.push(["win"]); return win(G); }
   drop(G, "gem", f.x, f.y, FOES[f.kind].gem * (f.elite ? 8 : 1));
   if (f.elite) { if (G.role !== ALONE) G.tell.push(["chest", R0(f.x), R0(f.y), f.elite]); openChest(G, f.x, f.y, f.elite); }
   if (G.t >= G.nextCoin) { G.nextCoin = G.t + coinWait(G); drop(G, "coin", f.x + 12, f.y + 6, 1); }
+}
+function win(G) { // the Mothership is down
+  if (G.over) return; G.won = true; gainCoins(G, TUNE.winCoins, G.p.x, G.p.y); G.fx.push(["win", G.p.x, G.p.y]); finish(G);
 }
 function openChest(G, x, y, elite) { // everybody in the group gets this: coins, and upgrades for skills you already have
   const some = [...G.actives, ...G.passives].filter(id => rank(G, id) < TUNE.maxRank), got = []; let n = TUNE.elite.ups[elite - 1];
@@ -578,6 +606,22 @@ function waitForHelp(G, dt) { // you're a grave. A friend who stands on it bring
   p.rev = Math.max(0, p.rev + (friend ? dt : -dt * 0.5) / rescueTime(p)); if (p.rev < 1) return;
   p.down = false; p.rev = 0; p.hp = p.max / 2; p.safe = 2.5; show(G, "rise", p.x, p.y);
 }
+function volley(G, q, n = 1, from = 0) { // one shot, or several in a row that sweep across. from = who shoots
+  if (n < 2) return void G.stones.push(q);
+  const s = FOES[q.kind].shot, a0 = Math.atan2(q.vy, q.vx), v = Math.hypot(q.vx, q.vy), way = from % 2 ? 1 : -1;
+  for (let i = 0; i < n; i++) { const a = a0 + (i / (n - 1) - 0.5) * s.spread * way; G.stones.push({ ...q, vx: Math.cos(a) * v, vy: Math.sin(a) * v, wait: i * s.gap, from }); }
+}
+function attack(G, q, n, from) { // only the host decides this
+  volley(G, q, n, from); if (G.role !== ALONE) G.tell.push(["throw", q.kind, R0(q.x), R0(q.y), R0(q.vx), R0(q.vy), q.r, R2(q.hit), q.life, q.boom, n || 1, from || 0]);
+}
+const bomb = (kind, s, x, y, tx, ty, hard) => ({ kind, x, y, vx: (tx - x) / s.life, vy: (ty - y) / s.life, r: s.r, hit: s.hit * hard, life: s.life, boom: s.boom });
+function blinkTo(G, f, x, y) { G.fx.push(["blink", f.x, f.y]); f.x = x; f.y = y; f.ex = f.ey = 0; walk(G, f, 0, 0, 13); f.shoot = Math.max(f.shoot, 0.8); G.fx.push(["blink", f.x, f.y]); }
+function mothership(G, f, k, hard) { // three attacks, one after the other. Below half its health it is angry
+  const angry = f.hp < f.max / 2; f.turn = (f.turn || 0) + 1; f.shoot = k.gap * (angry ? 0.7 : 1);
+  if (f.turn % 3 === 1) { const a = G.rand() * 6.283, s = k.shot; attack(G, { kind: f.kind, x: f.x, y: f.y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, r: s.r, hit: s.hit * hard, life: s.life, boom: 0 }, s.n, f.id); }
+  if (f.turn % 3 === 2) for (const p of G.here) for (let i = angry ? 6 : 4; i--;) { const a = G.rand() * 6.283, d = i ? 70 + G.rand() * 170 : 0; attack(G, bomb(f.kind, k.beam, f.x, f.y, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, hard)); }
+  if (f.turn % 3 === 0) for (let i = Math.round((angry ? 6 : 4) * crowd(G)); i--;) addFoe(G, i % 3 ? "alien" : "drone", f.x + (G.rand() - 0.5) * 200, f.y + 40 + G.rand() * 60);
+}
 function moveFoes(G, dt) {
   const p = G.p, m = G.t / 60, fast = TUNE.foeSpeed(m), hard = TUNE.foeDamage(m), guest = G.role === GUEST;
   const nests = G.mates.length ? G.brood.concat(...G.mates.map(q => q.brood)) : G.brood;
@@ -586,29 +630,42 @@ function moveFoes(G, dt) {
     f.flash -= dt; f.cd -= dt;
     let goal = guest || f.roar > G.t ? playerAt(G, f.who) : null; if (!goal || goal.down || goal.away) { goal = closestPlayer(G, f.x, f.y); f.who = goal.slot; }
     let dx = goal.x - f.x, dy = goal.y - f.y, d = Math.hypot(dx, dy) || 1, goalR = 15;
-    if (d > 880 && !guest) { // left behind: come back in from the side you're heading to
+    if (d > 880 && !guest && !k.boss) { // left behind: come back in from the side you're heading to
       const q = closestPlayer(G, f.x, f.y), a = (q.moving ? q.look : G.rand() * 6.283) + (G.rand() - 0.5) * 2.2;
       f.x = q.x + Math.cos(a) * TUNE.spawnRing; f.y = q.y + Math.sin(a) * TUNE.spawnRing; continue;
     }
     for (const b of nests) { const see = KIN[b.type].seen; if (Math.abs(b.x - f.x) > see + 90 || Math.abs(b.y - f.y) > see + 90) continue; const [bx, by] = spotOn(b, f.x, f.y), q = Math.hypot(bx - f.x, by - f.y); if (q < see && q < d) { goal = b; goalR = b.r; d = q || 1; dx = bx - f.x; dy = by - f.y; } }
-    walk(G, f, f.kx * dt, f.ky * dt, body); const slow = Math.exp(-7 * dt); f.kx *= slow; f.ky *= slow;
+    const move = k.air ? (mx, my) => { f.x += mx; f.y += my; } : (mx, my) => walk(G, f, mx, my, body); // flyers go over trees
+    if (f.fall > 0) { f.fall -= dt; f.cd = 0.4; f.face = dx > 0 ? 1 : -1; if (f.fall <= 0) walk(G, f, 0, 0, body); continue; }
+    move(f.kx * dt, f.ky * dt); const slow = Math.exp(-7 * dt); f.kx *= slow; f.ky *= slow;
     if (guest && (f.ex || f.ey) && f.mine < G.t) { const q = Math.min(1, dt * 7); f.x += f.ex * q; f.y += f.ey * q; f.ex *= 1 - q; f.ey *= 1 - q; } // glide to where the host says it is
     if (f.stun > 0) { f.stun -= dt; f.aim = f.rush = 0; continue; }
     if (Math.abs(dx) > 4) f.face = dx > 0 ? 1 : -1;
     let go = k.speed * fast * f.quick, ux = dx / d, uy = dy / d;
+    if (k.pass) { // a biplane: straight over you, drop something, turn around
+      if (d > 360) f.dir += Math.max(-1.9 * dt, Math.min(1.9 * dt, angleGap(Math.atan2(dy, dx), f.dir)));
+      ux = Math.cos(f.dir); uy = Math.sin(f.dir); f.shoot -= dt; f.face = ux > 0 ? 1 : -1;
+      if (f.shoot <= 0 && !guest && d < 190 && ux * dx + uy * dy > 0) { f.shoot = k.gap; const q = go * k.shot.life; attack(G, bomb(f.kind, k.shot, f.x, f.y, f.x + ux * q, f.y + uy * q, hard)); }
+      move(ux * go * dt, uy * go * dt); f.step += dt * 20; continue;
+    }
+    if (k.boss) { f.shoot -= dt; go = d > 560 ? 260 : d > 150 ? go : 0; if (f.shoot <= 0 && !guest) mothership(G, f, k, hard); }
+    if (k.blink && !guest && (f.hop -= dt) <= 0 && d < 700) { f.hop = 4 + G.rand() * 2.5; const a = G.rand() * 6.283, far = 130 + G.rand() * 80; blinkTo(G, f, goal.x + Math.cos(a) * far, goal.y + Math.sin(a) * far); if (G.role !== ALONE) G.tell.push(["blink", f.id, R0(f.x), R0(f.y)]); continue; }
     if (k.block) f.dir += Math.max(-2 * dt, Math.min(2 * dt, angleGap(Math.atan2(dy, dx), f.dir))); // turns slowly, so you can get around the shield
     if (k.rush) { // a charge: stop, then straight ahead
       f.shoot -= dt;
       if (f.rush > 0) { f.rush -= dt; go = k.rush * fast; ux = Math.cos(f.ra); uy = Math.sin(f.ra); }
       else if (f.aim > 0) { go = 0; f.aim -= dt; if (f.aim <= 0) { f.rush = 0.95; f.ra = Math.atan2(dy, dx); f.shoot = 3.5 + G.rand() * 2; } }
-      else if (d < 240 && f.shoot <= 0 && !guest) f.aim = 0.6;
+      else if (d < (k.see || 240) && f.shoot <= 0 && !guest) f.aim = 0.6;
     }
     if (k.far) {
       f.shoot -= dt;
       if (f.aim > 0) { // winding up
         go = 0; f.aim -= dt;
-        if (f.aim <= 0 && !guest) { const s = k.shot, v = s.boom ? d / s.life : s.speed, q = { kind: f.kind, x: f.x, y: f.y - (s.boom ? 0 : 8), vx: ux * v, vy: uy * v, r: s.r, hit: s.hit * hard, life: s.life, boom: s.boom || 0 }; G.stones.push(q); f.shoot = k.gap * (0.8 + G.rand() * 0.4); if (G.role !== ALONE) G.tell.push(["throw", q.kind, R0(q.x), R0(q.y), R0(q.vx), R0(q.vy), q.r, R2(q.hit), q.life, q.boom]); }
-      } else if (d < k.far) { go = d < k.far * 0.6 ? -go * 0.6 : 0; if (f.shoot <= 0 && !guest) f.aim = k.aim || 0.55; }
+        if (f.aim <= 0 && !guest) { const s = k.shot, v = s.boom ? d / s.life : s.speed; attack(G, { kind: f.kind, x: f.x, y: f.y - (s.boom ? 0 : 8), vx: ux * v, vy: uy * v, r: s.r, hit: s.hit * hard, life: s.life, boom: s.boom || 0 }, s.n, f.id); f.shoot = k.gap * (0.8 + G.rand() * 0.4); }
+      } else if (d < k.far) {
+        if (d < k.far * 0.6) go *= -0.6; else if (k.hover) { const way = f.id % 2 ? 1 : -1; [ux, uy] = [-uy * way, ux * way]; go *= 0.55; } else go = 0; // helicopters and saucers circle around you
+        if (f.shoot <= 0 && !guest && k.shot) f.aim = k.aim || 0.55;
+      }
     }
     if (d < goalR + f.r - 2) {
       if (go > 0) go = 0; if (f.rush > 0) f.rush = Math.min(f.rush, 0.1);
@@ -616,16 +673,17 @@ function moveFoes(G, dt) {
         if (goal === p) hurtMe(G, bite, true); else if (goal.slot === undefined && !goal.show) { hurtKin(G, goal, bite); } }
     }
     f.bite = Math.max(0, (f.bite || 0) - dt);
-    walk(G, f, ux * go * dt, uy * go * dt, body); if (go) f.step += dt * k.speed / 9;
+    move(ux * go * dt, uy * go * dt); if (go) f.step += dt * k.speed / 9;
   }
-  sortFoes(G);
+  sortFoes(G); G.guards = G.foes.filter(f => FOES[f.kind].guard && f.hp > 0);
   for (const f of G.foes) { // don't stand on top of each other
+    const up = flying(f); if (f.elite > 2) continue;
     near(G, f.x, f.y, f.r * 0.75, (o, dx, dy) => {
-      if (o.id <= f.id) return;
+      if (o.id <= f.id || flying(o) !== up || o.elite > 2) return;
       const d = Math.hypot(dx, dy) || 1, over = (f.r + o.r) * 0.85 - d; if (over <= 0) return;
       const q = Math.min(over * 0.25, 2) / d; f.x -= dx * q; f.y -= dy * q; o.x += dx * q; o.y += dy * q;
     });
-    walk(G, f, 0, 0, Math.min(f.r, 18));
+    if (!up) walk(G, f, 0, 0, Math.min(f.r, 18));
   }
 }
 
@@ -726,9 +784,9 @@ const AUTO = {
   },
   grasp(G, r) {
     const p = G.p, S = sup(G, "grasp"), far = (52 + r * 7) * area(G) * (S ? 1.15 : 1); let from = p;
-    if (!closest(G, p.x, p.y, 300)) return 0;
-    for (let i = S ? 5 : r >= 7 ? 3 : r >= 4 ? 2 : 1; i--;) { const some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 300 && (from === p || Math.hypot(f.x - from.x, f.y - from.y) > far)), f = from === p ? closest(G, p.x, p.y, 300) : some[Math.floor(G.rand() * some.length)]; if (!f) break; from = { x: f.x, y: f.y };
-      near(G, f.x, f.y, far, o => hurtFoe(G, o, (S ? 12 : 7) * ranks(r, 0.3) * damage(G), 0, 0, 1.1 + r * 0.2 + (S ? 0.8 : 0))); show(G, "grasp", f.x, f.y, far); }
+    if (!G.foes.some(f => f.hp > 0 && !flying(f) && Math.hypot(f.x - p.x, f.y - p.y) < 300)) return 0;
+    for (let i = S ? 5 : r >= 7 ? 3 : r >= 4 ? 2 : 1; i--;) { const some = G.foes.filter(f => f.hp > 0 && !flying(f) && Math.hypot(f.x - p.x, f.y - p.y) < 300 && (from === p || Math.hypot(f.x - from.x, f.y - from.y) > far)), f = from === p ? some.reduce((a, b) => !a || Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a, null) : some[Math.floor(G.rand() * some.length)]; if (!f) break; from = { x: f.x, y: f.y };
+      near(G, f.x, f.y, far, o => flying(o) || hurtFoe(G, o, (S ? 12 : 7) * ranks(r, 0.3) * damage(G), 0, 0, 1.1 + r * 0.2 + (S ? 0.8 : 0))); show(G, "grasp", f.x, f.y, far); }
     return 5;
   },
   pick(G, r) { // hits foes and mends whatever you built close by
@@ -743,8 +801,8 @@ const AUTO = {
     show(G, "tick", p.x, p.y); return S ? 0.25 : 0.5;
   },
   mole(G, r) {
-    const p = G.p, some = G.foes.filter(f => f.hp > 0 && Math.hypot(f.x - p.x, f.y - p.y) < 270); if (!some.length) return 0;
-    const S = sup(G, "mole"); for (let i = S ? 6 : 1 + extra(r); i--;) { const f = some[Math.floor(G.rand() * some.length)], far = (S ? 60 : 46) * area(G); near(G, f.x, f.y, far, (o, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, o, 11 * ranks(r, 0.25) * damage(G), dx / d * 150, dy / d * 150, S ? 0.8 : 0.4); }); show(G, "mole", f.x, f.y, far); }
+    const p = G.p, some = G.foes.filter(f => f.hp > 0 && !flying(f) && Math.hypot(f.x - p.x, f.y - p.y) < 270); if (!some.length) return 0;
+    const S = sup(G, "mole"); for (let i = S ? 6 : 1 + extra(r); i--;) { const f = some[Math.floor(G.rand() * some.length)], far = (S ? 60 : 46) * area(G); near(G, f.x, f.y, far, (o, dx, dy) => { const d = Math.hypot(dx, dy) || 1; if (!flying(o)) hurtFoe(G, o, 11 * ranks(r, 0.25) * damage(G), dx / d * 150, dy / d * 150, S ? 0.8 : 0.4); }); show(G, "mole", f.x, f.y, far); }
     return 3;
   },
   aura(G, r) { // always on, except just after an overload
@@ -785,8 +843,8 @@ const PRESS = { // skills with a button. They say how long until the next use, o
   },
   stomp(G, r) {
     const p = G.p, S = sup(G, "stomp"), far = (130 + r * 12) * area(G) * (S ? 1.5 : 1);
-    const k = spend(G); big(G, 3, () => near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 20 : 8) * ranks(r, 0.35) * damage(G) * mastery(G) * k, dx / d * 160, dy / d * 160, 1.4 + r * 0.25 + (S ? 1 : 0)); }));
-    show(G, "stomp", p.x, p.y, far); return 11 - r * 0.6;
+    const k = spend(G); G.low = true; big(G, 3, () => near(G, p.x, p.y, far, (f, dx, dy) => { const d = Math.hypot(dx, dy) || 1; hurtFoe(G, f, (S ? 20 : 8) * ranks(r, 0.35) * damage(G) * mastery(G) * k, dx / d * 160, dy / d * 160, 1.4 + r * 0.25 + (S ? 1 : 0)); }));
+    G.low = false; show(G, "stomp", p.x, p.y, far); return 11 - r * 0.6;
   },
   rush(G, r) {
     const p = G.p, S = sup(G, "rush"); p.rush = { t: (0.45 + r * 0.04) * (S ? 1.5 : 1), a: p.look, k: spend(G), seen: new Set(), left: S ? 12 : 6, dust: 0 }; show(G, "rush", p.x, p.y, p.look); return 9 - r * 0.5;
@@ -976,17 +1034,18 @@ function moveShots(G, dt) {
     if (!s.gone) near(G, s.x, s.y, s.r, (f, dx, dy) => {
       if (s.gone || s.seen.has(f.id)) return; s.seen.add(f.id);
       const dart = DARTS[s.kind], push = s.kind === "body" ? 190 : 60;
-      if (!s.show) hurtFoe(G, f, s.hit, dart ? Math.cos(s.a) * push : dx * 5, dart ? Math.sin(s.a) * push : dy * 5); else if (!dart) return;
+      const twice = s.kind === "flak" && flying(f) ? 2 : 1; if (!s.show) hurtFoe(G, f, s.hit * twice, dart ? Math.cos(s.a) * push : dx * 5, dart ? Math.sin(s.a) * push : dy * 5); else if (!dart) return;
       if (dart && s.through-- <= 0) s.gone = true; if (s.kind === "body") G.fx.push(["bonk", f.x, f.y, s.gone && !s.show ? 1 : 0]); // 1 = it knocked over three
-      if (s.kind === "flak" && s.gone) { const far = s.r * 6; G.fx.push(["crash", s.x, s.y, far]); if (!s.show) near(G, s.x, s.y, far, o => { if (o !== f) hurtFoe(G, o, s.hit, dx, dy); }); }
+      if (s.kind === "flak" && s.gone) { const far = s.r * 6; G.fx.push(["crash", s.x, s.y, far]); if (!s.show) near(G, s.x, s.y, far, o => { if (o !== f) hurtFoe(G, o, s.hit * (flying(o) ? 2 : 1), dx, dy); }); }
     });
     if (s.gone && s.kind === "ball") { G.fx.push(["puff", s.x, s.y]); if (!s.show) flame(G, s.x, s.y, 20); }
   }
   G.by = ""; G.shots = G.shots.filter(s => !s.gone);
   const bodies = G.mates.length ? G.brood.concat(...G.mates.map(q => q.brood)) : G.brood;
   for (const s of G.stones) { // things thrown at you
+    if (s.wait > 0) { s.wait -= dt; if (s.from && !G.byId.has(s.from)) s.life = 0; continue; } // not fired yet, and never if the shooter is beaten first
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-    if (s.boom) { // a cannonball: only the landing hurts
+    if (s.boom) { // a cannonball or a bomb: only the landing hurts
       if (s.life > 0) continue; G.fx.push(["blast", s.x, s.y, s.boom]); if (Math.hypot(s.x - G.p.x, s.y - G.p.y) < s.boom + 8) hurtMe(G, s.hit, false);
       for (const b of G.brood) if (KIN[b.type].seen && Math.hypot(s.x - b.x, s.y - b.y) < s.boom) hurtKin(G, b, s.hit); continue;
     }
@@ -995,7 +1054,7 @@ function moveShots(G, dt) {
     for (const q of G.here) if (Math.hypot(s.x - q.x, s.y - q.y) < s.r + 12) { if (q === G.p) hurtMe(G, s.hit, false); s.life = 0; }
   }
   G.stones = G.stones.filter(s => s.life > 0);
-  for (const f of G.flames) { f.t -= dt; f.tick -= dt; if (f.tick <= 0 && !f.show) { f.tick += 0.25; near(G, f.x, f.y, f.r, o => { let stun = 0; if (f.level && !f.seen.has(o.id)) { f.seen.add(o.id); stun = 0.8; } else if (f.level > 1) stun = 0.13; hurtFoe(G, o, f.hit * 0.25, 0, 0, stun); }); } }
+  G.low = true; for (const f of G.flames) { f.t -= dt; f.tick -= dt; if (f.tick <= 0 && !f.show) { f.tick += 0.25; near(G, f.x, f.y, f.r, o => { let stun = 0; if (f.level && !f.seen.has(o.id)) { f.seen.add(o.id); stun = 0.8; } else if (f.level > 1) stun = 0.13; hurtFoe(G, o, f.hit * 0.25, 0, 0, stun); }); } } G.low = false;
   G.flames = G.flames.filter(f => f.t > 0);
 }
 const SUPER_HIT = { skel: 1.4, golem: 2, creature: 1.7 };
@@ -1200,7 +1259,9 @@ function hear(G, list, from) { // from = the guest who sent it, or undefined whe
     if (k === "drop" && !G.drops.some(d => d.id === m[1])) putDrop(G, ...m.slice(1));
     if (k === "more") { const d = G.drops.find(d => d.id === m[1]); if (d) d.n += m[2]; }
     if (k === "took") { const ids = new Set(m[2]); for (const d of G.drops) if (!d.fly && ids.has(d.id)) { d.fly = 0.01; d.to = m[1]; } }
-    if (k === "throw") G.stones.push({ kind: m[1], x: m[2], y: m[3], vx: m[4], vy: m[5], r: m[6], hit: m[7], life: m[8], boom: m[9] || 0 });
+    if (k === "throw") volley(G, { kind: m[1], x: m[2], y: m[3], vx: m[4], vy: m[5], r: m[6], hit: m[7], life: m[8], boom: m[9] || 0 }, m[10], m[11]);
+    if (k === "blink") { const f = G.byId.get(m[1]); if (f) blinkTo(G, f, m[2], m[3]); }
+    if (k === "win") win(G);
     if (k === "find" && !G.finds.some(f => f.id === m[1])) putFind(G, ...m.slice(1));
     if (k === "lose") G.finds = G.finds.filter(f => f.id !== m[1]);
     if (k === "got") { const f = G.finds.find(f => f.id === m[2]); if (f) { G.finds = G.finds.filter(o => o !== f); if (f.kind === "coin") gainCoins(G, 1, f.x, f.y); } }
@@ -1243,7 +1304,7 @@ function joinRun(w, o) { // a new guest. Late? Then you get the group's average 
   return G;
 }
 
-return { FOE_KINDS, KIN, isFull, toImprove, fortStep, fortNeed, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, FOES, SKILLS, PAIRS, sup, STORE, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { FOE_KINDS, KIN, isFull, toImprove, fortStep, fortNeed, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, sup, STORE, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -1261,21 +1322,21 @@ return { FOE_KINDS, KIN, isFull, toImprove, fortStep, fortNeed, eachBuilding, re
 /* ============================================================
    PART 2. THE SCREEN: saves, controls, sound, drawing, menus, playing as a group
    ============================================================ */
-const { MONSTERS, LAND, TUNE, ERAS, FOES, SKILLS, PAIRS, STORE, PRICE } = Rules;
+const { MONSTERS, LAND, TUNE, ERAS, THE_END, FOES, SKILLS, PAIRS, STORE, PRICE } = Rules;
 const nameNow = id => Rules.sup(G, id) ? PAIRS[id][1] : SKILLS[id].name;
 
 /* ---- 2a. SAVE: coins and upgrades, kept in this browser ---- */
 const TWINS = /[?&]twins\b/.test(location.search); // for testing: add ?twins to the address and up to 5 can play, even as the same monster. It has its own save
 const SAVE = TWINS ? "monsterSaveTest" : "monsterSave";
 const bank = (() => {
-  const b = { v: 1, coins: 0, up: {}, best: 0, runs: 0, kind: "dragon", music: true };
-  try { const q = JSON.parse(localStorage.getItem(SAVE)); if (q) { b.coins = +q.coins || 0; b.best = +q.best || 0; b.runs = +q.runs || 0; b.music = q.music !== false; if (MONSTERS[q.kind]) b.kind = q.kind; for (const k in STORE) if (q.up && q.up[k]) b.up[k] = Math.min(PRICE.length, +q.up[k] || 0); } } catch (e) { /* no save yet */ }
+  const b = { v: 1, coins: 0, up: {}, best: 0, wins: 0, runs: 0, kind: "dragon", music: true };
+  try { const q = JSON.parse(localStorage.getItem(SAVE)); if (q) { b.coins = +q.coins || 0; b.best = +q.best || 0; b.wins = +q.wins || 0; b.runs = +q.runs || 0; b.music = q.music !== false; if (MONSTERS[q.kind]) b.kind = q.kind; for (const k in STORE) if (q.up && q.up[k]) b.up[k] = Math.min(PRICE.length, +q.up[k] || 0); } } catch (e) { /* no save yet */ }
   return b;
 })();
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 14; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 15; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1362,6 +1423,8 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   spin: [0.28, () => beep(300, 180, 0.14, "triangle", 0.03)],
   era: [0, () => [196, 196, 262, 330].forEach((f, i) => beep(f, f * 1.01, 0.3, "sawtooth", 0.05, i * 0.16))],
   over: [0, () => [392, 330, 262, 196].forEach((f, i) => beep(f, f * 0.98, 0.32, "triangle", 0.1, i * 0.2))],
+  blink: [0.12, () => beep(1400, 300, 0.12, "sine", 0.05)],
+  win: [0, () => { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => beep(f, f * 1.01, 0.34, "triangle", 0.12, i * 0.14)); [120, 90, 60].forEach((f, i) => beep(f, 30, 0.7, "sawtooth", 0.1, i * 0.3)); }],
   buy: [0, () => [523, 784, 1047].forEach((f, i) => beep(f, f * 1.01, 0.14, "triangle", 0.1, i * 0.08))],
   slash: [0.1, () => beep(700, 240, 0.09, "triangle", 0.05)],
   blast: [0.08, () => { beep(130, 34, 0.45, "sawtooth", 0.1); beep(80, 30, 0.4, "square", 0.06); }],
@@ -1400,6 +1463,18 @@ const TUNES = {
     A: ["Em E5 . B4 E5 G5 . F#5 E5", "D D5 . A4 D5 F#5 . E5 D5", "C C5 . G4 C5 E5 . D5 C5", "B B4 - D#5 - F#5 - . ."], B: ["G B5 - G5 . D5 . G5 .", "D A5 - F#5 . D5 . F#5 .", "Am C5 . E5 . A5 . G5 .", "B F#5 - D#5 . B4 - . ."], C: ["C G5 . E5 G5 C6 . B5 G5", "D A5 . F#5 A5 . . F#5 D5", "Em G5 . F#5 . E5 . B4 .", "Em E5 - - - . . . ."] },
   era4: { bpm: 132, lead: "sawtooth", bass: "0.0.0.0.0.0.5.8.", kick: "x..x....x..x..x.", snare: "....x.......x.xx", hat: "x.x.x.x.x.x.x.x.", // cannons
     A: ["Cm C5 . C5 C5 D#5 . D5 C5", "G# C5 . G#4 C5 D#5 . C5 .", "Fm F5 . F5 F5 G#5 . G5 F5", "G G5 - F5 . D5 . B4 ."], B: ["D# G5 - D#5 . A#4 . D#5 .", "A# F5 - D5 . A#4 . D5 .", "G# D#5 . C5 . G#4 . C5 .", "G D5 . B4 . G4 - . ."], C: ["Fm G#5 . F5 . C5 F5 G#5 .", "G G5 . F5 . D5 F5 G5 .", "Cm D#5 . D5 . C5 . G4 .", "Cm C5 - - - . . . ."] },
+  era5: { bpm: 138, lead: "square", bass: "0.0.5.0.0.0.8.5.", kick: "x...x...x...x...", snare: "....x..x....x.xx", hat: "xxx.xxx.xxx.xxx.", // engines
+    A: ["Am A4 . C5 . E5 . D5 C5", "G B4 . D5 . G5 - . .", "Am A4 . C5 . E5 . A5 G5", "E G#5 - E5 . B4 . E5 ."], B: ["F A5 . F5 . C5 . F5 .", "G B5 . G5 . D5 . G5 .", "Am C5 . B4 . A4 . E5 .", "E E5 . F5 . E5 . D5 ."], C: ["Dm F5 . E5 . D5 . A4 .", "E G#4 . B4 . D5 . E5 .", "Am E5 . D5 . C5 . B4 .", "Am A4 - - - . . . ."] },
+  era6: { bpm: 146, lead: "triangle", bass: "0...5...0...5...", kick: "x.......x.......", snare: "....x..x....x..x", hat: "x..xx..xx..xx..x", // looping the loop
+    A: ["C G4 C5 E5 G5 . E5 G5 .", "A E5 . C#5 . A4 . C#5 E5", "Dm F5 . D5 . F5 A5 . F5", "G G5 - F5 . D5 . B4 ."], B: ["F A5 . F5 A5 C6 . A5 .", "C G5 . E5 G5 C6 . G5 .", "D F#5 . A5 . F#5 . D5 .", "G G5 . B5 . G5 - . ."], C: ["C E5 . G5 . C6 . B5 A5", "F A5 . C6 . A5 . F5 .", "G G5 F5 E5 D5 B4 . D5 .", "C C5 - G4 . C5 - . ."] },
+  era7: { bpm: 124, lead: "sawtooth", bass: "0.00..0.0.00..5.", kick: "x..x..x.x..x..x.", snare: "....x.......x...", hat: "x.xxx.xxx.xxx.xx", // into the jungle
+    A: ["Em E5 - . G5 . E5 D5 .", "Em B4 - . D5 . E5 - .", "G D5 . G5 . B5 . A5 G5", "A A5 - E5 . C#5 . E5 ."], B: ["C G5 - E5 . C5 . E5 .", "D A5 - F#5 . D5 . F#5 .", "Em B5 . A5 . G5 . E5 .", "B F#5 - D#5 . B4 - . ."], C: ["Am C5 . E5 . A5 . G5 .", "B D#5 . F#5 . B5 . A5 .", "Em G5 . E5 . B4 . D5 .", "Em E5 - - - . . . ."] },
+  era8: { bpm: 134, lead: "square", bass: "0.8.0.8.0.8.0.8.", kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", // machines
+    A: ["Fm F5 C5 G#4 C5 F5 C5 G#4 C5", "C# F5 C#5 G#4 C#5 F5 C#5 G#4 C#5", "G# D#5 C5 G#4 C5 D#5 C5 G#4 C5", "D# G5 D#5 A#4 D#5 G5 . . ."], B: ["A#m F5 . C#5 . A#4 . C#5 F5", "Fm G#5 . F5 . C5 . F5 G#5", "C# G#5 . F5 . C#5 . F5 .", "C G5 . E5 . C5 . E5 G5"], C: ["C# F5 . G#5 . C#6 . G#5 .", "D# G5 . A#5 . D#6 . A#5 .", "Fm C6 . G#5 . F5 . C5 .", "Fm F5 - - . F4 - . ."] },
+  era9: { bpm: 128, lead: "triangle", bass: "0.....5.0.....8.", kick: "x...x...x...x...", snare: "............x..x", hat: "..xx..xx..xx..xx", // lights in the sky
+    A: ["Am E5 - - C5 B4 - A4 -", "F C6 - A5 - F5 - . .", "Dm D5 - F5 - A5 - G#5 -", "E B5 - G#5 - E5 - . ."], B: ["C G5 - E5 - G5 - C6 -", "B F#5 - D#5 - F#5 - B5 -", "A# F5 - D5 - F5 - A#5 -", "A E5 - C#5 - E5 - A5 -"], C: ["F A5 - . C6 . A5 F5 .", "D# G5 - . A#5 . G5 D#5 .", "E G#5 . B5 . E6 . B5 G#5", "Am A5 - - - E5 - . ."] },
+  final: { bpm: 160, lead: "sawtooth", bass: "0.00.00.8.00.050", kick: "x...x...x...x.x.", snare: "....x..x....x.xx", hat: "xxx.xxx.xxx.xxx.", // the Mothership
+    A: ["Am A5 . E5 . A5 . B5 C6", "F C6 . A5 . F5 . A5 .", "D# G5 . D#5 . A#5 . G5 .", "E B5 - G#5 . E5 . G#5 ."], B: ["Dm F5 . A5 . D6 . C6 A5", "Am E5 . A5 . C6 . B5 A5", "A# D5 . F5 . A#5 . F5 .", "E E5 . G#5 . B5 . D6 ."], C: ["F C6 . A5 . C6 . A5 .", "G D6 . B5 . D6 . B5 .", "E E6 . D6 . B5 . G#5 .", "Am A5 - - - A4 - . ."] },
   boss: { bpm: 152, lead: "sawtooth", bass: "0.00.00.0.00.050", kick: "x...x...x...x.x.", snare: "....x.......x..x", hat: "x.x.x.x.x.x.x.x.",
     A: ["Dm D5 D5 . D5 D#5 . D5 .", "D# D#5 D#5 . G5 A#4 . D#5 .", "Dm A5 . G#5 . A5 . F5 .", "A E5 . C#5 . A4 - . ."], B: ["Gm A#5 . G5 . D5 . G5 .", "Dm A5 . F5 . D5 . F5 .", "D# G5 . D#5 . A#4 . D#5 .", "A C#5 . E5 . G5 . E5 ."], C: ["A# D5 . F5 . A#5 . F5 .", "A C#5 . E5 . A5 . E5 .", "Dm F5 . E5 . D5 . A4 .", "Dm D5 - - . A4 . . ."] }
 };
@@ -1431,12 +1506,12 @@ function playStep(t, n, at, wild) { // one sixteenth note of a tune. wild = a go
 }
 function wantedTune() {
   if (!bank.music || document.hidden || state === "over") return ""; if (state !== "play" && state !== "pause" || !G) return "title";
-  return G.foes.some(f => f.elite > 1 && f.hp > 0) ? "boss" : "era" + G.era;
+  if (G.foes.some(f => f.elite > 2 && f.hp > 0)) return "final"; return G.foes.some(f => f.elite > 1 && f.hp > 0) ? "boss" : "era" + G.era;
 }
 function musicTick() { // called every picture: plans the notes of the next moment
   if (!ac || ac.state !== "running") return;
   if (!band.out) { band.out = ac.createGain(); band.out.gain.value = 0; band.out.connect(ac.destination); band.hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = band.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const want = wantedTune(), now = ac.currentTime, game = t => t.startsWith("era") || t === "boss";
+  const want = wantedTune(), now = ac.currentTime, game = t => t.startsWith("era") || t === "boss" || t === "final";
   const vol = !want ? 0 : state === "pause" || state === "play" && G.choices && !net ? LOUD * 0.4 : loot ? LOUD * 0.55 : LOUD; if (vol !== band.vol) { band.vol = vol; band.out.gain.setTargetAtTime(vol, now, 0.12); }
   if (want !== band.tune && !(game(want) && game(band.tune) && band.step % 16)) { band.tune = want; band.step = 0; if (band.next < now) band.next = now + 0.08; } // inside a run the bar is finished first
   const t = TUNES[band.tune]; if (!t) return; if (band.next < now - 0.05) band.next = now + 0.05; // we were away for a moment
@@ -1475,7 +1550,7 @@ function stamp(p, x, y, flip = 1, size = 1) { if (flip < 0) { g.save(); g.transl
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 /* ---- 2e. FIGURES ---- */
-const COAT = { club: "#c99b63", rock: "#a98a5f", pitch: "#8fae6b", wizard: "#8d7cc0", dog: "#a87c50", sword: "#b9c3cc", shield: "#9fb3c8", archer: "#7f9f62", horse: "#a9764a", musket: "#c8564b", cannon: "#6d6a68" };
+const COAT = { club: "#c99b63", rock: "#a98a5f", pitch: "#8fae6b", wizard: "#8d7cc0", dog: "#a87c50", sword: "#b9c3cc", shield: "#9fb3c8", archer: "#7f9f62", horse: "#a9764a", musket: "#c8564b", cannon: "#6d6a68", soldier: "#8c9a68", gunner: "#b0a06c", truck: "#8f9c62", plane: "#d06a52", para: "#7f93b5", heli: "#7d9a72", tank: "#94996a", drone: "#aab4bd", shielder: "#7fb6dc", robot: "#b4bec6", alien: "#8f7cc4", saucer: "#b9c6d6", mother: "#aab2c8" };
 const BONE = "#f4efe0", STEEL = "#b9c3cc";
 const helmet = (c, hot, plume) => { pencil([[-7, -14], [-6, -23], [1, -26], [8, -22], [9, -14]], { close: true, fill: hot ? "#ffd2c4" : STEEL, seed: 21, w: 2.2, col: c, amp: 0.8 }); if (plume) pencil([[0, -26], [-5, -33], [-10, -29]], { w: 3.4, col: hot ? c : plume, seed: 22, amp: 0.8 }); };
 function person(kind, leg, act, hot) { // a stick villager facing right, feet at y = 18
@@ -1492,6 +1567,14 @@ function person(kind, leg, act, hot) { // a stick villager facing right, feet at
   if (kind === "shield") { helmet(c, hot, "#3f6fae"); pencil([[-6, 0], [-14, -14]], o(6)); pencil([[-16, 6], [-12, -26]], { ...o(7), w: 2 }); }
   if (kind === "archer") { pencil([[-8, -16], [0, -26], [9, -19], [4, -22]], { ...o(5), close: true, fill: hot ? "#ffd2c4" : "#5f7f43" }); pencil([[11, -18], [19, -4], [11, 11]], { ...o(6), w: 3 }); pencil([[11, -18], act ? [3, -3] : [11, -4], [11, 11]], { ...o(7), w: 1.4 }); pencil([[act ? 3 : 8, -3], [22, -4]], { ...o(8), w: 2 }); }
   if (kind === "musket") { pencil([[-10, -19], [1, -27], [12, -19]], { ...o(5), close: true, fill: hot ? "#ffd2c4" : "#3f4b63" }); pencil([[-4, -8], [6, 6]], { ...o(8), w: 2.4, col: "#f4f1ea" }); g.save(); g.translate(4, -3); g.rotate(act ? 0 : 0.5); pencil([[-6, 3], [6, -1]], { ...o(6), w: 5, col: hot ? c : "#7d5836" }); pencil([[4, -1], [26, -3]], { ...o(7), w: 3 }); g.restore(); }
+  if (kind === "soldier" || kind === "gunner" || kind === "para") { // a round helmet, or goggles for the ones with a parachute
+    pencil([[-9, -17], [-7, -24], [1, -27], [9, -24], [11, -17]], { ...o(5), close: true, fill: hot ? "#ffd2c4" : kind === "para" ? "#8a5f3c" : "#6f7d4e" });
+    if (kind === "para") { box(0, -20, 9, 5, { fill: "#bfe3e6", w: 1.8, amp: 0.4, seed: 23 }); pencil([[-9, -6], [-13, -4], [-13, 6], [-7, 6]], { ...o(8), close: true, fill: "#c9b98a" }); }
+    g.save(); g.translate(5, -2); g.rotate(kind === "gunner" ? 0 : act ? -0.1 : 0.35);
+    if (kind === "gunner") { pencil([[-8, -3], [10, -4], [10, 4], [-8, 4]], { ...o(6), close: true, fill: "#5d625f" }); pencil([[10, 0], [27, -1]], { ...o(7), w: 4 }); pencil([[2, 4], [-1, 13]], o(9)); pencil([[4, 4], [9, 13]], o(10)); pencil([[-4, 4], [-7, 11], [-3, 14]], { ...o(11), w: 3.4, col: hot ? c : GOLD }); }
+    else { pencil([[-9, 4], [5, -1]], { ...o(6), w: 5, col: hot ? c : "#7d5836" }); pencil([[4, -1], [18, -4]], { ...o(7), w: 3 }); pencil([[18, -4], [act ? 30 : 25, act ? -7 : -6]], { ...o(8), w: 2.4, col: hot ? c : "#8d969d" }); }
+    g.restore();
+  }
   if (kind === "wizard") { pencil([[-9, -19], [11, -19], [1, -36]], { ...o(5), close: true, fill: hot ? "#ffd2c4" : "#6a57a5" }); pencil([[-3, -11], [1, -2], [5, -11]], { ...o(8), close: true, fill: "#f4f1ea", w: 1.6 }); pencil([[11, 14], [act ? 14 : 11, -14]], o(6)); ring(act ? 14 : 11, -18, act ? 6 : 4, { fill: act ? "#f6c945" : "#bfe3e6", seed: 7, w: 2 }); }
 }
 function dogShape(leg, act, hot) {
@@ -1514,21 +1597,80 @@ function cannonShape(act, hot) {
   g.save(); g.translate(4, 0); g.rotate(act ? -0.55 : -0.3); pencil([[-16, -9], [28, -7], [28, 6], [-16, 9]], { close: true, fill: hot ? "#ffd2c4" : COAT.cannon, seed: 12, col: c, w: 2.8 }); pencil([[23, -9], [23, 8]], { w: 3, seed: 13, col: c }); g.restore();
   ring(2, 10, 10, { fill: "#a57b50", seed: 14, col: c, w: 2.8 }); pencil([[-6, 10], [10, 10]], { w: 1.8, seed: 15, col: c }); pencil([[2, 2], [2, 18]], { w: 1.8, seed: 16, col: c });
 }
+const HOT = "#ffd2c4";
+const wheel = (x, y, r, c) => { ring(x, y, r, { fill: "#4c4a50", seed: 700 + x, w: 2.6, col: c }); ring(x, y, r * 0.4, { fill: "#d8d0c1", seed: 701 + x, w: 1.6, col: c }); };
+const star = (x, y, r, col) => { const p = []; for (let i = 0; i < 10; i++) { const a = -1.57 + i * 0.628, q = i % 2 ? r * 0.45 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } pencil(p, { close: true, fill: col, w: 1.4, seed: 702, amp: 0.3 }); };
+const MACHINES = { // leg = 0 or 1: wheels, propellers and legs in motion. act = about to do something. hot = just hit
+  truck(leg, act, hot) {
+    const c = hot ? RED : INK, y = leg ? -1 : 0; pencil([[-34, -26 + y], [6, -26 + y], [6, 6 + y], [-34, 6 + y]], { close: true, fill: hot ? HOT : COAT.truck, seed: 710, col: c, w: 2.8 }); for (const x of [-24, -13, -2]) pencil([[x, -26 + y], [x, 4 + y]], { w: 1.6, seed: 711 + x, col: c });
+    pencil([[6, -18 + y], [20, -18 + y], [26, -6 + y], [36, -4 + y], [36, 6 + y], [6, 6 + y]], { close: true, fill: hot ? HOT : COAT.truck, seed: 713, col: c, w: 2.8 }); box(11, -14 + y, 9, 8, { fill: "#bfe3e6", w: 2, amp: 0.6, seed: 714, col: c }); ring(34, 0 + y, 3, { fill: act ? RED : "#f6e27a", w: 1.6, seed: 715, col: c }); star(-14, -10 + y, 6, PAPER);
+    for (const x of [-24, -8, 24]) wheel(x, 10, 8, c);
+  },
+  tank(leg, act, hot) {
+    const c = hot ? RED : INK, f = hot ? HOT : COAT.tank; g.save(); g.translate(6, -20); g.rotate(act ? -0.22 : -0.06); pencil([[0, -3], [40, -3], [40, 3], [0, 3]], { close: true, fill: f, seed: 720, col: c, w: 2.6 }); pencil([[40, -5], [45, -5], [45, 5], [40, 5]], { close: true, fill: "#5d625f", seed: 721, col: c, w: 2.2 }); g.restore();
+    pencil([[-16, -14], [-12, -29], [10, -29], [17, -14]], { close: true, fill: f, seed: 722, col: c, w: 2.8 }); ring(-3, -30, 5, { fill: "#5d625f", seed: 723, col: c, w: 2 }); pencil([[-34, -2], [-28, -14], [26, -14], [34, -2]], { close: true, fill: f, seed: 724, col: c, w: 2.8 }); star(-2, -20, 5, RED);
+    pencil([[-36, -2], [36, -2], [40, 8], [32, 18], [-32, 18], [-40, 8]], { close: true, fill: "#6d6a68", seed: 725, col: c, w: 2.8 }); for (const x of [-26, -13, 0, 13, 26]) ring(x, 8, 6, { fill: "#d8d0c1", seed: 726 + x, w: 2, col: c }); for (let i = 0; i < 8; i++) pencil([[-34 + i * 9 + leg * 4, 18], [-31 + i * 9 + leg * 4, 21]], { w: 2.4, amp: 0.3, col: c });
+  },
+  plane(leg, act, hot) {
+    const c = hot ? RED : INK, f = hot ? HOT : COAT.plane; pencil([[-30, -4], [-38, -18], [-29, -17], [-20, -5]], { close: true, fill: f, seed: 730, col: c, w: 2.4 }); pencil([[-32, -4], [16, -9], [24, -4], [24, 5], [12, 9], [-30, 2]], { close: true, fill: f, seed: 731, col: c, w: 2.8 });
+    ring(-5, -12, 5.5, { fill: "#fbe3c8", w: 2, seed: 732, col: c }); pencil([[-11, -14], [-6, -19], [1, -14]], { w: 3.4, seed: 733, col: hot ? c : "#7d5836" }); pencil([[-10, -11], [-24, leg ? -16 : -12]], { w: 3, seed: 734, col: hot ? c : "#f4f1ea" });
+    for (const x of [-4, 12]) pencil([[x, -20], [x - 3, 6]], { w: 2, seed: 735 + x, col: c }); pencil([[-12, -24], [22, -26], [23, -21], [-11, -19]], { close: true, fill: f, seed: 737, col: c, w: 2.4 }); pencil([[-14, 5], [20, 3], [21, 8], [-13, 10]], { close: true, fill: f, seed: 738, col: c, w: 2.4 });
+    pencil(leg ? [[27, -18], [27, 18]] : [[24, -10], [30, 12]], { w: 3, seed: 739, col: c }); pencil([[3, 9], [6, 16]], { w: 2, col: c, seed: 740 }); wheel(6, 18, 4, c);
+  },
+  heli(leg, act, hot) {
+    const c = hot ? RED : INK, f = hot ? HOT : COAT.heli; pencil([[-14, -8], [-44, -12], [-44, -7], [-14, 4]], { close: true, fill: f, seed: 745, col: c, w: 2.6 }); pencil(leg ? [[-52, -18], [-38, -2]] : [[-38, -18], [-52, -2]], { w: 2.4, seed: 746, col: c });
+    pencil([[-18, -10], [-8, -20], [14, -20], [28, -8], [28, 4], [16, 12], [-10, 12], [-19, 3]], { close: true, fill: f, seed: 747, col: c, w: 2.8 }); pencil([[8, -16], [16, -16], [25, -6], [25, 0], [8, 0]], { close: true, fill: "#bfe3e6", seed: 748, col: c, w: 2.2 });
+    pencil([[2, -20], [2, -28]], { w: 3, col: c, seed: 749 }); pencil(leg ? [[-40, -29], [44, -29]] : [[-20, -31], [24, -26]], { w: 3, col: c, seed: 750 }); pencil([[-14, 20], [22, 20]], { w: 3, col: c, seed: 751 }); for (const x of [-6, 14]) pencil([[x, 12], [x, 20]], { w: 2, col: c, seed: 752 + x }); pencil([[14, 10], [act ? 34 : 28, act ? 14 : 12]], { w: 4, col: c, seed: 754 });
+  },
+  drone(leg, act, hot) {
+    const c = hot ? RED : INK; for (const x of [-13, 13]) { pencil([[0, 0], [x, -7]], { w: 2.4, col: c, seed: 760 + x }); pencil(leg ? [[x - 10, -9], [x + 10, -9]] : [[x - 5, -11], [x + 5, -7]], { w: 2.4, col: c, seed: 761 + x }); }
+    pencil([[-9, -4], [9, -4], [7, 7], [-7, 7]], { close: true, fill: hot ? HOT : COAT.drone, seed: 763, col: c, w: 2.4 }); ring(1, 1, 3.4, { fill: "#e0301e", w: 1.6, seed: 764, col: c });
+  },
+  shielder(leg, act, hot) {
+    const c = hot ? RED : INK; for (const x of [-20, 20]) { pencil([[0, -2], [x, -9]], { w: 3, col: c, seed: 766 + x }); pencil(leg ? [[x - 12, -12], [x + 12, -12]] : [[x - 6, -14], [x + 6, -10]], { w: 2.6, col: c, seed: 767 + x }); }
+    ring(0, 0, 13, { fill: hot ? HOT : COAT.shielder, seed: 769, col: c, w: 2.8 }); pencil([[-6, -6], [6, -6], [5, 3], [0, 8], [-5, 3]], { close: true, fill: PAPER, w: 2, seed: 770, col: c });
+  },
+  robot(leg, act, hot) {
+    const c = hot ? RED : INK, f = hot ? HOT : COAT.robot, q = leg > 0.5 ? 5 : -2; pencil([[-5, 6], [-5 - q, 18], [0 - q, 18]], { w: 4, col: c, seed: 775 }); pencil([[5, 6], [5 + q, 18], [10 + q, 18]], { w: 4, col: c, seed: 776 });
+    box(-10, -10, 20, 17, { fill: f, seed: 777, col: c, w: 2.6, amp: 1 }); box(-7, -25, 16, 13, { fill: f, seed: 778, col: c, w: 2.4, amp: 0.8 }); g.fillStyle = act ? "#f6c945" : "#e0301e"; g.fillRect(0, -21, 7, 4); pencil([[1, -25], [1, -32]], { w: 2, col: c, seed: 779 }); ring(1, -33, 2.4, { fill: RED, w: 1.4, seed: 780, col: c });
+    pencil([[8, -5], act ? [22, -10] : [17, 2]], { w: 4, col: c, seed: 781 }); pencil(act ? [[20, -16], [28, -12], [22, -4]] : [[14, 0], [22, 2], [17, 10]], { w: 3, col: c, seed: 782 });
+  },
+  alien(leg, act, hot) {
+    const c = hot ? RED : INK, q = leg * 6; pencil([[0, 5], [-4 - q, 18]], { col: c, seed: 785 }); pencil([[0, 5], [4 + q, 18]], { col: c, seed: 786 }); pencil([[-5, -7], [5, -7], [7, 8], [-7, 8]], { close: true, fill: hot ? HOT : COAT.alien, seed: 787, col: c });
+    pencil([[-3, -7], [-11, -17], [-8, -28], [2, -31], [11, -27], [13, -17], [5, -7]], { close: true, fill: hot ? HOT : "#a8dd84", seed: 788, col: c, w: 2.4 }); g.fillStyle = "#2c2a29"; for (const [x, t] of [[-3, 0.4], [7, -0.4]]) { g.beginPath(); g.ellipse(x, -18, 3, 5, t, 0, 6.3); g.fill(); }
+    pencil([[5, -2], [13, -4]], { col: c, seed: 789 }); pencil([[11, -8], [21, -7], [21, -3], [15, -3], [14, 2], [11, 1]], { close: true, fill: act ? "#d8ff7a" : "#d3a6e0", w: 2, seed: 790, col: c });
+  },
+  saucer(leg, act, hot) {
+    const c = hot ? RED : INK; ring(0, -10, 16, { fill: "#cfeef0", seed: 795, col: c, w: 2.6 }); ring(0, -11, 7, { fill: "#a8dd84", seed: 796, col: c, w: 1.8 }); g.fillStyle = "#2c2a29"; g.fillRect(-4, -14, 3, 4); g.fillRect(2, -14, 3, 4);
+    pencil([[-38, 2], [-20, -7], [20, -7], [38, 2], [20, 11], [-20, 11]], { close: true, fill: hot ? HOT : COAT.saucer, seed: 797, col: c, w: 2.8 }); for (const [i, x] of [-24, -8, 8, 24].entries()) ring(x, 2, 3.6, { fill: act || i % 2 === leg ? "#f6e27a" : "#e58b7c", w: 1.6, seed: 798 + i, col: c });
+  },
+  mother(leg, act, hot) {
+    const c = hot ? RED : INK; ring(0, -28, 46, { fill: "#cfeef0", seed: 805, col: c, w: 4, flat: 0.9 }); for (const x of [-22, 0, 22]) { ring(x, -38, 10, { fill: "#a8dd84", seed: 806 + x, col: c, w: 2.2 }); g.fillStyle = "#2c2a29"; g.fillRect(x - 5, -41, 4, 6); g.fillRect(x + 2, -41, 4, 6); }
+    pencil([[-118, 4], [-70, -20], [70, -20], [118, 4], [72, 30], [-72, 30]], { close: true, fill: hot ? HOT : COAT.mother, seed: 810, col: c, w: 4.4, amp: 3 }); pencil([[-100, 6], [100, 6]], { w: 2.4, col: c, seed: 811 });
+    for (let i = 0; i < 9; i++) ring(-84 + i * 21, 5, 6.5, { fill: i % 2 === leg ? "#f6e27a" : "#e58b7c", w: 2, seed: 812 + i, col: c }); pencil([[-34, 30], [34, 30], [22, 42], [-22, 42]], { close: true, fill: "#6d6a68", seed: 822, col: c, w: 3 }); crown(0, -68);
+  }
+};
+const WIDE = { horse: 124, cannon: 100, truck: 104, tank: 116, plane: 100, heli: 124, saucer: 100, mother: 280 }, CROWN = { horse: [-2, -42], club: [1, -23], sword: [1, -23], truck: [-14, -28], tank: [-3, -34], robot: [1, -35], saucer: [0, -26], gunner: [1, -27] }; // how big the picture is, and where a boss wears its crown
+function foeArt(kind, leg, act, hot) {
+  if (MACHINES[kind]) MACHINES[kind](leg, act, hot); else if (kind === "horse") horseShape(leg ? 1 : -0.6, act, hot); else if (kind === "cannon") cannonShape(act, hot); else if (kind === "dog") dogShape(leg ? 1 : -1, act, hot); else person(kind, leg ? 0.9 : -0.2, act, hot);
+}
+const SPINS = new Set(["plane", "heli", "drone", "shielder"]), BLINKS = new Set(["saucer", "mother"]);
+const legOf = f => SPINS.has(f.kind) ? Math.floor(time * 18 + (f.id || 0)) % 2 : BLINKS.has(f.kind) ? Math.floor(time * 4) % 2 : Math.sin(f.step) > 0 ? 1 : 0;
+const lift = f => f.fall > 0 ? f.fall * 75 : f.kind === "mother" ? 46 + Math.sin(time * 1.5) * 6 : FOES[f.kind].air ? 20 + Math.sin(time * 3 + (f.id || 0)) * 4 : 0; // how high it flies
+const chutePicture = () => picture("chute", 80, 90, () => { pencil([[-34, -14], [-26, -34], [0, -42], [26, -34], [34, -14], [17, -19], [0, -14], [-17, -19]], { close: true, fill: "#f4efe0", seed: 830, w: 2.8 }); for (const x of [-34, -17, 17, 34]) pencil([[x, x % 34 ? -19 : -14], [0, 30]], { w: 1.4, seed: 831 + x }); });
 const shieldPicture = () => picture("shield", 34, 40, () => { pencil([[-10, -13], [10, -13], [9, 5], [0, 15], [-9, 5]], { close: true, fill: "#5b86bd", seed: 17, w: 2.6 }); pencil([[0, -11], [0, 11]], { w: 3, col: "#f4f1ea", seed: 18 }); pencil([[-7, -3], [7, -3]], { w: 3, col: "#f4f1ea", seed: 19 }); });
 function crown(x, y) { pencil([[x - 9, y], [x - 11, y - 12], [x - 4, y - 6], [x, y - 14], [x + 4, y - 6], [x + 11, y - 12], [x + 9, y]], { close: true, fill: "#f6c945", seed: 660, w: 2, amp: 0.6 }); ring(x, y - 4, 2, { fill: RED, w: 1, seed: 661 }); }
 function goldPicture(f) { // a golden foe, drawn big. Bosses wear a crown
-  const leg = Math.sin(f.step) > 0 ? 1 : 0, act = f.aim > 0 || f.bite > 0 || f.rush > 0 ? 1 : 0, hot = f.flash > 0 && Math.floor(time * 12) % 2 ? 1 : 0, w = f.kind === "horse" ? 124 : 96;
+  const leg = legOf(f), act = f.aim > 0 || f.bite > 0 || f.rush > 0 ? 1 : 0, hot = f.flash > 0 && Math.floor(time * 12) % 2 ? 1 : 0, w = WIDE[f.kind] || 96;
   return picture("gold" + f.kind + f.elite + leg + act + hot, w * f.size, w * f.size, () => {
-    const was = COAT[f.kind]; COAT[f.kind] = "#ffd34d"; g.scale(f.size, f.size); if (f.kind === "horse") horseShape(leg ? 1 : -0.6, act, hot); else person(f.kind, leg ? 0.9 : -0.2, act, hot); COAT[f.kind] = was; if (f.elite > 1) crown(f.kind === "horse" ? -2 : 1, f.kind === "horse" ? -42 : f.kind === "club" || f.kind === "sword" ? -23 : -25);
+    const was = COAT[f.kind]; if (f.elite < 3) COAT[f.kind] = "#ffd34d"; g.scale(f.size, f.size); foeArt(f.kind, leg, act, hot); COAT[f.kind] = was; if (f.elite === 2) crown(...CROWN[f.kind] || [1, -25]);
   });
 }
 function chestShape(open) { pencil([[-20, -4], [20, -4], [18, 15], [-18, 15]], { close: true, fill: "#a5713f", seed: 662, w: 2.8 }); if (open) { pencil([[-20, -5], [-24, -20], [-14, -27], [14, -27], [24, -20], [20, -5]], { close: true, fill: "#7d5836", seed: 663, w: 2.8 }); for (const x of [-11, 0, 11]) ring(x, -6, 5.5, { fill: "#f6c945", col: "#8a6412", w: 1.8, seed: 664 + x }); } else pencil([[-20, -5], [-17, -16], [17, -16], [20, -5]], { close: true, fill: "#b98a5a", seed: 663, w: 2.8 }); for (const x of [-12, 12]) pencil([[x, -3], [x, 14]], { w: 3, col: GOLD, seed: 667 + x }); box(-4, 0, 8, 8, { fill: "#f6c945", w: 1.8, amp: 0.5, seed: 669 }); }
 function foePicture(f) {
   if (f.elite) return goldPicture(f);
-  const leg = Math.sin(f.step) > 0 ? 1 : 0, act = f.aim > 0 || f.bite > 0 || f.rush > 0 ? 1 : 0, hot = f.flash > 0 ? 1 : 0;
-  if (f.kind === "horse") return picture("horse" + leg + act + hot, 124, 124, () => horseShape(leg ? 1 : -0.6, act, hot));
-  if (f.kind === "cannon") return picture("cannon" + act + hot, 100, 84, () => cannonShape(act, hot));
-  return picture(f.kind + leg + act + hot, 84, 84, () => f.kind === "dog" ? dogShape(leg ? 1 : -1, act, hot) : person(f.kind, leg ? 0.9 : -0.2, act, hot));
+  const leg = legOf(f), act = f.aim > 0 || f.bite > 0 || f.rush > 0 ? 1 : 0, hot = f.flash > 0 ? 1 : 0, w = WIDE[f.kind] || 84;
+  return picture(f.kind + leg + act + hot, w, w, () => foeArt(f.kind, leg, act, hot));
 }
 function dragon(x, y, face, o = {}) { // facing right, feet at y + 20
   const b = o.still ? 0 : boil(), step = o.step || 0, run = o.run ? 1 : 0, s = o.size || 1, skin = o.hurt ? "#ffb9a5" : o.skin || GREEN, flap = o.flap || Math.sin(time * 5) * 5, open = o.open;
@@ -1764,7 +1906,7 @@ const gemPicture = n => picture("gem" + n, 26, 26, () => pencil([[0, -9], [7, -2
 const coinPicture = () => picture("coin", 34, 34, () => { ring(0, 0, 11, { fill: "#f6c945", col: "#8a6412", seed: 81, w: 2.6 }); pencil([[0, -5], [0, 5]], { w: 3, col: "#8a6412", amp: 0.4 }); });
 
 /* ---- 2f. THE GROUND: pale, flat things you walk over, and things with a dark outline that block everybody ---- */
-const GROUND = ["#efe6d2", "#e4ebd3", "#e6e6dc", "#efe5cb", "#e6dfd8"], DECOR = [["tuft", "tuft", "pebbles", "bone"], ["tuft", "tuft", "flower", "pebbles"], ["tuft", "slabs", "pebbles", "slabs"], ["tuft", "hoof", "flower", "hoof"], ["pebbles", "crater", "tuft", "crater"]];
+const GROUND = ["#efe6d2", "#e4ebd3", "#e6e6dc", "#efe5cb", "#e6dfd8", "#e3e0d2", "#dfebd2", "#d9e6c6", "#dfe2e6", "#e6def0"], DECOR = [["tuft", "tuft", "pebbles", "bone"], ["tuft", "tuft", "flower", "pebbles"], ["tuft", "slabs", "pebbles", "slabs"], ["tuft", "hoof", "flower", "hoof"], ["pebbles", "crater", "tuft", "crater"], ["tracks", "pebbles", "crater", "tracks"], ["tuft", "flower", "tracks", "tuft"], ["fern", "fern", "puddle", "tuft"], ["dashes", "slabs", "bolts", "dashes"], ["circles", "crystal", "bolts", "crystal"]];
 const SCENERY = {
   tuft: () => { for (const x of [-7, 0, 7]) pencil([[x, 6], [x * 1.5, -6]], { w: 2, col: "#a5a67c", seed: 90 + x }); },
   flower: () => { pencil([[0, 9], [0, -3]], { w: 2, col: "#8ba36a" }); ring(0, -6, 5, { fill: "#f2b7a6", col: "#c07a68", w: 1.8, seed: 91 }); },
@@ -1772,6 +1914,13 @@ const SCENERY = {
   slabs: () => { for (const [x, y] of [[-15, -6], [2, -9], [-7, 6]]) pencil([[x, y], [x + 14, y - 1], [x + 15, y + 10], [x + 1, y + 11]], { close: true, fill: "#d9d7cc", col: "#bdbab0", w: 1.6, seed: 96 + x }); },
   hoof: () => { for (const [x, y] of [[-9, 6], [8, -5]]) pencil([[x - 4, y + 5], [x - 5, y - 2], [x, y - 6], [x + 5, y - 2], [x + 4, y + 5]], { w: 2.6, col: "#cdbb93", seed: 97 + x }); },
   crater: () => { ring(0, 0, 15, { fill: "#d3cac1", col: "#b5aaa0", w: 1.8, flat: 0.55, seed: 98 }); ring(1, 2, 8, { fill: "#c0b5aa", w: 0, flat: 0.5, seed: 99 }); },
+  tracks: () => { for (const y of [-8, 6]) for (let x = -20; x < 20; x += 8) pencil([[x, y], [x + 4, y + 4]], { w: 3, col: "#c4bda8", seed: 820 + x + y, amp: 0.4 }); },
+  fern: () => { for (const [x, y] of [[-15, -4], [-9, -12], [0, -15], [9, -12], [15, -4]]) pencil([[0, 9], [x * 0.6, y * 0.6 + 1], [x, y + 3]], { w: 3, col: "#a4bd7f", seed: 850 + x }); },
+  puddle: () => { ring(0, 0, 17, { fill: "#c3dcdc", col: "#a3c0bd", w: 1.8, flat: 0.5, seed: 855 }); },
+  dashes: () => { pencil([[-20, -3], [20, -3], [20, 3], [-20, 3]], { close: true, fill: "#f5f1e2", col: "#cfcfcb", w: 1.4, seed: 856 }); },
+  bolts: () => { for (const [x, y] of [[-10, 4], [8, -5]]) ring(x, y, 4.4, { fill: "#cdd1d6", col: "#b2b7bd", w: 1.6, seed: 857 + x }); },
+  circles: () => { for (const q of [18, 10]) ring(0, 0, q, { col: "#c3b1dc", w: 2, flat: 0.6, seed: 859 + q }); },
+  crystal: () => { for (const [x, h] of [[-7, 13], [2, 20], [9, 10]]) pencil([[x - 4, 9], [x, 9 - h], [x + 4, 9]], { close: true, fill: "#d3c0ec", col: "#b39fd2", w: 1.6, seed: 880 + x }); },
   bone: () => { pencil([[-10, 4], [10, -4]], { w: 5, col: "#cfc6b2", seed: 93 }); for (const [x, y] of [[-12, 2], [-10, 8], [12, -2], [10, -8]]) ring(x, y, 3.4, { fill: "#cfc6b2", col: "#cfc6b2", seed: 94 }); }
 };
 const TRUNK = "#a57b50";
@@ -1802,6 +1951,29 @@ const SOLID = { // name + era: [width, height, drawing]. The ground they stand o
     pencil([[-15, 28], [-15, -4], [0, -17], [15, -4], [15, 28]], { close: true, fill: "#7d5836", seed: 252 }); for (const [x, y] of [[-30, -38], [22, -30], [-32, -4], [28, 4]]) pencil([[x, y], [x + 10, y]], { w: 2, seed: 253 + x }); pencil([[0, -82], [0, -106], [24, -98], [0, -90]], { close: true, fill: "#c8564b", seed: 257, w: 2.4 }); }],
   home3: [170, 230, () => { // a knight's tent
     pencil([[-56, 28], [-48, -26], [0, -84], [48, -26], [56, 28]], { close: true, fill: "#f0e6cf", seed: 260, w: 3.2 }); for (const s of [-1, 1]) pencil([[s * 18, 27], [s * 15, -28], [0, -82], [s * 32, -44], [s * 38, 27]], { close: true, fill: "#5b86bd", seed: 261, w: 2.2 }); pencil([[-14, 28], [0, -30], [14, 28]], { close: true, fill: "#5d544a", seed: 262 }); pencil([[0, -84], [0, -108], [20, -100], [0, -94]], { close: true, fill: GOLD, seed: 263, w: 2.4 }); }],
+  tree6: [120, 270, n => SOLID.tree1[2](n)],
+  tree7: [120, 270, n => SOLID.tree0[2](n)],
+  rock5: [100, 120, n => { // sandbags
+    for (const [y, l] of [[10, [-27, 0, 27]], [-6, [-14, 14]], [-21, [0]]]) for (const x of l) pencil([[x - 15, y - 4], [x - 9, y - 9], [x + 9, y - 9], [x + 15, y - 3], [x + 14, y + 6], [x - 14, y + 6]], { close: true, fill: ["#d3bf90", "#c8b487", "#d9c79c"][n], seed: 900 + x + y, w: 2.6 }); }],
+  home5: [170, 230, () => { // a factory
+    box(-54, -30, 108, 58, { fill: "#c08c74", seed: 905 }); for (const x of [-54, -18, 18]) pencil([[x, -30], [x, -54], [x + 36, -30]], { close: true, fill: "#bfe3e6", seed: 906 + x, w: 2.8 }); pencil([[28, -34], [31, -96], [44, -96], [47, -30]], { close: true, fill: "#a5715b", seed: 909, w: 3 }); for (const [x, y, q] of [[38, -103, 7], [48, -110, 6]]) ring(x, y, q, { fill: "#d8d3cb", col: SOFT, w: 2, seed: 910 + x });
+    box(-14, -4, 28, 32, { fill: "#5d625f", seed: 911 }); for (const x of [-44, 26]) box(x, -14, 18, 15, { fill: "#f6e27a", w: 2.2, amp: 1, seed: 912 + x }); }],
+  home6: [170, 230, () => { // a hangar
+    pencil([[-62, 28], [-60, -18], [-38, -50], [0, -62], [38, -50], [60, -18], [62, 28]], { close: true, fill: "#b8c2b0", seed: 915, w: 3.2 }); pencil([[-40, 28], [-38, -14], [0, -34], [38, -14], [40, 28]], { close: true, fill: "#5d625f", seed: 916 }); pencil([[-2, 26], [-2, -32]], { w: 2, col: "#8d969d", seed: 917 }); pencil([[0, -62], [0, -94]], { w: 3, seed: 918 }); pencil([[0, -94], [34, -88], [32, -78], [0, -80]], { close: true, fill: "#e58b5c", seed: 919, w: 2.4 }); }],
+  home7: [170, 230, () => { // a watchtower in the jungle
+    for (const s of [-1, 1]) pencil([[s * 40, 28], [s * 24, -48]], { w: 5, seed: 922 + s, col: "#7d5836" }); pencil([[-37, 14], [28, -26]], { w: 3, seed: 924 }); pencil([[37, 14], [-28, -26]], { w: 3, seed: 925 }); box(-36, -78, 72, 32, { fill: "#a5915c", seed: 926 }); box(-20, -72, 40, 12, { fill: "#4c4a50", w: 2, amp: 1, seed: 927 }); pencil([[-48, -76], [0, -106], [48, -76]], { close: true, fill: "#7f9a58", seed: 928, w: 3 }); }],
+  tree8: [120, 270, n => { // a street lamp
+    pencil([[-9, 6], [-4, -4], [-3, -92], [3, -92], [4, -4], [9, 6]], { close: true, fill: "#7d868e", seed: 930 + n, w: 2.8 }); pencil([[0, -92], [6, -104], [28, -104]], { w: 4.4, seed: 931 }); pencil([[18, -104], [38, -104], [34, -92], [22, -92]], { close: true, fill: "#f6e27a", seed: 932, w: 2.4 }); }],
+  rock8: [110, 120, n => { // a parked car
+    pencil([[-36, 8], [-36, -8], [-22, -12], [-13, -27], [12, -27], [22, -12], [36, -8], [37, 8]], { close: true, fill: ["#d06a52", "#7fb6dc", "#e0b651"][n], seed: 935 + n, w: 3 }); pencil([[-15, -13], [-9, -23], [9, -23], [15, -13]], { close: true, fill: "#dff2f2", seed: 936, w: 2.2 }); for (const x of [-21, 21]) wheel(x, 9, 8.5, INK); }],
+  home8: [170, 260, () => { // an office tower
+    pencil([[-44, 28], [-44, -96], [44, -96], [44, 28]], { close: true, fill: "#a9bccb", seed: 940, w: 3.2 }); for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) box(-36 + x * 19, -88 + y * 20, 13, 12, { fill: (x * 3 + y * 5) % 4 ? "#dff2f2" : "#f6e27a", w: 1.6, amp: 0.6, seed: 941 + x + y * 4 }); box(-12, 8, 24, 20, { fill: "#5d625f", w: 2.4, amp: 1, seed: 965 }); }],
+  tree9: [120, 270, n => { // something that grew here after they landed
+    pencil([[-9, 6], [-4, -24], [-14, -52], [-7, -54], [1, -34], [10, -66], [17, -63], [7, -22], [9, 6]], { close: true, fill: "#8f7cc4", seed: 970 + n, w: 2.8 }); for (const [x, y, q] of [[-13, -62, 15], [16, -76, 18], [1, -98, 11]]) { ring(x, y, q, { fill: ["#c7f0b0", "#b6e6ee", "#f0c3e6"][n], seed: 971 + x + n, w: 2.6 }); ring(x - q * 0.3, y - q * 0.3, q * 0.25, { fill: PAPER, w: 0, seed: 972 }); } }],
+  rock9: [90, 120, n => { // a crystal
+    for (const [x, h, w] of [[-18, 30, 12], [16, 38, 13], [0, 58, 15]]) pencil([[x - w, 14], [x - w * 0.8, -h * 0.55], [x, -h], [x + w * 0.8, -h * 0.55], [x + w, 14]], { close: true, fill: ["#c9b4ea", "#b4d6ec", "#d8b8e2"][n], seed: 980 + x + n, w: 2.8 }); }],
+  home9: [170, 260, () => { // a dome under neon lights
+    pencil([[-58, 28], [-54, -20], [-32, -54], [0, -66], [32, -54], [54, -20], [58, 28]], { close: true, fill: "#d6ecef", seed: 990, w: 3.2 }); for (const [y, w, col] of [[8, 55, "#e06ab4"], [-14, 51, "#57b9d6"], [-36, 41, "#e06ab4"]]) pencil([[-w, y], [w, y]], { w: 4, col, seed: 991 + y }); pencil([[-13, 28], [-13, 2], [0, -8], [13, 2], [13, 28]], { close: true, fill: "#5a4f78", seed: 995 }); pencil([[0, -66], [0, -92]], { w: 3, seed: 996 }); ring(0, -96, 6, { fill: "#c7f0b0", w: 2.2, seed: 997 }); }],
   home4: [170, 230, () => { // a powder store
     box(-52, -32, 104, 60, { fill: "#b98d78", seed: 266 }); pencil([[-60, -30], [-40, -66], [40, -66], [60, -30]], { close: true, fill: "#6d6a68", seed: 267, w: 3.2 }); for (const [x, y] of [[-42, -18], [-40, 6], [34, -20]]) pencil([[x, y], [x + 11, y]], { w: 2, seed: 268 + x }); pencil([[-12, 28], [-12, -14], [12, -14], [12, 28]], { close: true, fill: "#5c3c22", seed: 269 });
     for (const x of [26, 42]) pencil([[x - 8, 28], [x - 9, 16], [x - 7, 6], [x + 7, 6], [x + 9, 16], [x + 8, 28]], { close: true, fill: "#a57b50", seed: 270 + x }); }]
@@ -1875,8 +2047,8 @@ function bankRun() { bank.runs++; newBest = lasted() > bank.best; if (newBest) b
 function happen(e) { // the rules tell us what happened
   const [k, x, y, a, b] = e; if (k === "prize") { if (b !== G.me) won.set(b, { ids: a, t: 0 }); return; }
   if (k === "super" && b === G.me && (loot || chests.length)) { later.push(e); return; } // the slot machine first
-  if (["down", "coin", "era", "over", "elite", "chest"].includes(k) || !farAway(x, y)) sound(k);
-  if (k === "ko") { bit({ k: "pop", x, y, life: 0.28 }); bit({ k: "hat", x, y: y - 14, vx: rnd(x + time) * 160, vy: -120, life: 0.6, col: COAT[a] }); }
+  if (["down", "coin", "era", "over", "elite", "chest", "win"].includes(k) || !farAway(x, y)) sound(k);
+  if (k === "ko") { bit({ k: "pop", x, y, life: 0.28 }); if (WIDE[a] && a !== "horse") { const q = a === "mother" ? 9 : 1; for (let i = q; i--;) bit({ k: "boom", x: x + rnd(i + x) * 150 * (q > 1), y: y - 16 + rnd(i + y) * 90 * (q > 1), r: q > 1 ? 90 : 46, life: 0.35 + i * 0.16 }); } bit({ k: "hat", x, y: y - 14, vx: rnd(x + time) * 160, vy: -120, life: 0.6, col: COAT[a] }); }
   if (k === "gem") return;
   if (k === "coin") { bank.coins += a; save(); bit({ k: "text", x, y: y - 16, vy: -40, life: 0.9, say: "+" + a, col: "#a87408" }); }
   if (k === "heal") { bit({ k: "text", x, y: y - 30, vy: -46, life: 1, say: "+" + Math.round(a) + " health", col: "#4f8a35" }); for (let i = 0; i < 9; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.7) * 100, vy: Math.sin(i * 0.7) * 100, life: 0.5 }); }
@@ -1886,7 +2058,10 @@ function happen(e) { // the rules tell us what happened
   if (k === "puff") for (let i = 0; i < 3; i++) bit({ k: "smoke", x, y, vx: rnd(i + x) * 90, vy: rnd(i + y) * 90, life: 0.35 });
   if (k === "tail") bit({ k: "arc", x, y, a, r: b, life: 0.24 });
   if (k === "club") bit({ k: "arc", x, y, a, r: b, life: 0.24, col: "#b98a4e" });
-  if (k === "elite" && !(banner && banner.gold)) banner = { t: 0, say: a > 1 ? "A GOLDEN BOSS!" : "A GOLDEN FOE!", sub: a > 1 ? "Beat it: its chest upgrades 3 of your skills" : "Beat it to open its treasure chest" };
+  if (k === "elite" && a > 2) { banner = { t: 0, say: "THE MOTHERSHIP!", sub: "Beat it, and you win!" }; shake = 0.5; }
+  else if (k === "elite" && !(banner && banner.gold)) banner = { t: 0, say: a > 1 ? "A GOLDEN BOSS!" : "A GOLDEN FOE!", sub: a > 1 ? "Beat it: its chest upgrades 3 of your skills" : "Beat it to open its treasure chest" };
+  if (k === "blink") bit({ k: "wave", x, y, r: 26, life: 0.3, col: "#8f7cc4" });
+  if (k === "win") { bank.wins++; save(); shake = 0.6; for (let i = 0; i < 28; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.9) * (90 + i * 9), vy: Math.sin(i * 0.9) * (90 + i * 9), life: 2.6 }); }
   if (k === "chest") { chests.push(machine(a > 1, b)); bit({ k: "chest", x, y, life: 2.2 }); for (let i = 0; i < 14; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.449) * 170, vy: Math.sin(i * 0.449) * 170, life: 0.9 }); }
   if (k === "spin") bit({ k: "spin", x, y, r: a, life: 0.3 });
   if (k === "super") { for (let i = 0; i < 16; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.393) * 190, vy: Math.sin(i * 0.393) * 190, life: 0.9 }); bit({ k: "wave", x, y, r: 200, life: 0.6, col: GOLD }); if (b === G.me) banner = { t: -1, say: PAIRS[a][1].toUpperCase() + "!", sub: PAIRS[a][2], gold: true }; else bit({ k: "text", x, y: y - 66, vy: -18, life: 2, say: PAIRS[a][1] + "!", col: "#a87408" }); }
@@ -1949,8 +2124,11 @@ function look(dt) {
   const p = G.p, at = p.down ? G.here.find(q => !q.down) || p : p; if (p.down) eye.free = 1.2; else eye.free -= dt;
   const k = eye.free > 0 ? Math.min(1, dt * (p.down ? 4 : 9)) : 1; eye.x += (at.x - eye.x) * k; eye.y += (at.y - eye.y) * k;
 }
+const boomLife = s => (s.kind === "mother" ? FOES.mother.beam : FOES[s.kind].shot).life;
 const dartPicture = k => picture("dart-" + k, 40, 24, () => { // things that fly straight, pointing right
   if (k === "rivet") return ring(0, 0, 4.4, { fill: "#a5713f", w: 2, seed: 642 }); if (k === "flak") return ring(0, 0, 7, { fill: "#6d6a68", w: 2.4, seed: 643 });
+  if (k === "tracer") { pencil([[-16, 0], [-2, 0]], { w: 3, col: "#e58b2c", seed: 652, amp: 0.4 }); return pencil([[-3, -3], [5, -3], [9, 0], [5, 3], [-3, 3]], { close: true, fill: GOLD, w: 1.8, seed: 653, amp: 0.4 }); }
+  if (k === "ray") { pencil([[-15, 0], [12, 0]], { w: 8, col: "#4f8a35", seed: 654, amp: 0.4 }); return pencil([[-13, 0], [10, 0]], { w: 4, col: "#d8ff9a", seed: 655, amp: 0.4 }); }
   if (k === "shot") { pencil([[-15, 0], [-3, 0]], { w: 2.4, col: "#c9774e", seed: 644 }); return ring(2, 0, 4.4, { fill: "#4c4a50", w: 2, seed: 645 }); }
   const col = k === "foearrow" ? RED : k === "bolt" ? "#4c6f8f" : INK; pencil([[-14, 0], [11, 0]], { w: 3, seed: 646, amp: 0.4, col }); pencil([[7, -5], [15, 0], [7, 5]], { close: true, fill: STEEL, w: 2, seed: 647, amp: 0.4, col }); pencil([[-15, -4], [-10, 0], [-15, 4]], { w: 2, seed: 648, amp: 0.4, col });
 });
@@ -1960,7 +2138,7 @@ function drawField() {
   g.save(); g.translate(VW / 2 - cx, VH / 2 - cy);
   const seen = o => Math.abs(o.x - p.x) < VW / 2 + 60 && Math.abs(o.y - p.y) < VH / 2 + 60;
   for (const q of [G.p, ...G.mates]) { const r = q === G.p ? G.cloud : q.seen ? q.cloud : 0; if (!r || q.down || q.away) continue; g.fillStyle = "rgba(126,200,80,.2)"; g.beginPath(); g.arc(q.x, q.y, r, 0, 6.3); g.fill(); ring(q.x, q.y, r, { col: "#7fb556", w: 2, seed: 630 + boil(), amp: 7 }); for (let i = 0; i < 6; i++) { const a = i * 1.047 + time * 0.5, d = r * (0.4 + (time * 0.25 + i * 0.37) % 1 * 0.5); ring(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, 4 + i % 3 * 2, { col: "#7fb556", w: 1.6, seed: 631 + i }); } }
-  for (const s of G.stones) if (s.boom) { const x = s.x + s.vx * s.life, y = s.y + s.vy * s.life; g.fillStyle = "rgba(194,56,46,.16)"; g.beginPath(); g.arc(x, y, s.boom, 0, 6.3); g.fill(); ring(x, y, s.boom, { col: RED, w: 3, seed: 640, amp: 3 }); g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.arc(x, y, s.boom * Math.max(0, 1 - s.life / FOES.cannon.shot.life), 0, 6.3); g.stroke(); }
+  for (const s of G.stones) if (s.boom) { const x = s.x + s.vx * s.life, y = s.y + s.vy * s.life; g.fillStyle = "rgba(194,56,46,.16)"; g.beginPath(); g.arc(x, y, s.boom, 0, 6.3); g.fill(); ring(x, y, s.boom, { col: RED, w: 3, seed: 640, amp: 3 }); g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.arc(x, y, s.boom * Math.max(0, 1 - s.life / boomLife(s)), 0, 6.3); g.stroke(); }
   for (const f of G.flames) if (f.kind === "trap" && seen(f)) { g.globalAlpha = Math.min(0.95, f.t); g.fillStyle = f.level > 1 ? "rgba(50,44,40,.5)" : "rgba(120,100,80,.16)"; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.8, 0, 0, 6.3); g.fill(); stamp(picture("spikes", 160, 140, () => { for (let i = 0; i < 13; i++) { const a = i * 2.4, d = Math.sqrt(i / 13) * 62; spike(Math.cos(a) * d, Math.sin(a) * d * 0.8); } }), f.x, f.y, 1, f.r / 68); }
   for (const f of G.flames) if (f.kind !== "trap" && seen(f)) { g.globalAlpha = Math.min(0.85, f.t); g.fillStyle = "rgba(240,138,36,.25)"; g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * 0.75, 0, 0, 6.3); g.fill(); const n = f.r > 25 ? 5 : 3; for (let i = 0; i < n; i++) { const a = i * 6.283 / n + f.x; stamp(picture("flame" + (Math.floor(time * 8) + i) % 3, 34, 40, flame3((Math.floor(time * 8) + i) % 3)), f.x + Math.cos(a) * f.r * 0.6, f.y + Math.sin(a) * f.r * 0.4 - 5); } }
   g.globalAlpha = 1;
@@ -1970,16 +2148,22 @@ function drawField() {
   for (const f of G.finds) if (seen(f)) { // a pulsing ring shows it's something special
     const q = (time * 0.8) % 1; g.globalAlpha = 1 - q; g.strokeStyle = GOLD; g.lineWidth = 3; g.beginPath(); g.ellipse(f.x, f.y + 14, 16 + q * 22, 7 + q * 10, 0, 0, 6.3); g.stroke(); g.globalAlpha = 1; findIcon(f, f.x, f.y - 6 + Math.sin(time * 4) * 4, 1.1);
   }
-  const all = [...G.foes.filter(seen), ...solidsSeen(cx, cy), ...G.brood, G.p, ...G.mates.filter(q => q.seen), ...[].concat(...G.mates.map(q => q.brood))].filter(o => o.solid || seen(o)).sort((a, b) => a.y - b.y);
+  for (const f of G.foes) { // the bubble of a shield drone, and where a parachute comes down
+    if (FOES[f.kind].guard && seen(f)) { const q = FOES[f.kind].guard; g.fillStyle = "rgba(90,170,225,.15)"; g.beginPath(); g.arc(f.x, f.y, q, 0, 6.3); g.fill(); ring(f.x, f.y, q, { col: "#4a9ccb", w: 2.4, seed: 860 + boil(), amp: 3 }); }
+    if (f.fall > 0 && seen(f)) { g.strokeStyle = RED; g.lineWidth = 2.4; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(f.x, f.y + 17, 22, 9, 0, 0, 6.3); g.stroke(); g.setLineDash([]); }
+  }
+  const depth = o => o.kind && FOES[o.kind] && o.slot === undefined && FOES[o.kind].air ? o.y + 60 : o.y; // flyers pass in front of trees
+  const all = [...G.foes.filter(o => seen(o) || o.elite > 2), ...solidsSeen(cx, cy), ...G.brood, G.p, ...G.mates.filter(q => q.seen), ...[].concat(...G.mates.map(q => q.brood))].filter(o => o.solid || seen(o)).sort((a, b) => depth(a) - depth(b));
   for (const o of all) {
     if (o.solid) { drawSolid(o, G.era); continue; } const me = o.slot !== undefined;
     g.fillStyle = "rgba(59,56,54,.13)"; g.beginPath(); g.ellipse(o.x, o.y + 19, me ? 24 : (o.r || 12) + 1, 5, 0, 0, 6.3); g.fill();
     if (me) drawPlayer(o);
+    else if (o.elite > 2) { g.fillStyle = "rgba(59,56,54,.16)"; g.beginPath(); g.ellipse(o.x, o.y + 30, 96, 26, 0, 0, 6.3); g.fill(); stamp(goldPicture(o), o.x, o.y - lift(o)); if (o.stun > 0) write("*", o.x, o.y - 130, 30, { col: GOLD, bold: true }); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, o.y - 140, 1); }
     else if (o.elite) { // golden, with a glow and always a health bar
-      const up = 18 * (o.size - 1), w = 34 + o.elite * 22, y = o.y - 34 * o.size - (o.elite > 1 ? 30 : 12); g.fillStyle = "rgba(246,201,69,.28)"; g.beginPath(); g.arc(o.x, o.y - up / 2, o.r * (1.7 + Math.sin(time * 4) * 0.12), 0, 6.3); g.fill(); stamp(foePicture(o), o.x, o.y - up, o.face);
+      const up = 18 * (o.size - 1) + lift(o), w = 34 + o.elite * 22, y = o.y - lift(o) - 34 * o.size - (o.elite > 1 ? 30 : 12); g.fillStyle = "rgba(246,201,69,.28)"; g.beginPath(); g.arc(o.x, o.y - up / 2, o.r * (1.7 + Math.sin(time * 4) * 0.12), 0, 6.3); g.fill(); stamp(foePicture(o), o.x, o.y - up, o.face);
       box(o.x - w / 2, y, w, 9, { w: 2, amp: 0.6, seed: 671 }); g.fillStyle = GOLD; g.fillRect(o.x - w / 2 + 2, y + 2, (w - 4) * Math.max(0, o.hp / o.max), 5); if (o.stun > 0) write("*", o.x, y - 4, 24, { col: GOLD, bold: true }); if (o.aim > 0) write("!", o.x, y - 4, 26, { col: RED, bold: true }); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, y - 18, 0.8);
     }
-    else if (o.kind) { stamp(foePicture(o), o.x, o.y, o.face); if (o.kind === "shield") stamp(shieldPicture(), o.x + Math.cos(o.dir) * 13, o.y + Math.sin(o.dir) * 8, 1, 0.9); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, o.y - 42, 0.7); if (o.stun > 0) write("*", o.x, o.y - 24, 20, { col: GOLD, bold: true }); if (o.aim > 0) write("!", o.x, o.y - 32, 20, { col: RED, bold: true }); }
+    else if (o.kind) { const h = lift(o); if (o.fall > 0) stamp(chutePicture(), o.x, o.y - h - 32); stamp(foePicture(o), o.x, o.y - h, o.face); if (o.kind === "shield") stamp(shieldPicture(), o.x + Math.cos(o.dir) * 13, o.y + Math.sin(o.dir) * 8, 1, 0.9); if (G.mark && G.mark.id === o.id && G.t < G.mark.t) icon("mark", o.x, o.y - h - 42, 0.7); if (o.stun > 0) write("*", o.x, o.y - h - 24, 20, { col: GOLD, bold: true }); if (o.aim > 0) write("!", o.x, o.y - h - (WIDE[o.kind] ? 40 : 32), 20, { col: RED, bold: true }); }
     else if (o.egg) { const k = o.age / o.hatch; eggShape(o.x + (k > 0.6 ? Math.sin(time * 40) * 1.5 : 0), o.y + 4, 1, k); g.strokeStyle = GOLD; g.lineWidth = 3; g.beginPath(); g.arc(o.x, o.y, 22, -1.57, -1.57 + 6.283 * k); g.stroke(); lifeBar(o, 24); }
     else if (o.type !== "baby") drawBuilt(o);
     else { dragon(o.x, o.y + 8, o.face, { size: 0.5 * o.size, step: o.step, run: true, skin: "#a8cf6d", hurt: o.flash > 0, open: o.puff > 0 }); if (o.puff > 0) for (let i = 1; i < 4; i++) flameShape(o.x + Math.cos(o.a) * i * 21 * o.size, o.y - 3 + Math.sin(o.a) * i * 21 * o.size, (0.4 + i * 0.13) * o.size, i); lifeBar(o, 30 * o.size); }
@@ -1993,7 +2177,12 @@ function drawField() {
     else if (s.kind !== "ball") { g.save(); g.translate(s.x, s.y); g.rotate(s.a); stamp(dartPicture(s.kind), 0, 0); g.restore(); }
     else { stamp(picture("ball" + Math.floor(time * 10) % 2, 34, 34, () => { ring(0, 0, 9, { fill: FIRE, col: RED, w: 2.2, seed: 120 + Math.floor(time * 10) % 2 }); ring(1, 1, 4, { fill: "#ffe08a", w: 0, seed: 121 }); }), s.x, s.y, 1, s.r / 9); }
   }
-  for (const s of G.stones) if (s.boom) { const q = 1 - s.life / FOES.cannon.shot.life; stamp(picture("cannonball", 30, 30, () => ring(0, 0, 10, { fill: "#4c4a50", w: 2.6, seed: 641 })), s.x, s.y - Math.sin(q * 3.14) * 120); }
+  for (const s of G.stones) if (s.wait > 0) continue;
+  else if (s.boom && (s.kind === "saucer" || s.kind === "mother")) { const q = 1 - s.life / boomLife(s), x = s.x + s.vx * s.life, y = s.y + s.vy * s.life; if (q < 0.55) continue; const k = (q - 0.55) / 0.45; g.globalAlpha = 0.25 + k * 0.45; g.fillStyle = "#b9f08a"; g.beginPath(); g.moveTo(x - 8, y - 420); g.lineTo(x + 8, y - 420); g.lineTo(x + s.boom * k, y); g.lineTo(x - s.boom * k, y); g.fill(); g.globalAlpha = 1; } // a beam from above
+  else if (s.boom && s.kind === "plane") { const q = 1 - s.life / boomLife(s); g.save(); g.translate(s.x, s.y - 24 * (1 - q * q)); g.rotate(s.vx > 0 ? 0.4 + q : -0.4 - q); stamp(picture("bomb", 30, 40, () => { pencil([[-5, -9], [-7, -16], [7, -16], [5, -9]], { close: true, fill: "#8d969d", w: 2, seed: 650 }); pencil([[-7, -9], [7, -9], [8, 4], [0, 14], [-8, 4]], { close: true, fill: "#4c4a50", w: 2.4, seed: 651 }); }), 0, 0); g.restore(); }
+  else if (s.boom) { const q = 1 - s.life / boomLife(s); stamp(picture("cannonball", 30, 30, () => ring(0, 0, 10, { fill: "#4c4a50", w: 2.6, seed: 641 })), s.x, s.y - Math.sin(q * 3.14) * 120); }
+  else if (s.kind === "gunner" || s.kind === "heli" || s.kind === "alien") { g.save(); g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx)); stamp(dartPicture(s.kind === "alien" ? "ray" : "tracer"), 0, 0); g.restore(); }
+  else if (s.kind === "mother") stamp(picture("orb2", 36, 36, () => { ring(0, 0, 11, { fill: "#a8dd84", col: "#4f8a35", w: 2.6, seed: 123 }); ring(-2, -2, 4, { fill: "#f2ffe6", w: 0 }); }), s.x, s.y);
   else if (s.kind === "archer" || s.kind === "musket") { g.save(); g.translate(s.x, s.y); g.rotate(Math.atan2(s.vy, s.vx)); stamp(dartPicture(s.kind === "archer" ? "foearrow" : "shot"), 0, 0); g.restore(); }
   else stamp(s.kind === "rock" ? picture("stone1", 24, 24, () => ring(0, 0, 7, { fill: "#a59d92", w: 2.4, seed: 122 })) : picture("orb", 36, 36, () => { ring(0, 0, 11, { fill: "#a88be0", col: "#5a3fa0", w: 2.6, seed: 123 }); ring(-2, -2, 4, { fill: "#efe6ff", w: 0 }); }), s.x, s.y);
   drawBits();
@@ -2008,7 +2197,7 @@ function drawHints() { // small signs at the edge of the screen point to things 
     const k = Math.min((VW / 2 - 44) / Math.abs(dx || 1), (VH / 2 - 44) / Math.abs(dy || 1)), a = Math.atan2(dy, dx); let x = VW / 2 + dx * k, y = VH / 2 + dy * k;
     if (x < 250) y = Math.max(y, 190); if (x > VW - 290) y = Math.max(120, Math.min(y, VH - 300)); y = Math.max(y, 112); // not under the bars or the buttons
     g.globalAlpha = 0.9; pencil([[x + Math.cos(a) * 36, y + Math.sin(a) * 36], [x + Math.cos(a + 0.5) * 23, y + Math.sin(a + 0.5) * 23], [x + Math.cos(a - 0.5) * 23, y + Math.sin(a - 0.5) * 23]], { close: true, fill: f.level ? CREW[f.slot].col : GOLD, w: 2, amp: 0.6 });
-    ring(x, y, 21, { fill: f.level ? CREW[f.slot].pale : PAPER, w: 2.4, seed: 145 }); if (f.elite) stamp(goldPicture(f), x, y - 2, dx < 0 ? 1 : -1, 0.62 / f.size); else if (!f.level) findIcon(f, x, y, 0.7); else if (f.down) { g.save(); g.translate(x, y + 3); g.scale(0.6, 0.6); graveShape(0, 0, CREW[f.slot].col); g.restore(); } else monster(f.kind, x, y + 3, 1, { size: 0.42, still: true }); g.globalAlpha = 1;
+    ring(x, y, 21, { fill: f.level ? CREW[f.slot].pale : PAPER, w: 2.4, seed: 145 }); if (f.elite) stamp(goldPicture(f), x, y - 2, dx < 0 ? 1 : -1, 60 / (WIDE[f.kind] || 96) / f.size); else if (!f.level) findIcon(f, x, y, 0.7); else if (f.down) { g.save(); g.translate(x, y + 3); g.scale(0.6, 0.6); graveShape(0, 0, CREW[f.slot].col); g.restore(); } else monster(f.kind, x, y + 3, 1, { size: 0.42, still: true }); g.globalAlpha = 1;
   }
 }
 const flame3 = (i, col) => () => flameShape(0, 4, 1, 130 + i, col);
@@ -2043,7 +2232,8 @@ function drawTop() {
   box(14, 52, 190, 17, { w: 2.4, seed: 141, amp: 1 }); g.fillStyle = p.hp < p.max * 0.3 ? RED : "#7fb556"; g.fillRect(17, 55, 184 * p.hp / p.max, 11); write(`${Math.ceil(p.hp)} / ${Math.round(p.max)}`, 109, 66, 12, { bold: true });
   const slots = (list, y, r) => { for (let i = 0; i < TUNE.slots; i++) { const x = 30 + i * 38, id = list[i], gold = id && (r ? G.actives.some(a => PAIRS[a][0] === id && isSup(a)) : isSup(id)); g.globalAlpha = id ? 0.95 : 0.45; stamp(picture("slot" + r + (gold ? "g" : ""), 40, 40, () => box(-16, -16, 32, 32, { w: gold ? 3 : 2, seed: 142, amp: 1.4, fill: gold ? "#ffdf7a" : r ? "#f0f4e6" : PAPER })), x, y); if (id) { icon(id, x, y - 2, 0.62); for (let k = 0; k < Rules.rank(G, id) - hidden(id); k++) { g.fillStyle = GOLD; g.fillRect(x - 14 + k * 3.6, y + 10, 2.7, 4); } } } g.globalAlpha = 1; };
   slots(G.actives, 94, 0); slots(G.passives, 132, 1);
-  write(clock(G.t), VW / 2, 50, 30, { bold: true }); write(ERAS[G.era].name, VW / 2, 70, 14, { col: Rules.waveOn(G) ? RED : SOFT, bold: true });
+  write(clock(G.t), VW / 2, 50, 30, { bold: true }); write(G.mother || G.t > THE_END ? "THE MOTHERSHIP" : ERAS[G.era].name, VW / 2, 70, 14, { col: Rules.waveOn(G) ? RED : SOFT, bold: true });
+  const ship = G.foes.find(f => f.elite > 2 && f.hp > 0); if (ship && !loot) { const w = 380, y = net ? 136 : 114; box(VW / 2 - w / 2, y, w, 18, { w: 2.6, amp: 1, seed: 672 }); g.fillStyle = "#8f7cc4"; g.fillRect(VW / 2 - w / 2 + 3, y + 3, (w - 6) * ship.hp / ship.max, 12); }
   if (Rules.waveOn(G) && Math.floor(time * 3) % 2) write("BIG WAVE!", VW / 2, loot ? -50 : 98, 22, { col: RED, bold: true });
   stamp(coinPicture(), VW - 150, 40); write(String(bank.coins), VW - 130, 48, 22, { align: "left", bold: true }); write(G.kills + " beaten", VW - 76, 76, 13, { col: SOFT });
   ring(VW - 36, 42, 19, { fill: PAPER, w: 2.4, seed: 143 }); for (const x of [-5, 5]) pencil([[VW - 36 + x, 35], [VW - 36 + x, 49]], { w: 4, amp: 0.4 });
@@ -2088,11 +2278,11 @@ function drawPick() { // alone: which monster do you want to be?
 function drawTitle() {
   drawGround(0, 900 + time * 14, 300); const mid = VW / 2;
   write("SURVIVAL AS A MONSTER", mid, 112, 54, { bold: true, max: VW - 60 }); write("The villagers are coming. Again.", mid, 150, 21, { col: SOFT });
-  for (let i = 0; i < 6; i++) { const f = { kind: ["club", "pitch", "sword", "archer", "wizard", "musket"][i], step: time * 7 + i, aim: 0, flash: 0 }; stamp(foePicture(f), mid + 218 + i * 34, 330 + (i % 2) * 44, -1, 1.2); }
+  for (let i = 0; i < 6; i++) { const f = { kind: ["club", "pitch", "sword", "soldier", "robot", "alien"][i], step: time * 7 + i, aim: 0, flash: 0 }; stamp(foePicture(f), mid + 218 + i * 34, 330 + (i % 2) * 44, -1, 1.2); }
   const hit = Math.max(0, Math.sin(time * 2)); ogre(mid - 352, 326, 1, { size: 1.5, swing: hit }); scientist(mid - 252, 334, 1, { size: 1.45, open: Math.sin(time) > 0.5 }); necro(mid - 160, 334, 1, { size: 1.45, swing: Math.max(0, Math.sin(time * 2 + 1)) }); dwarf(mid - 76, 338, 1, { size: 1.5, swing: Math.max(0, Math.sin(time * 2 + 2)) }); dragon(mid + 58, 332, 1, { size: 1.8, open: Math.sin(time * 1.3) > 0.55 }); if (Math.sin(time * 1.3) > 0.55) for (let i = 0; i < 4; i++) flameShape(mid + 130 + i * 20, 298 + rnd(i + Math.floor(time * 9)) * 10, 0.7 + i * 0.2, i + Math.floor(time * 9));
   button("PLAY", mid - 235, 480, 215, 74, () => { state = "pick"; }, { size: 34 }); button("GROUP", mid, 480, 215, 74, () => { state = "group"; groupMsg = typed = ""; }, { size: 30 }); button("STORE", mid + 235, 480, 215, 74, () => openStore("title"), { size: 30 });
   stamp(coinPicture(), mid - 30, 556); write(String(bank.coins), mid - 8, 564, 22, { bold: true, align: "left" });
-  write(bank.best ? `Longest run: ${clock(bank.best)}` : "Pick a monster and see how long you last", mid, 602, 17, { col: SOFT });
+  write(bank.best ? `Longest run: ${clock(bank.best)}${bank.wins ? `.  Motherships beaten: ${bank.wins}` : ""}` : "Pick a monster and see how long you last", mid, 602, 17, { col: SOFT });
   if (fresh.newer) drawUpdate(); else { button(fresh.busy ? "..." : "REFRESH", VW - 76, 34, 124, 42, () => refresh(), { size: 18 }); write(`Version ${RELEASE}`, VW - 150, 40, 14, { col: SOFT, align: "right" }); }
   musicButton(84, 34, 140, 42, 16);
   if (fresh.sayT > 0) write(fresh.say, mid, 178, 19, { bold: true, col: RED });
@@ -2163,7 +2353,7 @@ function pick(i) { // 9 = deal other cards
   if (!Rules.choose(G, i)) return; guard = G.choices ? 0.35 : 0; behind = 0; }
 function drawPause() { shade(); drawPairs(548); write("PAUSED", VW / 2, 190, 48, { bold: true }); button("KEEP GOING", VW / 2, 280, 280, 64, () => { state = "play"; behind = 0; }); button(muted ? "SOUND: OFF" : "SOUND: ON", VW / 2 - 110, 360, 210, 64, () => { muted = !muted; }, { size: 20 }); musicButton(VW / 2 + 110, 360, 210, 64); button("GIVE UP", VW / 2, 440, 280, 64, () => { G.over = true; happen(["over", 0, 0]); }); }
 function drawOver() {
-  shade(); const mid = VW / 2; write(G.mates.length ? "They got you all." : "They got you.", mid, 130, 46, { bold: true }); write(newBest ? "Your longest run yet!" : `Longest run: ${clock(bank.best)}`, mid, 168, 20, { col: newBest ? "#a87408" : SOFT, bold: newBest });
+  shade(); const mid = VW / 2; write(G.won ? "YOU WIN!" : G.mates.length ? "They got you all." : "They got you.", mid, G.won ? 100 : 130, G.won ? 58 : 46, { bold: true, col: G.won ? "#a87408" : undefined }); if (G.won) write("The Mothership is down. The monsters rule the world!", mid, 138, 21, { bold: true }); write(newBest ? "Your longest run yet!" : `Longest run: ${clock(bank.best)}`, mid, 168, 20, { col: newBest ? "#a87408" : SOFT, bold: newBest });
   [["You lasted", clock(lasted())], ["Villagers beaten", G.kills], ["Level", G.level], ["Coins found", G.coins]].forEach(([a, b], i) => { write(a, mid - 20, 226 + i * 38, 22, { align: "right" }); write(String(b), mid + 20, 226 + i * 38, 24, { align: "left", bold: true }); });
   const can = Object.keys(STORE).some(id => { const c = Rules.priceOf(id, bank.up[id] || 0); return c !== null && c <= bank.coins; });
   if (can) write(`You have ${bank.coins} coins. Come back stronger!`, mid, 402, 19, { bold: true, col: "#a87408" });
@@ -2228,7 +2418,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 7; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 8; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored
@@ -2413,7 +2603,7 @@ function drawGroup() {
   const kinds = Object.keys(MONSTERS), free = freeKinds(net.me), mine = net.players[net.me].kind, lobby = net.phase === "lobby"; write("Your monster", mid, 356, 20, { bold: true });
   kinds.forEach((k, i) => button(MONSTERS[k].name, mid + (i - (kinds.length - 1) / 2) * Math.min(190, (VW - 20) / 5), 392, Math.min(176, (VW - 20) / 5 - 10), 50, () => { if (lobby) setKind(k); }, { size: 19, fill: k === mine ? "#f6c945" : free.includes(k) ? undefined : "#e0d8c8", col: free.includes(k) ? undefined : SOFT }));
   if (net.host) { button(online() > 1 ? `START with ${online()}` : "START ALONE", mid + 130, 482, 290, 76, hostStart, { size: 30, fill: "#f6c945" }); write("Friends can also join in the middle of a run", mid, 540, 17, { col: SOFT }); if (online() > 1) write("Don't know somebody? Tap them twice to take them out", mid, 562, 15, { col: SOFT });
-    const w = Math.min(150, (VW - 20) / 6); write("Start in:", mid - w * 2.5, 606, 20, { bold: true }); ERAS.forEach((e, i) => button(e.name, mid + (i - 1.5) * w, 606, w - 8, 44, () => { net.age = i; tellRoster(); sound("learn"); }, { size: 16, fill: i === net.age ? "#f6c945" : undefined })); }
+    const x0 = mid - 230; write("Start in:", x0 - 66, 606, 20, { bold: true }); ERAS.forEach((e, i) => button(String(i + 1), x0 + 10 + i * 46, 600, 42, 44, () => { net.age = i; tellRoster(); sound("learn"); }, { size: 18, fill: i === net.age ? "#f6c945" : undefined })); write(ERAS[net.age || 0].name, x0 + 464, 606, 20, { bold: true, align: "left", max: VW - x0 - 474 }); }
   else { write(hostAway() ? "Waiting for the host..." : lobby ? "The host starts the game" : "Joining the run...", mid + 130, 490, 22, { bold: true, max: 290 }); if (lobby && net.age) write(`You will start in: ${ERAS[net.age].name}`, mid, 552, 20, { bold: true }); }
   button("STORE", mid - 140, 482, 220, 76, () => openStore("group"), { size: 28 }); button("LEAVE", 80, 36, 130, 46, () => leaveGroup(), { size: 20 });
 }
