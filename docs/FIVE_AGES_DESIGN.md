@@ -104,6 +104,8 @@ Ten bot careers (one monster, solo, from an empty store, two for each monster):
 | Ogre | 1.8 and 2.0 hours | 2 and 2 |
 | Evil Scientist | 0.9 and 2.2 hours | 3 and 1 |
 
+**After the new town and the two decks of cards** (same bots, 2 careers for each monster, Armoured Train raised from 23,000 to 29,000 health): in journey 1, 6 of 10 lose the first meeting and all win by the third. In journey 2 it is 5 of 10, a bit easier than the 7 of 10 before. More health and harder hits hardly changed that.
+
 Hours are counted from the start of journey 2. Won fights took 1 to 5 minutes. The Dwarf has it easiest, the Ogre takes longest.
 
 The bot dodges well, so players probably need a little longer. Groups have only been tried with a well-filled store (level 4 or 5): they won all 6 games, in about 1:05 to 1:25.
@@ -227,6 +229,8 @@ Journey 2 and later, live **[You, details proposed]**:
 | **Castle**, 8 | Stone walls, gates, and a keep in the middle with lit windows and banners in the players' colours | The keep rings its bell every 20 seconds, which stuns every foe nearby. A fallen teammate rises there by himself after 15 seconds |
 
 - Buildings go up to level 6 and look different at 3 and at 5: wood, then stone, then dark iron with glowing windows.
+- Golden foes and bosses break holes in the wall. Foes walk through a hole at full speed. Stand next to it for 4 seconds to close it, or a bit over 1 second in the quiet after the fight. **[You, numbers proposed]**
+- Where the town is and what counts as inside: see "The shared base" in the game design.
 - The numbers of buildings needed stay the same, and everybody's buildings still count together.
 - Foes keep coming in through the gates, and monsters always get through, so nobody can lock themselves in.
 

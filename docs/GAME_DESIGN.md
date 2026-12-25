@@ -94,22 +94,23 @@ The store sells one more of each (Extra Pocket) after the first journey.
 
 ### The lottery
 
-On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[You]**.
+On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on the left, new skills on the right [You].** Normally that is two upgrades and one new skill; about one time in six it is one upgrade and two new ones **[Proposed]**. Not enough of one sort? Then more of the other.
+
+- **Two decks [You]:** one with upgrades, one with new skills. Cards come from the top. An upgrade you pick goes back in near the bottom, so the same skill rarely comes up next time. A new skill you leave goes near the bottom too, so you see most of the others first. An upgrade you leave goes somewhere in the middle **[Proposed]**.
+- **Second Thoughts** (reroll) always shows three different cards, both upgrades and new skills **[You]**. Only when nothing else is left can an old one come back.
 
 - A new skill takes up a slot for the rest of the run **[You]**
 - A skill you already own can appear again. Picking it raises its rank, up to 6 **[You: 8 for the long game, Proposed: 6 for 20 minutes]**, and uses no extra slot.
-- Upgrades to skills you own come up 3 times as often as new skills **[You]**. Early on there is little to upgrade, so the first few level-ups still show more new skills.
-- A new building comes up 3 times as often as any other new skill **[You]**. Until you own one, every other lottery has a building for sure.
-- Each monster's must-haves come up 3 times as often when new, and twice as often as upgrades **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
-- **Everybody has a special [You]:** a big attack with a wait, so being ready sooner matters to every monster. Dragon Dive, Death Wail, Powder Keg, Dynamite and Ground Stomp **[Proposed]**. The card says "YOUR SPECIAL". It is in the first lottery, and in every other one until you take it (as long as you have a free slot). It counts as a must-have, and so does Quick Recharge for everybody; once you have the special, a missing Quick Recharge is offered like a missing must-have partner. The list is `SPECIAL` in the rules.
-- **Partners come up a lot [You]:** while you have an active but not its partner, half of all lotteries offer a missing partner. For a must-have like Brood Bond, Undying Legion, Flak Tower, Bigger Bang or Big Hands it is 3 out of 4. It also works the other way: a new active comes up 3 times as often when you already have its partner. Once you have both halves, their upgrades come up twice as often, until the super version is there. The numbers are `partner` and `pair` in `TUNE`.
+- Buildings start higher up in the deck of new skills than the others **[You]**.
+- Each monster's must-haves start higher up in the deck too, and don't go back in quite as deep **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp. The list is `CORE` in the rules.
+- **Everybody has a special [You]:** a big attack with a wait, so being ready sooner matters to every monster. Dragon Dive, Death Wail, Powder Keg, Dynamite and Ground Stomp **[Proposed]**. The card says "YOUR SPECIAL". It is in the first lottery. Refuse it, and it goes down the deck like any other card. It counts as a must-have, and so does Quick Recharge for everybody; once you have the special, a missing Quick Recharge is offered like a missing must-have partner. The list is `SPECIAL` in the rules.
+- **Partners come up soon [You]:** take a skill, and its missing partner (Brood Bond for the egg, for example) moves to the top of the deck of new skills. The other way round, a new active whose partner you already have often moves up too.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
 **Fairness rules [Proposed]:**
 
 1. You start with your ★ skill already in an active slot, leaving 4 actives and 5 passives to choose.
 2. Your ☆ skill is always one of the cards in your first lottery. You may refuse it.
-3. The three cards always include at least one active and one passive, while both are still possible.
 4. A passive that needs a certain skill appears only once you own that skill. Brood Bond needs Lay Egg, for example.
 5. No rule is needed for flyers: almost everything hits them (see the checks in section 3). **[Proposed]**
 
@@ -129,7 +130,7 @@ On each level-up you see 3 cards, a mix of actives and passives, and pick 1 **[Y
 | Dragon | Dragon Dive | Quick Recharge | Comet Crash | A gigantic crash that throws fireballs all around |
 | Dragon | Fire Nest | Regen | Volcano | Spits fireballs all around and burns a wider circle |
 | Everyone | Fireballs | Power | Meteor Shower | 14 big fireballs that fly through foes |
-| Everyone but the Necromancer | Barricade | Health | Castle Walls | Up to 5 long, tough walls that shoot twice as fast |
+| Everyone but the Necromancer | Barricade | Health | Castle Walls | Up to 7 long, tough walls that shoot twice as fast |
 | Everyone | Catapult | Stonemason | Fire Catapults | Up to 3 of them, throwing three burning rocks at a time |
 | Necromancer | Rusty Sword | Regen | Vampire Blade | Cuts all around you, and every foe it hits heals you |
 | Necromancer | Death Mark | Soul Harvest | Reaper's Mark | When you beat the marked foe it explodes, and the next one is marked |
@@ -177,7 +178,7 @@ Anyone can pick these, but they work better for some monsters **[You]**.
 | Skill | What it does | Strong | Weak |
 |---|---|---|---|
 | Fireballs | Shoot out from you in several directions. Hits air. **[You]** | Dragon | Necromancer, Ogre |
-| Barricade | Builds a wall by itself between you and the nearest crowd. At rank 3 it becomes a tower that fights back. **[You]** | Dwarf | Dragon |
+| Barricade | Builds a piece of the town's wall by itself, on the side where you stand. 2 pieces, 4 from rank 5 and 7 as Castle Walls. At rank 3 they fight back. Without a town: between you and the nearest foe. **[You]** | Dwarf | Dragon |
 | Catapult | Builds a catapult by itself where you stand. It lobs rocks at the biggest crowd. 1 at a time, 2 from rank 3 | Dwarf, Ogre | Necromancer |
 
 **[Proposed]** Strong means 30% better, weak means 25% worse, and everyone else is normal. For the Barricade, this covers its health as well as its damage. The card shows a thumbs up or down so players learn the matches.
@@ -200,8 +201,13 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 - You can have 1 at a time, and 2 from rank 3.
 - **Improving:** once you have as many as you can, building again next to one makes it better, up to level 4, and repairs part of it. Each level adds 20% health, 10% damage, 6% reach and 12% more help for the base. The button then says "Improve" and a golden ring shows which one. Towers take longer for each next level. Barricades and Catapults improve by themselves while you stay close.
 - **The town keeps up with the times:** buildings get 15% more health and 5% more damage with each age. In the second journey they go up to level 6, and the town gets a wall, goblins, a campfire and a bell. **[You, numbers proposed]**
-- **Moving:** build somewhere else and the farthest one comes down. The new one keeps all but one of its levels. In a run that starts in a later age, buildings start at level 2.
-- **Camp, fort, castle:** 3, 5 or 8 buildings close together, everybody's counted (each friend raises those numbers by 1, 2 and 3). Each step makes gems fly to you from further away while you stand in it, repairs the buildings, and makes them hit 4% harder.
+- **Moving in [You]:** is one of your buildings outside the town while you stand in it? Then the button says "Move in": it comes down out there and goes up inside, and keeps its level. Buildings outside have a red "outside" under them.
+- **Moving away:** build far from the town and the button says "Move here". The farthest one comes down, and the new one loses one level. In a run that starts in a later age, buildings start at level 2.
+- **The town [You]:** one circle for everybody, 340 steps wide, around the middle of all buildings. The middle is worked out again each time something is built or falls, and it never moves so far that a building drops out. A dashed line shows the edge. The host decides where it is, so everybody sees the same town.
+- **Camp, fort, castle:** 3, 5 or 8 buildings inside the circle, everybody's counted (each friend raises those numbers by 1, 2 and 3). Two pieces of wall count as one building **[Proposed]**. The size belongs to the town, not to where you stand. It is always at the top of the screen, and an arrow at the edge of the screen points home. Each step makes gems fly to you from further away while you stand in it, repairs the buildings, and makes them hit 4% harder.
+- **Walls make the circle [You]:** a wall goes on the edge of the town, on the side where you stand, along the circle. It snaps on to the walls next to it, also those of friends. When the middle moves, the walls glide along.
+- **Golden foes and the bosses of an age tear the town down [You, numbers proposed]:** they go for buildings from further away. Each blow takes half of a wall, or 16% of another building, and hits everything close by. Bots lose a wall in more than half of those fights.
+- **The quiet after it [You, numbers proposed]:** once a golden foe or boss falls, few foes come for 12 seconds, and building and repairing go 3 times as fast. The top of the screen counts down.
 - Two of the same sort don't add up: the best one counts. Different sorts do, so a mixed group makes the best base.
 - A building doesn't help itself.
 - Any monster that stands next to a building repairs it, 1.5% of its health a second. That includes friends' towers and walls.
