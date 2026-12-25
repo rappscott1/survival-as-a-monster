@@ -1336,7 +1336,7 @@ const bank = (() => {
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(bank)); } catch (e) { /* private window: play without saving */ } }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 15; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 16; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -1449,33 +1449,35 @@ function sound(k) { const s = SOUNDS[k]; if (!s || time - (lastBeep[k] ?? -9) < 
 
 /* ---- 2c2. MUSIC: our own tunes, played note by note, no files needed ----
    A tune has three parts of 4 bars, played in the order A B A C. Every bar: the chord, then 8 notes ("." = silence, "-" = hold the last one).
+   len: 12 = a bar in three, with 6 notes and 12 steps. lead, low = who plays the melody and the bass (VOICES), up = the melody this much higher.
+   comp = how the chords are played, on = when. kit = which drums (KITS). loud = makes all tunes equally loud.
    bass: 16 steps, 0 = the chord's lowest note, 5 = five notes up, 8 = eight up. kick, snare, hat: 16 steps, x = hit. */
 const TUNES = {
-  title: { bpm: 104, lead: "triangle", bass: "0...5...0...5...", kick: "x.......x.......", snare: "....x.......x..x", hat: "..x...x...x...x.",
-    A: ["Am A4 . C5 . E5 . C5 .", "Am E5 . D#5 . E5 . C5 .", "Dm D5 . F5 . A5 . F5 .", "E E5 - G#5 - B4 - . ."], B: ["F A4 . C5 . F5 . C5 .", "C G4 . C5 . E5 . C5 .", "Dm F5 E5 D5 . A4 . D5 .", "E E5 . D5 . B4 . G#4 ."], C: ["F A5 - F5 - C5 - A4 -", "Dm F5 - D5 - A4 - F4 -", "E G#4 . B4 . E5 . D5 .", "Am C5 . B4 . A4 - - ."] },
-  era0: { bpm: 112, lead: "triangle", bass: "0..0..0.0..0..5.", kick: "x..x..x.x..x..x.", snare: "....x..x....x.xx", hat: "................", // drums and five notes: the Stone Age
-    A: ["Dm D5 . D5 F5 . D5 C5 .", "Dm A4 . C5 . D5 - . .", "F F5 . F5 G5 . F5 C5 .", "C C5 . E5 . G4 - . ."], B: ["Gm G5 . F5 . D5 . F5 .", "Dm D5 - - . A4 . C5 .", "Gm D5 . F5 . G5 . A5 .", "Am A5 - G5 . E5 - . ."], C: ["Dm A5 . G5 . F5 . D5 .", "C G5 . E5 . C5 . E5 .", "Gm D5 . C5 . A#4 . G4 .", "Dm A4 . C5 . D5 - - ."] },
-  era1: { bpm: 126, lead: "square", bass: "0...5...8...5...", kick: "x.......x.......", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.xx", // a village dance
-    A: ["G G4 B4 D5 B4 G5 . D5 .", "C E5 . C5 E5 G5 . E5 .", "G D5 B4 G4 B4 D5 . B4 .", "D A4 . D5 . F#5 . D5 ."], B: ["Em E5 . G5 . B5 . G5 .", "C E5 . G5 . C5 . E5 .", "G D5 . G5 . B4 . D5 .", "D F#5 E5 D5 . A4 - . ."], C: ["C G5 . E5 . C5 E5 G5 .", "D F#5 . D5 . A4 D5 F#5 .", "G G5 . D5 . B4 . D5 .", "G G4 B4 D5 . G5 - - ."] },
-  era2: { bpm: 120, lead: "sawtooth", bass: "0...0.0.5...0...", kick: "x.....x.x.......", snare: "x.xxx...x.xxx.x.", hat: "................", // the knights march
-    A: ["Dm D5 - A4 . D5 E5 F5 .", "C E5 - C5 . G4 . C5 .", "Dm D5 . F5 . A5 - G5 F5", "Am E5 - - . A4 - . ."], B: ["F A5 - F5 . C5 . F5 .", "C G5 - E5 . C5 . E5 .", "G B4 . D5 . G5 . F5 .", "A E5 - C#5 . A4 - . ."], C: ["A# D5 . F5 . A#5 - F5 .", "C E5 . G5 . C6 - G5 .", "Dm A5 - F5 . D5 . F5 .", "Dm D5 - - - . . . ."] },
-  era3: { bpm: 142, lead: "square", bass: "0.000.000.000.58", kick: "x...x...x...x...", snare: "..xx..xx..xx..xx", hat: "................", // galloping horses
+  title: { bpm: 104, len: 12, loud: 1, lead: "bell", up: 12, low: "soft", bass: "0...........", comp: "strum", on: "....x...x...", kit: "drums", kick: "............", snare: "............", hat: "............", // the menus: a spooky music box, in three
+    A: ["Am A4 - C5 - E5 -", "E G#4 - B4 - E5 -", "Am C5 - B4 C5 A4 -", "E B4 - - - . ."], B: ["F A4 - C5 - F5 -", "C G4 - C5 - E5 -", "Dm F5 - D5 - A4 -", "E G#4 - B4 - D5 -"], C: ["Dm F5 E5 D5 - A4 -", "Am E5 D5 C5 - A4 -", "E B4 - G#4 - B4 -", "Am A4 - - - . ."] },
+  era0: { bpm: 96, loud: 0.5, lead: "flute", up: 0, low: "none", bass: "................", comp: "drone", on: "x...............", kit: "skins", kick: "x..x..x.x..x....", snare: "....x.....x.x.xx", hat: "..x...x...x...x.", // Stone Age: big skin drums and a bone flute
+    A: ["Dm D5 - - F5 D5 - . .", "Dm . . A4 C5 D5 - - .", "Dm F5 - G5 F5 D5 - . .", "Dm C5 - A4 - . . . ."], B: ["Dm . . A5 - G5 F5 G5 -", "Dm F5 - D5 - . . . .", "Dm . . G5 - F5 D5 C5 -", "Dm D5 - - - . . . ."], C: ["Dm A5 - - G5 F5 - D5 -", "Dm F5 - D5 C5 A4 - . .", "Dm C5 - D5 - F5 - D5 C5", "Dm D5 - - - - - . ."] },
+  era1: { bpm: 168, len: 12, loud: 1.1, lead: "fiddle", up: 0, low: "soft", bass: "0.....5.....", comp: "strum", on: "....x.....x.", kit: "hands", kick: "x.....x.....", snare: "....x.....x.", hat: "x.x.x.x.x.x.", // the village: a fiddle jig with hand claps
+    A: ["G G4 B4 D5 G5 D5 B4", "C C5 E5 G5 E5 C5 E5", "G D5 B4 G4 B4 D5 B4", "D A4 D5 F#5 A5 - ."], B: ["Em G5 F#5 E5 B4 E5 G5", "C E5 D5 C5 G4 C5 E5", "G D5 G5 B5 G5 D5 B4", "D A5 F#5 D5 A4 - ."], C: ["C E5 G5 C6 G5 E5 C5", "D F#5 A5 D6 A5 F#5 D5", "G B5 A5 G5 D5 B4 D5", "G G5 - D5 G4 - ."] },
+  era2: { bpm: 100, loud: 0.75, lead: "brass", up: 0, low: "soft", bass: "0.......5.......", comp: "pad", on: "x...............", kit: "skins", kick: "x.....x.x.......", snare: "............x.xx", hat: "................", // the knights: slow, proud trumpets and a choir
+    A: ["Dm D5 - - D5 A5 - - -", "C G5 - F5 - E5 - C5 -", "Dm F5 - - E5 D5 - A4 -", "A E5 - - - C#5 - - -"], B: ["F A5 - - A5 C6 - - -", "C G5 - E5 - G5 - - -", "A# F5 - D5 - F5 - A#5 -", "A A5 - - - E5 - . ."], C: ["A# D5 - F5 - A#5 - - -", "C E5 - G5 - C6 - - -", "Dm A5 - F5 - E5 - D5 -", "Dm D5 - - - - - . ."] },
+  era3: { bpm: 152, loud: 0.95, lead: "pluck", up: 0, low: "soft", bass: "0.000.000.000.58", comp: "strum", on: "..x...x...x...x.", kit: "hands", kick: "x...x...x...x...", snare: "................", hat: "x.xxx.xxx.xxx.xx", // the cavalry: galloping hooves and a twangy guitar
     A: ["Em E5 . B4 E5 G5 . F#5 E5", "D D5 . A4 D5 F#5 . E5 D5", "C C5 . G4 C5 E5 . D5 C5", "B B4 - D#5 - F#5 - . ."], B: ["G B5 - G5 . D5 . G5 .", "D A5 - F#5 . D5 . F#5 .", "Am C5 . E5 . A5 . G5 .", "B F#5 - D#5 . B4 - . ."], C: ["C G5 . E5 G5 C6 . B5 G5", "D A5 . F#5 A5 . . F#5 D5", "Em G5 . F#5 . E5 . B4 .", "Em E5 - - - . . . ."] },
-  era4: { bpm: 132, lead: "sawtooth", bass: "0.0.0.0.0.0.5.8.", kick: "x..x....x..x..x.", snare: "....x.......x.xx", hat: "x.x.x.x.x.x.x.x.", // cannons
-    A: ["Cm C5 . C5 C5 D#5 . D5 C5", "G# C5 . G#4 C5 D#5 . C5 .", "Fm F5 . F5 F5 G#5 . G5 F5", "G G5 - F5 . D5 . B4 ."], B: ["D# G5 - D#5 . A#4 . D#5 .", "A# F5 - D5 . A#4 . D5 .", "G# D#5 . C5 . G#4 . C5 .", "G D5 . B4 . G4 - . ."], C: ["Fm G#5 . F5 . C5 F5 G#5 .", "G G5 . F5 . D5 F5 G5 .", "Cm D#5 . D5 . C5 . G4 .", "Cm C5 - - - . . . ."] },
-  era5: { bpm: 138, lead: "square", bass: "0.0.5.0.0.0.8.5.", kick: "x...x...x...x...", snare: "....x..x....x.xx", hat: "xxx.xxx.xxx.xxx.", // engines
-    A: ["Am A4 . C5 . E5 . D5 C5", "G B4 . D5 . G5 - . .", "Am A4 . C5 . E5 . A5 G5", "E G#5 - E5 . B4 . E5 ."], B: ["F A5 . F5 . C5 . F5 .", "G B5 . G5 . D5 . G5 .", "Am C5 . B4 . A4 . E5 .", "E E5 . F5 . E5 . D5 ."], C: ["Dm F5 . E5 . D5 . A4 .", "E G#4 . B4 . D5 . E5 .", "Am E5 . D5 . C5 . B4 .", "Am A4 - - - . . . ."] },
-  era6: { bpm: 146, lead: "triangle", bass: "0...5...0...5...", kick: "x.......x.......", snare: "....x..x....x..x", hat: "x..xx..xx..xx..x", // looping the loop
+  era4: { bpm: 116, loud: 0.62, lead: "flute", up: 12, low: "soft", bass: "0.......5.......", comp: "none", on: "................", kit: "drums", kick: "x.......x.......", snare: "x.xxx.x.x.xxxxxx", hat: "................", // gunpowder: marching drums and a little fife
+    A: ["D D5 . F#5 E5 D5 . A4 .", "D D5 . F#5 A5 F#5 . D5 .", "G B5 . A5 G5 F#5 . G5 .", "A E5 . C#5 . A4 - . ."], B: ["G G5 . G5 F#5 G5 . B5 .", "D F#5 . F#5 E5 F#5 . A5 .", "Em E5 . F#5 . G5 . E5 .", "A A5 - E5 . A4 - . ."], C: ["G B5 . G5 . D5 . G5 .", "D A5 . F#5 . D5 . F#5 .", "A E5 F#5 G5 F#5 E5 . C#5 .", "D D5 . D5 . D5 - . ."] },
+  era5: { bpm: 156, loud: 0.75, lead: "guitar", up: 0, low: "saw", bass: "0.0.0.0.0.0.0.0.", comp: "power", on: "x..x..x.x..x..x.", kit: "drums", kick: "x.x...x.x.x...x.", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", // rapid fire: loud rock guitars
+    A: ["Em E4 . E4 G4 . E4 A4 .", "Em E4 . E4 G4 . A#4 A4 .", "Em E4 . E4 G4 . E4 A4 .", "D D5 - C5 - B4 - A4 -"], B: ["C G5 - - E5 - - C5 -", "D A5 - - F#5 - - D5 -", "Em B5 - - A5 G5 - E5 -", "B F#5 - D#5 - B4 - . ."], C: ["C E5 - G5 - E5 - . .", "D F#5 - A5 - F#5 - . .", "B B5 - A5 - F#5 - D#5 -", "Em E5 - - - - - . ."] },
+  era6: { bpm: 172, swing: 0.6, loud: 0.95, lead: "piano", up: 0, low: "soft", bass: "0.......5.......", comp: "strum", on: "....x.......x...", kit: "drums", kick: "x.......x.......", snare: "................", hat: "....x.x.....x.x.", // biplanes: a bouncy old-time piano. swing = every second note comes late
     A: ["C G4 C5 E5 G5 . E5 G5 .", "A E5 . C#5 . A4 . C#5 E5", "Dm F5 . D5 . F5 A5 . F5", "G G5 - F5 . D5 . B4 ."], B: ["F A5 . F5 A5 C6 . A5 .", "C G5 . E5 G5 C6 . G5 .", "D F#5 . A5 . F#5 . D5 .", "G G5 . B5 . G5 - . ."], C: ["C E5 . G5 . C6 . B5 A5", "F A5 . C6 . A5 . F5 .", "G G5 F5 E5 D5 B4 . D5 .", "C C5 - G4 . C5 - . ."] },
-  era7: { bpm: 124, lead: "sawtooth", bass: "0.00..0.0.00..5.", kick: "x..x..x.x..x..x.", snare: "....x.......x...", hat: "x.xxx.xxx.xxx.xx", // into the jungle
-    A: ["Em E5 - . G5 . E5 D5 .", "Em B4 - . D5 . E5 - .", "G D5 . G5 . B5 . A5 G5", "A A5 - E5 . C#5 . E5 ."], B: ["C G5 - E5 . C5 . E5 .", "D A5 - F#5 . D5 . F#5 .", "Em B5 . A5 . G5 . E5 .", "B F#5 - D#5 . B4 - . ."], C: ["Am C5 . E5 . A5 . G5 .", "B D#5 . F#5 . B5 . A5 .", "Em G5 . E5 . B4 . D5 .", "Em E5 - - - . . . ."] },
-  era8: { bpm: 134, lead: "square", bass: "0.8.0.8.0.8.0.8.", kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", // machines
+  era7: { bpm: 104, loud: 0.8, lead: "organ", up: 0, low: "saw", bass: "0..0..8.0.0..5.8", comp: "strum", on: "......x.......x.", kit: "hands", kick: "x.....x...x.....", snare: "....x..x....x..x", hat: "xxxxxxxxxxxxxxxx", // helicopters: a funky jungle groove, the shaker is the rotor
+    A: ["Em E5 . . G5 . . E5 D5", "Em . . B4 . D5 E5 . .", "Em E5 . . G5 . . A5 G5", "A . . E5 . C#5 E5 . ."], B: ["C . G5 . G5 . E5 . C5", "D . A5 . A5 . F#5 . D5", "Em B5 - - A5 . G5 . E5", "B . F#5 . D#5 . B4 . ."], C: ["Am . C5 . E5 . A5 . .", "B . D#5 . F#5 . B5 . .", "Em G5 . . E5 . . D5 B4", "Em E5 - . . . . . ."] },
+  era8: { bpm: 138, loud: 0.9, lead: "chip", up: 0, low: "saw", bass: "..0...0...0...8.", comp: "arp", on: "xxxxxxxxxxxxxxxx", kit: "machine", kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", // drones: thumping robot disco
     A: ["Fm F5 C5 G#4 C5 F5 C5 G#4 C5", "C# F5 C#5 G#4 C#5 F5 C#5 G#4 C#5", "G# D#5 C5 G#4 C5 D#5 C5 G#4 C5", "D# G5 D#5 A#4 D#5 G5 . . ."], B: ["A#m F5 . C#5 . A#4 . C#5 F5", "Fm G#5 . F5 . C5 . F5 G#5", "C# G#5 . F5 . C#5 . F5 .", "C G5 . E5 . C5 . E5 G5"], C: ["C# F5 . G#5 . C#6 . G#5 .", "D# G5 . A#5 . D#6 . A#5 .", "Fm C6 . G#5 . F5 . C5 .", "Fm F5 - - . F4 - . ."] },
-  era9: { bpm: 128, lead: "triangle", bass: "0.....5.0.....8.", kick: "x...x...x...x...", snare: "............x..x", hat: "..xx..xx..xx..xx", // lights in the sky
+  era9: { bpm: 84, loud: 0.45, lead: "saucer", up: 0, low: "soft", bass: "0...............", comp: "pad", on: "x...............", kit: "machine", kick: "x...............", snare: "................", hat: "......x.......xx", // saucers: slow and eerie, a wobbly space whistle
     A: ["Am E5 - - C5 B4 - A4 -", "F C6 - A5 - F5 - . .", "Dm D5 - F5 - A5 - G#5 -", "E B5 - G#5 - E5 - . ."], B: ["C G5 - E5 - G5 - C6 -", "B F#5 - D#5 - F#5 - B5 -", "A# F5 - D5 - F5 - A#5 -", "A E5 - C#5 - E5 - A5 -"], C: ["F A5 - . C6 . A5 F5 .", "D# G5 - . A#5 . G5 D#5 .", "E G#5 . B5 . E6 . B5 G#5", "Am A5 - - - E5 - . ."] },
-  final: { bpm: 160, lead: "sawtooth", bass: "0.00.00.8.00.050", kick: "x...x...x...x.x.", snare: "....x..x....x.xx", hat: "xxx.xxx.xxx.xxx.", // the Mothership
+  final: { bpm: 164, loud: 0.72, lead: "organ", up: 0, low: "saw", bass: "0.00.00.8.00.050", comp: "pad", on: "x...............", kit: "drums", kick: "x...x...x...x.x.", snare: "....x..x....x.xx", hat: "xxx.xxx.xxx.xxx.", // the Mothership: a huge, fast church organ
     A: ["Am A5 . E5 . A5 . B5 C6", "F C6 . A5 . F5 . A5 .", "D# G5 . D#5 . A#5 . G5 .", "E B5 - G#5 . E5 . G#5 ."], B: ["Dm F5 . A5 . D6 . C6 A5", "Am E5 . A5 . C6 . B5 A5", "A# D5 . F5 . A#5 . F5 .", "E E5 . G#5 . B5 . D6 ."], C: ["F C6 . A5 . C6 . A5 .", "G D6 . B5 . D6 . B5 .", "E E6 . D6 . B5 . G#5 .", "Am A5 - - - A4 - . ."] },
-  boss: { bpm: 152, lead: "sawtooth", bass: "0.00.00.0.00.050", kick: "x...x...x...x.x.", snare: "....x.......x..x", hat: "x.x.x.x.x.x.x.x.",
+  boss: { bpm: 150, loud: 0.75, lead: "brass", up: 0, low: "saw", bass: "0.00.00.0.00.050", comp: "power", on: "x.......x.......", kit: "skins", kick: "x...x...x...x.x.", snare: "....x.x.....x.xx", hat: "................", // a boss
     A: ["Dm D5 D5 . D5 D#5 . D5 .", "D# D#5 D#5 . G5 A#4 . D#5 .", "Dm A5 . G#5 . A5 . F5 .", "A E5 . C#5 . A4 - . ."], B: ["Gm A#5 . G5 . D5 . G5 .", "Dm A5 . F5 . D5 . F5 .", "D# G5 . D#5 . A#4 . D#5 .", "A C#5 . E5 . G5 . E5 ."], C: ["A# D5 . F5 . A#5 . F5 .", "A C#5 . E5 . A5 . E5 .", "Dm F5 . E5 . D5 . A4 .", "Dm D5 - - . A4 . . ."] }
 };
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], LOUD = 0.75; // LOUD = how loud the music is next to the other sounds
@@ -1485,7 +1487,7 @@ for (const t of Object.values(TUNES)) t.bars = [...t.A, ...t.B, ...t.A, ...t.C].
   l.forEach((n, i) => { if (n !== "." && n !== "-") { let long = 1; while (l[i + long] === "-") long++; notes[i] = [noteNumber(n), long]; } });
   return { low, chord: [0, minor ? 3 : 4, 7].map(n => { n += low + 24; return n > 67 ? n - 12 : n; }), notes };
 });
-const band = { out: null, hiss: null, tune: "", next: 0, step: 0, vol: -1 }; // next = when the next step sounds
+const band = { out: null, hiss: null, tune: "", next: 0, step: 0, vol: -1, last: 0 }; // next = when the next step sounds
 function tone(f, at, long, type, vol, f1 = f) {
   const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (f1 !== f) o.frequency.exponentialRampToValueAtTime(f1, at + long);
   v.gain.setValueAtTime(0.0001, at); v.gain.linearRampToValueAtTime(vol, at + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, at + long); o.connect(v).connect(band.out); o.start(at); o.stop(at + long + 0.02);
@@ -1494,29 +1496,74 @@ function shh(at, long, vol, from) { // drums that hiss: snare and hat
   const s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = band.hiss; f.type = "highpass"; f.frequency.value = from;
   v.gain.setValueAtTime(vol, at); v.gain.exponentialRampToValueAtTime(0.0001, at + long); s.connect(f).connect(v).connect(band.out); s.start(at, Math.random() * 0.5, long + 0.02);
 }
+/* parts: [wave, how many times as high, how loud]. in = how slowly it starts, hold = keeps sounding (else it dies away), ring = at least this long,
+   cut = only the low part gets through: from, to (times the note), shake = wobbles, slide = glides from the last note */
+const VOICES = {
+  bell:   { vol: 0.06, parts: [["sine", 1, 1], ["sine", 3.01, 0.22], ["sine", 5.4, 0.08]], ring: 1.3 },
+  flute:  { vol: 0.07, parts: [["sine", 1, 1], ["triangle", 2, 0.12]], in: 0.05, hold: true, shake: 0.008 },
+  fiddle: { vol: 0.045, parts: [["sawtooth", 1, 0.6], ["sawtooth", 1.006, 0.5]], in: 0.03, hold: true, cut: [5, 4] },
+  brass:  { vol: 0.05, parts: [["sawtooth", 1, 0.7], ["sawtooth", 0.996, 0.5]], in: 0.04, hold: true, cut: [2, 6] },
+  pluck:  { vol: 0.07, parts: [["sawtooth", 1, 0.7], ["square", 1, 0.3]], ring: 0.35, cut: [9, 1.2] },
+  piano:  { vol: 0.07, parts: [["triangle", 1, 1], ["square", 2.004, 0.1], ["triangle", 1.004, 0.5]], ring: 0.3 },
+  guitar: { vol: 0.045, parts: [["square", 1, 0.5], ["sawtooth", 1.007, 0.5], ["sawtooth", 1.5, 0.3]], hold: true, cut: [7, 4] },
+  organ:  { vol: 0.045, parts: [["sine", 1, 1], ["sine", 2, 0.6], ["sine", 3, 0.35], ["square", 0.5, 0.15]], hold: true },
+  chip:   { vol: 0.03, parts: [["square", 1, 1]], cut: [10, 2] },
+  saucer: { vol: 0.08, parts: [["sine", 1, 1], ["sine", 2, 0.08]], in: 0.09, hold: true, shake: 0.018, slide: true },
+  choir:  { vol: 0.02, parts: [["sawtooth", 1, 0.5], ["sawtooth", 1.008, 0.5]], in: 0.2, hold: true, cut: [3, 3] },
+  soft:   { vol: 0.11, parts: [["triangle", 1, 1], ["square", 2, 0.11]] }, // basses. The second part is for small speakers
+  saw:    { vol: 0.09, parts: [["sawtooth", 1, 0.8], ["square", 2, 0.12]], cut: [9, 3] }
+};
+function play(name, note, at, long, vol = 1) {
+  const o = VOICES[name], f = pitch(note), v = ac.createGain(), oscs = []; if (o.ring) long = Math.max(long, o.ring); const end = at + long, top = o.vol * vol;
+  v.gain.setValueAtTime(0.0001, at); v.gain.linearRampToValueAtTime(top, at + Math.min(o.in || 0.008, long / 3)); if (o.hold) v.gain.setValueAtTime(top, end - Math.min(0.05, long / 3)); v.gain.exponentialRampToValueAtTime(0.0001, end);
+  if (o.cut) { const c = ac.createBiquadFilter(); c.type = "lowpass"; c.frequency.setValueAtTime(Math.min(12000, f * o.cut[0]), at); c.frequency.exponentialRampToValueAtTime(Math.min(12000, f * o.cut[1]), end); v.connect(c).connect(band.out); } else v.connect(band.out);
+  let wobble = null; if (o.shake) { const w = ac.createOscillator(); wobble = ac.createGain(); w.frequency.value = 5.5; wobble.gain.value = f * o.shake; w.connect(wobble); oscs.push(w); }
+  for (const [type, times, loud] of o.parts) {
+    const s = ac.createOscillator(), l = ac.createGain(); s.type = type; l.gain.value = loud; s.frequency.setValueAtTime((o.slide && band.last || f) * times, at); if (o.slide) s.frequency.exponentialRampToValueAtTime(f * times, at + Math.min(0.14, long / 2));
+    if (wobble) wobble.connect(s.frequency); s.connect(l).connect(v); oscs.push(s);
+  }
+  if (o.slide) band.last = f; for (const s of oscs) { s.start(at); s.stop(end + 0.03); }
+}
+const KITS = { // [kick, snare, hat]. main = the snare is on the beat
+  drums:   [at => tone(130, at, 0.16, "sine", 0.17, 42), (at, main) => shh(at, 0.1, main ? 0.05 : 0.025, 1500), at => shh(at, 0.035, 0.022, 6500)],
+  skins:   [at => { tone(105, at, 0.32, "sine", 0.2, 48); tone(210, at, 0.06, "triangle", 0.05, 90); }, (at, main) => tone(main ? 210 : 165, at, 0.17, "triangle", main ? 0.13 : 0.09, 95), at => tone(980, at, 0.04, "triangle", 0.03, 760)],
+  hands:   [at => tone(150, at, 0.11, "sine", 0.14, 70), (at, main) => { shh(at, 0.05, 0.05, 1900); tone(main ? 420 : 340, at, 0.05, "sine", 0.05, 260); }, at => tone(1250, at, 0.022, "triangle", 0.026, 900)],
+  machine: [at => tone(170, at, 0.22, "sine", 0.22, 38), at => { shh(at, 0.14, 0.05, 1100); shh(at + 0.018, 0.09, 0.035, 2200); }, at => shh(at, 0.06, 0.026, 8500)]
+};
+const barOf = t => t && t.len || 16; // steps in a bar
 function playStep(t, n, at, wild) { // one sixteenth note of a tune. wild = a golden foe or a big wave: more drums
-  const i = n % 16, bar = t.bars[(n >> 4) % 16], round = Math.floor(n / 256), beat = 15 / t.bpm, soft = t.lead === "triangle" ? 1.9 : t.lead === "square" ? 0.62 : 0.8;
-  const b = t.bass[i]; if (b !== ".") { const m = bar.low + (b === "5" ? 7 : b === "8" ? 12 : 0); tone(pitch(m), at, beat * 1.9, "triangle", 0.11); tone(pitch(m + 12), at, beat * 1.5, "square", 0.012); } // the second one is for small speakers
-  if (i % 4 === 2) tone(pitch(bar.chord[(i >> 2) % 3]), at, beat * 1.6, "triangle", 0.035);
-  const q = i % 2 ? null : bar.notes[i / 2]; if (q && !(round % 3 === 2 && (n >> 6) % 4 === 0)) { const up = round % 3 === 1 && t.lead === "triangle" ? 12 : 0; tone(pitch(q[0] + up), at, beat * 2 * q[1] * 0.95, t.lead, 0.032 * soft); if (round % 3 === 1) tone(pitch(q[0] - 12), at, beat * 2 * q[1] * 0.9, "triangle", 0.04); } // later rounds sound a bit different
-  if (t.kick[i] === "x") tone(130, at, 0.16, "sine", 0.17, 42);
-  if (t.snare[i] === "x") shh(at, 0.1, i % 4 ? 0.025 : 0.05, 1500);
-  if (t.hat[i] === "x" || wild && i % 2 === 0) shh(at, 0.035, wild ? 0.034 : 0.022, 6500);
+  const len = barOf(t), i = n % len, bar = t.bars[Math.floor(n / len) % 16], round = Math.floor(n / len / 16), beat = 15 / t.bpm, kit = KITS[t.kit]; if (t.swing && i % 4 === 2) at += beat * t.swing;
+  const b = t.bass[i]; if (b !== "." && t.low !== "none") play(t.low, bar.low + (b === "5" ? 7 : b === "8" ? 12 : 0), at, beat * 1.9);
+  if (t.on[i] === "x") {
+    if (t.comp === "strum") for (const c of bar.chord) play("piano", c, at, beat * 1.4, 0.28);
+    else if (t.comp === "arp") play("chip", bar.chord[i % 3] + (i % 4 === 3 ? 12 : 0), at, beat * 0.9, 0.5);
+    else if (t.comp === "power") play("guitar", bar.low + 12, at, beat * 1.7, 0.8);
+    else if (t.comp === "pad") for (const c of bar.chord) play("choir", c, at, beat * len * 0.97);
+    else if (t.comp === "drone") for (const c of [0, 7]) play("choir", bar.low + 12 + c, at, beat * len * 0.97);
+  }
+  const q = i % 2 ? null : bar.notes[i / 2]; if (q && !(round % 3 === 2 && Math.floor(n / len / 4) % 4 === 0)) { play(t.lead, q[0] + t.up, at, beat * 2 * q[1] * 0.95); if (round % 3 === 1) play("piano", q[0] + t.up - 12, at, beat * 2 * q[1] * 0.9, 0.4); } // later rounds sound a bit different
+  if (t.kick[i] === "x") kit[0](at);
+  if (t.snare[i] === "x") kit[1](at, i % 4 === 0);
+  if (t.hat[i] === "x") kit[2](at); if (wild && i % 2 === 0) shh(at, 0.035, 0.034, 6500);
   if (wild && i % 8 === 4) tone(190, at, 0.12, "sine", 0.1, 90);
 }
 function wantedTune() {
   if (!bank.music || document.hidden || state === "over") return ""; if (state !== "play" && state !== "pause" || !G) return "title";
   if (G.foes.some(f => f.elite > 2 && f.hp > 0)) return "final"; return G.foes.some(f => f.elite > 1 && f.hp > 0) ? "boss" : "era" + G.era;
 }
+function newOut() { // what is still sounding fades away quickly, and the next tune starts clean
+  if (band.out) { const was = band.out; was.gain.cancelScheduledValues(ac.currentTime); was.gain.setTargetAtTime(0, ac.currentTime, 0.05); setTimeout(() => was.disconnect(), 600); }
+  band.out = ac.createGain(); band.out.gain.value = 0; band.out.connect(ac.destination); band.vol = -1;
+}
 function musicTick() { // called every picture: plans the notes of the next moment
   if (!ac || ac.state !== "running") return;
-  if (!band.out) { band.out = ac.createGain(); band.out.gain.value = 0; band.out.connect(ac.destination); band.hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = band.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (!band.out) { newOut(); band.hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = band.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const want = wantedTune(), now = ac.currentTime, game = t => t.startsWith("era") || t === "boss" || t === "final";
-  const vol = !want ? 0 : state === "pause" || state === "play" && G.choices && !net ? LOUD * 0.4 : loot ? LOUD * 0.55 : LOUD; if (vol !== band.vol) { band.vol = vol; band.out.gain.setTargetAtTime(vol, now, 0.12); }
-  if (want !== band.tune && !(game(want) && game(band.tune) && band.step % 16)) { band.tune = want; band.step = 0; if (band.next < now) band.next = now + 0.08; } // inside a run the bar is finished first
+  if (want !== band.tune && !(game(want) && game(band.tune) && band.step % barOf(TUNES[band.tune]))) { if (!(game(want) && game(band.tune))) newOut(); band.tune = want; band.step = band.last = 0; if (band.next < now) band.next = now + 0.08; } // inside a run the bar is finished first
+  const vol = (!want ? 0 : state === "pause" || state === "play" && G.choices && !net ? LOUD * 0.4 : loot ? LOUD * 0.55 : LOUD) * (TUNES[band.tune] ? TUNES[band.tune].loud : 1); if (vol !== band.vol) { band.vol = vol; band.out.gain.setTargetAtTime(vol, now, 0.05); }
   const t = TUNES[band.tune]; if (!t) return; if (band.next < now - 0.05) band.next = now + 0.05; // we were away for a moment
   const wild = state === "play" && (Rules.waveOn(G) || G.foes.some(f => f.elite && f.hp > 0));
-  while (band.next < now + 0.2) { playStep(t, band.step, Math.max(band.next, now), wild); band.step++; band.next += 15 / t.bpm / (wild ? 1.07 : 1); if (game(band.tune) && band.step % 16 === 0) break; }
+  while (band.next < now + 0.2) { playStep(t, band.step, Math.max(band.next, now), wild); band.step++; band.next += 15 / t.bpm / (wild ? 1.07 : 1); if (game(band.tune) && band.step % barOf(t) === 0) break; }
 }
 function setMusic(on) { bank.music = on; save(); }
 function musicButton(x, y, w, h, size = 20) { button(bank.music ? "MUSIC: ON" : "MUSIC: OFF", x, y, w, h, () => setMusic(!bank.music), { size }); }
