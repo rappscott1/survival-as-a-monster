@@ -69,6 +69,9 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   pair: [3, 2],        // cards that fit a pair come up more often: [a new active whose partner you have, upgrades when you have both]
   slots: 5,            // active slots, and also passive slots. The store has one more of each: Extra Pocket
   maxRank: 6,          // both halves of a pair need this for the super version
+  small: [[2, 0.6], [2, 0.68], [1, 0.75]], // alone, with 2 and with 3 players: so many building skills as a gift, in places of their own and with room for one more building each, and levels cost this part of the gems. The dwarf builds enough, and gets only one gift
+  party: { hp: [0.9, 0.95, 0.95, 1.15, 1.3], hit: [0.8, 0.85, 0.85, 1.25, 1.5], grow: [180, 1080] }, // for 1 to 5 players: how much health foes have, how hard they hit (both until the last boss comes). A big party covers for each other, so its foes get tougher, bit by bit between these two seconds
+  hold: [3, 3],        // from the second journey on: once both halves of a pair have this rank, their cards wait at the bottom until you have this many actives, and as many passives
   twoNew: 0.18,        // normally you get 2 upgrades and 1 new skill. This often it's 1 upgrade and 2 new ones
   strong: 1.3,         // a shared skill that suits your monster
   weak: 0.75,          // a shared skill that doesn't
@@ -85,7 +88,7 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   build: [[0, 0.5], [60, 1], [160, 1.2]], // from the second age on: [seconds into the age, how many of the normal number of foes]. New foes hit harder, so there are fewer at first, and it builds up to the wave
   eliteAt: [60, 120, 180], // when the golden foes of an age come. The third one is the boss of the age. In the last age it carries the King's gold instead
   bossCrowd: 0.6,      // this many of the normal number of foes come while a boss is alive
-  bossTime: [180, 0.35], // a last boss that lives longer than this many seconds hits this much harder every minute
+  bossTime: [240, 0.3], // a last boss that lives longer than this many seconds hits this much harder every minute
   coinEra: [1, 1, 1.33, 1.67, 2, 2.67, 3.33, 4, 5, 6], // later ages drop coins this many times as often
   coinGap: [9, 17],    // seconds until the next foe you beat drops a coin. With the time to beat and reach it, about one every 20 s
   findGap: [9, 15],     // seconds until something new to find appears
@@ -156,8 +159,9 @@ const TRIPS = [ // the journeys: five ages each. Beating the last boss of one op
 ];
 const THE_END = TUNE.ages * TUNE.eraTime; // the last boss comes, and the clock stops
 const ageOf = G => G.era - G.trip; // 0 to 4: how far you are in this journey. G.era = which of the ten ages it is
-const need = (G, lv = G.level) => Math.round(TUNE.need(lv) * (G.trip ? 1 + 0.5 * Math.min(1, lv / TUNE.gentle[2]) : 1)); // later journeys: levels cost more gems, because there are many more of them
+const need = (G, lv = G.level) => Math.round(TUNE.need(lv) * (G.trip ? 1 + 0.5 * Math.min(1, lv / TUNE.gentle[2]) : 1) * (TUNE.small[G.size - 1] || [0, 1])[1]); // later journeys: levels cost more gems, because there are many more of them
 const easeIn = G => { const a = TUNE.gentle[0] / Math.max(1, G.trip); return Math.min(1, a + (1 - a) * G.t / (TUNE.gentle[1] + TUNE.gentle[3] * Math.max(0, G.trip - 1))); };
+const heads = G => Math.min(4, G.mates.reduce((n, q) => n + (q.away ? 0 : 1), 0)), party = (G, what) => { const v = TUNE.party[what][heads(G)], [a, b] = TUNE.party.grow; return G.ended ? 1 : v > 1 ? 1 + (v - 1) * Math.max(0, Math.min(1, (G.t - a) / (b - a))) : v; };
 const young = G => 1 - TUNE.young[0][G.trip] * Math.max(0, 1 - G.t / TUNE.young[1]);
 const pace = G => (Math.min(G.t, THE_END) / TUNE.eraTime + TUNE.later[G.trip] * easeIn(G)) * 3; // how hard it is: 3 more for every age, and later journeys start further on. Only the start of a later journey is gentle, because you have nothing yet
 
@@ -196,7 +200,7 @@ const FOES = { // r = size. far = stops this far away and throws things. aim = h
   train: { hp: 3200, final: 29000, speed: 0, hit: 0, r: 44, gem: 70, boss: true, heavy: true, rail: true, stay: 0, coal: { hit: 34, r: 11, life: 1.15, boom: 66 } }, // rail = part of the train: it only moves along its rails
   wagon: { hp: 680, speed: 0, hit: 0, r: 34, gem: 14, heavy: true, rail: true, shot: { hit: 16, speed: 300, r: 5, life: 1.5, n: 7, gap: 0.09, spread: 0.6 } }, // it has a machine gun
   cargo: { hp: 850, speed: 0, hit: 0, r: 34, gem: 14, heavy: true, rail: true }, // it is full of soldiers
-  zeppelin: { hp: 3000, final: 42000, mean: 1.5, speed: 58, hit: 0, r: 58, gem: 80, air: true, boss: true, heavy: true, stay: 120, bombs: { hit: 26, r: 10, life: 0.9, boom: 60 } },
+  zeppelin: { hp: 3000, final: 32000, mean: 1.2, speed: 58, hit: 0, r: 58, gem: 80, air: true, boss: true, heavy: true, stay: 120, bombs: { hit: 26, r: 10, life: 0.9, boom: 60 } },
   gunship: { hp: 3000, final: 34000, mean: 1.4, speed: 130, hit: 0, r: 42, gem: 90, air: true, boss: true, heavy: true, circle: true, stay: 165, rocket: { hit: 24, r: 9, life: 0.85, boom: 58 }, shot: { hit: 13, speed: 330, r: 5, life: 1.6, n: 13, gap: 0.07, spread: 1.05 } },
   carrier: { hp: 3000, final: 32000, mean: 1.2, speed: 62, hit: 0, r: 56, gem: 100, air: true, boss: true, heavy: true, stay: 140, zap: { hit: 25, r: 10, life: 1.05, boom: 60 } },
   mother: { hp: 3000, final: 46000, mean: 1.4, speed: 54, hit: 0, r: 78, gem: 120, air: true, boss: true, heavy: true, stay: 150, shot: { hit: 18, speed: 150, r: 10, life: 4.5, n: 16, gap: 0, spread: 5.89 }, rocket: { hit: 26, r: 10, life: 1.05, boom: 66 } }
@@ -509,10 +513,10 @@ function walk(G, o, mx, my, r) { // move, but go around anything solid
 }
 
 /* ---- 1d. a new run ---- */
-function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me (your place in the group, 0 to 4), role, trip (which journey), age (of that journey, to start in), save (a checkpoint of that age)
+function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me (your place in the group, 0 to 4), role, size (how many players at the start), trip (which journey), age (of that journey, to start in), save (a checkpoint of that age)
   const kind = MONSTERS[o.kind] ? o.kind : "dragon", me = o.me || 0, role = o.role || ALONE, a = me * 1.257;
   const G = {
-    t: 0, trip: o.trip || 0, era: o.trip || 0, from: 0, calm: 0, up: { ...o.up }, rand: null, kind, me, role,
+    t: 0, trip: o.trip || 0, era: o.trip || 0, from: 0, calm: 0, up: { ...o.up }, rand: null, kind, me, role, size: role === ALONE ? 1 : o.size || 5, gifts: [],
     land: (o.seed ?? Math.random() * 4294967296) >>> 0, solids: new Map(), guards: [], low: false, won: false, boss: null, ended: false, // the same land number always makes the same map
     p: { slot: me, kind, x: role === ALONE ? 0 : R0(Math.cos(a) * 60), y: role === ALONE ? 0 : R0(Math.sin(a) * 60), hp: 0, max: 0, safe: 0, face: 1, look: 0, moving: false, down: false, rev: 0, falls: 0, brave: 0, swing: 0, step: 0, pow: 0, rush: null, broom: null, mist: 0, blood: 0 },
     mates: [], here: [], tell: [], hits: new Map(), // the group: your friends, who is still standing, and what to tell the others
@@ -528,7 +532,8 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
   };
   G.rand = dice(G.land + me * 7919); G.nextCoin = coinWait(G); G.nextFind = findWait(G); G.here = [G.p];
   const from = o.age > 0 ? tidySave(kind, o.age, o.save) : null; // from a checkpoint
-  if (!from) { learn(G, MONSTERS[kind].start); for (let i = up(G, "entrance"); i--;) learn(G, SPECIAL[kind]); }
+  G.gifts = from ? from.gifts : []; for (const id of giftsFor(kind, me, G.size)) if (!G.gifts.includes(id)) { G.gifts.push(id); if (from && !from.skills.some(q => q[0] === id)) from.skills.push([id, 1, 0]); }
+  if (!from) { learn(G, MONSTERS[kind].start); for (const id of G.gifts) learn(G, id); for (let i = up(G, "entrance"); i--;) learn(G, SPECIAL[kind]); }
   if (o.age > 0) { // the host chose to start in a later age
     const age = Math.min(TUNE.ages - 1, o.age); G.era = G.trip + age; G.t = G.from = age * TUNE.eraTime; G.level = TUNE.ageLevel[age]; G.elites = TUNE.ageElites[age]; G.bonus = chestUps(G.elites); G.calm = G.t + TUNE.calm * G.level;
     if (from) G.calm = G.t + TUNE.calmSaved + 2 * Math.min(30, Math.max(from.wait, o.picks || 0)); // picks = the most cards anybody in the group still has to choose
@@ -538,6 +543,9 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
   G.p.max = maxHealth(G); G.p.hp = G.p.max; G.rerolls = up(G, "thoughts"); G.wind = up(G, "wind");
   if (from) settle(G, from.kin);
   return G;
+}
+function giftsFor(kind, me, size) { // small parties start with something to build, so they can get to a fort and a castle too
+  const n = (TUNE.small[size - 1] || [0])[0], all = kind === "necro" ? ["catapult", "crypt"] : ["catapult", "wall"]; if (n === 1 && me % 2) all.reverse(); return all.slice(0, kind === "dwarf" ? Math.min(1, n) : n);
 }
 const coinWait = G => (TUNE.coinGap[0] + G.rand() * (TUNE.coinGap[1] - TUNE.coinGap[0])) / TUNE.coinEra[G.era || 0];
 const findWait = G => TUNE.findGap[0] + G.rand() * (TUNE.findGap[1] - TUNE.findGap[0]);
@@ -549,7 +557,7 @@ const kinHit = G => damage(G) * (1 + 0.08 * up(G, "fury")), kinHealth = G => 1 +
 const last = G => 1 + 0.08 * up(G, "lasting");
 const heavy = G => 1 + 0.08 * rank(G, "hands");
 const area = G => (1 + (G.base.cauldron || 0)) * (1 + 0.05 * up(G, "reach")) * (1 + 0.04 * rank(G, "scope"));
-const slots = (G, kind) => TUNE.slots + (up(G, "pocket") > (kind === "A" ? 0 : 1) ? 1 : 0), topLevel = G => G.trip > 0 ? TUNE.crimsonTop : TUNE.topLevel;
+const slots = (G, kind) => TUNE.slots + (up(G, "pocket") > (kind === "A" ? 0 : 1) ? 1 : 0) + (kind === "A" ? G.gifts.length : 0), topLevel = G => G.trip > 0 ? TUNE.crimsonTop : TUNE.topLevel;
 const tough = f => !!(f.elite || FOES[f.kind].heavy || FOES[f.kind].air || f.kind === "robot"); // machines, flyers and golden foes
 const wait = G => (1 - (G.base.coil || 0)) * (1 - 0.04 * up(G, "haste")) * (1 - 0.05 * rank(G, "quick"));
 const walkSpeed = G => MONSTERS[G.kind].speed * (1 + 0.03 * up(G, "swift")) * (1 + 0.05 * rank(G, "walk"));
@@ -584,9 +592,12 @@ function canLearn(G) {
     const s = SKILLS[id], r = rank(G, id); if (!may(G.kind, id)) return false;
     if (r) return r < TUNE.maxRank;
     if ((s.kind === "A" ? G.actives : G.passives).length >= slots(G, s.kind)) return false;
+    if (s.button && buttons(G).length >= 5) return false; // there's room for five on the screen
     return !s.needs || [].concat(s.needs).some(q => rank(G, q) > 0);
   });
 }
+const tooSoon = (G, id) => G.trip > 0 && Math.min(G.actives.length - G.gifts.length, G.passives.length) < TUNE.hold[1] && G.actives.some(a => !sup(G, a) && (a === id || PAIRS[a][0] === id) && Math.min(rank(G, a), rank(G, PAIRS[a][0])) >= TUNE.hold[0]); // half of a pair that is on its way to red or gold, while you have little else
+const raisable = G => [...G.actives, ...G.passives].filter(id => rank(G, id) < TUNE.maxRank && !tooSoon(G, id)); // what a chest can improve
 const missing = (G, id) => SKILLS[id].kind === "P" && !rank(G, id) && (G.actives.some(a => PAIRS[a][0] === id) || id === "quick" && rank(G, SPECIAL[G.kind]) > 0); // the partner of an active you have, but you don't have it yet. Quick Recharge also goes with everybody's special
 function often(G, id) { // how often a card comes up, compared with an ordinary one
   const own = rank(G, id) ? 1 : 0, pair = own ? G.actives.some(a => !sup(G, a) && rank(G, PAIRS[a][0]) && (a === id || PAIRS[a][0] === id)) : PAIRS[id] && rank(G, PAIRS[id][0]);
@@ -601,10 +612,10 @@ function sortDecks(G, pool) { // cards that belong in a deck but aren't there ye
 }
 function deal(G, not = []) { // 3 cards: upgrades on the left, new skills on the right
   const pool = canLearn(G), D = G.deck, up = [], fresh = []; if (!G.lotteries && !D.fresh.length) { const all = pool.filter(id => !rank(G, id)).map(id => [id, G.rand() ** (1 / often(G, id))]).sort((a, b) => b[1] - a[1]); D.fresh = all.map(q => q[0]); } sortDecks(G, pool);
-  const draw = (deck, to, n, old) => { for (const id of deck) if (n > 0 && pool.includes(id) && !to.includes(id) && (old || !not.includes(id))) { to.push(id); n--; } }, room = () => 3 - up.length - fresh.length;
+  const draw = (deck, to, n, old, soon) => { for (const id of deck) if (n > 0 && pool.includes(id) && !to.includes(id) && (old || !not.includes(id)) && (soon || !tooSoon(G, id))) { to.push(id); n--; } }, room = () => 3 - up.length - fresh.length;
   if (!G.lotteries) for (const id of [SPECIAL[G.kind], ...pool.filter(id => SKILLS[id].first)]) if (pool.includes(id) && !rank(G, id) && !fresh.includes(id) && !not.includes(id) && fresh.length < 2) fresh.push(id); // your special, and the egg, the sword or the pickaxe are in your first lottery
   draw(D.up, up, Math.min(room(), G.rand() < TUNE.twoNew ? 1 : 2)); draw(D.fresh, fresh, room()); draw(D.up, up, room()); // not enough of one sort? Then more of the other
-  if (not.length) { draw(D.fresh, fresh, room(), true); draw(D.up, up, room(), true); } // only when nothing else is left
+  draw(D.up, up, room(), false, true); if (not.length) { draw(D.fresh, fresh, room(), true); draw(D.up, up, room(), true, true); } // only when nothing else is left
   const cards = [...up, ...fresh]; if (!cards.length) cards.push("rage"); // everything is learned
   G.lotteries++; G.waiting--; G.choices = cards;
   G.fx.push(["level", G.p.x, G.p.y]);
@@ -625,7 +636,7 @@ function reroll(G) { // Second Thoughts: three other cards
 const chestUps = elites => { let n = 0; for (let i = 1; i <= elites; i++) n += TUNE.elite.ups[i % 3 ? 0 : 1]; return n; }; // what so many golden foes had in their chests
 function giveBonus(G) {
   const n = G.bonus; G.bonus = 0; G.fx.push(["bonus", G.p.x, G.p.y, n]);
-  for (let i = n; i--;) { const some = [...G.actives, ...G.passives].filter(id => rank(G, id) < TUNE.maxRank); if (some.length) learn(G, some[Math.floor(G.rand() * some.length)]); else G.rage++; }
+  for (let i = n; i--;) { const some = raisable(G); if (some.length) learn(G, some[Math.floor(G.rand() * some.length)]); else G.rage++; }
 }
 function choose(G, i) {
   const id = G.choices && G.choices[i]; if (!id) return false;
@@ -674,7 +685,7 @@ function addFoe(G, kind, x, y, elite = 0) {
     if (!out) out = G.foes.find(f => !f.elite && !FOES[f.kind].rail);
     more = Math.min(Math.max(0, out.hp) * 0.5, k.hp * TUNE.foeHealth(m)); G.foes.splice(G.foes.indexOf(out), 1); G.byId.delete(out.id); if (G.role !== ALONE) G.tell.push(["home", out.id]);
   }
-  const hp = R2((elite === 3 && k.final || elite && k.gold || k.hp) * TUNE.foeHealth(m) * (elite ? TUNE.elite.health[elite - 1] * crowd(G) : k.rail ? crowd(G) : 1) + more), quick = R2(0.9 + G.rand() * 0.2);
+  const hp = R2((elite === 3 && k.final || elite && k.gold || k.hp) * TUNE.foeHealth(m) * party(G, "hp") * (elite ? TUNE.elite.health[elite - 1] * crowd(G) : k.rail ? crowd(G) : 1) + more), quick = R2(0.9 + G.rand() * 0.2);
   do G.foeId = G.foeId % 65535 + 1; while (G.byId.has(G.foeId)); // fits in 2 bytes
   putFoe(G, G.foeId, kind, x, y, hp, quick, G.me, elite); if (G.role !== ALONE) G.tell.push(["new", G.foeId, kind, R0(x), R0(y), hp, quick, elite]);
 }
@@ -756,8 +767,8 @@ function win(G) { // the last boss is down
 }
 function openChest(G, x, y, elite) { // everybody in the group gets this: coins, and upgrades for skills you already have
   G.lull = G.t + TUNE.lull[0]; // time to rebuild
-  const some = [...G.actives, ...G.passives].filter(id => rank(G, id) < TUNE.maxRank), got = []; let n = TUNE.elite.ups[elite - 1] + (elite > 1 ? up(G, "bounty") : 0);
-  while (n && some.length) { got.push(some.splice(Math.floor(G.rand() * some.length), 1)[0]); n--; } G.rage += n; // everything is full: a bit more damage instead
+  const some = raisable(G), got = []; let n = TUNE.elite.ups[elite - 1] + (elite > 1 ? up(G, "bounty") : 0);
+  while (n && some.length) { got.push(some.splice(Math.floor(G.rand() * some.length), 1)[0]); n--; } G.rage += n; // nothing left to improve, or too soon for it: a bit more damage instead
   gainCoins(G, R0(TUNE.elite.coins[elite - 1] * (1 + 0.2 * up(G, "nose"))), x, y); G.fx.push(["chest", x, y, elite, got.map(id => [id, rank(G, id) + 1])]); for (const id of got) learn(G, id);
   if (G.role !== ALONE) show(G, "prize", x, y, got, G.me); // so your friends can see what you won
 }
@@ -805,7 +816,7 @@ function attack(G, q, n, from) { // only the host decides this
 const bomb = (kind, s, x, y, tx, ty, hard) => ({ kind, x, y, vx: (tx - x) / s.life, vy: (ty - y) / s.life, r: s.r, hit: s.hit * hard, life: s.life, boom: s.boom });
 function blinkTo(G, f, x, y) { G.fx.push(["blink", f.x, f.y]); f.x = x; f.y = y; f.ex = f.ey = 0; walk(G, f, 0, 0, 13); f.shoot = Math.max(f.shoot, 0.8); G.fx.push(["blink", f.x, f.y]); }
 function moveFoes(G, dt) {
-  const p = G.p, m = pace(G), fast = TUNE.foeSpeed(m), hard = TUNE.foeDamage(m) * young(G) * (1 + TUNE.bossTime[1] * Math.max(0, G.t - THE_END - TUNE.bossTime[0]) / 60), guest = G.role === GUEST;
+  const p = G.p, m = pace(G), fast = TUNE.foeSpeed(m), hard = TUNE.foeDamage(m) * young(G) * party(G, "hit") * (1 + TUNE.bossTime[1] * Math.max(0, G.t - THE_END - TUNE.bossTime[0]) / 60), guest = G.role === GUEST;
   const nests = G.mates.length ? G.brood.concat(...G.mates.map(q => q.brood)) : G.brood;
   for (const f of G.foes) {
     const k = FOES[f.kind], body = Math.min(f.r, 18), bite = k.hit * hard * (f.elite ? TUNE.elite.hit[f.elite - 1] : 1); // body: big ones still fit between the trees
@@ -1395,7 +1406,8 @@ function modernize(G, was) { // a new age: what you have already built catches u
 }
 const sortOf = b => b.type === "flak" ? "tower" : b.type;
 const many2 = r => (r >= 3) + (r >= 5) + (r >= 7);
-const roomFor = (G, id) => id === "tower" ? towerRoom(G) : id === "wall" ? sup(G, "wall") ? 7 : 2 + many2(rank(G, "wall")) : (id === "catapult" || id === "gun") && sup(G, id) ? 3 : rank(G, id) >= 3 ? 2 : 1;
+const roomFor = (G, id) => (G.gifts.includes(id) ? 1 : 0) + roomIn(G, id);
+const roomIn = (G, id) => id === "tower" ? towerRoom(G) : id === "wall" ? sup(G, "wall") ? 7 : 2 + many2(rank(G, "wall")) : (id === "catapult" || id === "gun") && sup(G, id) ? 3 : rank(G, id) >= 3 ? 2 : 1;
 const byTown = (G, p, wall) => !!G.town && Math.hypot(p.x - G.town.tx, p.y - G.town.ty) < TUNE.ring + TUNE.edge * (wall ? 3 : 1); // whoever builds here builds in the town
 const outside = (G, b) => !!G.town && !b.in && !b.on && !(sup(G, "pack")) && Math.hypot(b.x - G.town.tx, b.y - G.town.ty) > TUNE.ring + (b.half ? 60 : 8);
 function plan(G, id) { // what building this one does right now: "new", "in" = one from outside moves into the town, "improve", or "move" = the farthest one comes here
@@ -1922,7 +1934,7 @@ function readFoes(G, buf) {
 function setClock(G, t) { const d = t - G.t; if (Math.abs(d) > 1) G.t = t; else G.t += d * 0.1; }
 function whole(G) { // the whole game, for somebody who joins or comes back
   const near = anyPlayer(G);
-  return { seed: G.land, trip: G.trip, from: G.from, t: R2(G.t), kills: G.kills, elites: G.elites, at: [R0(near.x), R0(near.y)], level: Math.max(1, R0([G.level, ...G.mates.filter(q => q.seen).map(q => q.level)].reduce((a, b, i, l) => a + b / l.length, 0))),
+  return { seed: G.land, size: G.size, trip: G.trip, from: G.from, t: R2(G.t), kills: G.kills, elites: G.elites, at: [R0(near.x), R0(near.y)], level: Math.max(1, R0([G.level, ...G.mates.filter(q => q.seen).map(q => q.level)].reduce((a, b, i, l) => a + b / l.length, 0))),
     foes: G.foes.filter(f => f.hp > 0).map(f => [f.id, f.kind, R0(f.x), R0(f.y), R2(f.max), f.quick, f.who, R2(f.hp), f.elite]), drops: G.drops.filter(d => !d.fly).map(d => [d.id, d.kind, R0(d.x), R0(d.y), d.n]), finds: G.finds.map(f => [f.id, f.kind, f.x, f.y]) };
 }
 function catchUp(G, w) { // take over the host's foes, gems and things to find. You keep your own health, level and skills
@@ -1930,7 +1942,7 @@ function catchUp(G, w) { // take over the host's foes, gems and things to find. 
   for (const f of w.foes) { putFoe(G, ...f.slice(0, 7), f[8]); G.byId.get(f[0]).hp = f[7]; } for (const d of w.drops) putDrop(G, ...d); for (const f of w.finds) putFind(G, ...f);
 }
 function joinRun(w, o) { // a new guest, maybe with a checkpoint of this age (o.save). Late? Then you get the group's average level, and a moment to choose your skills
-  const age = Math.min(TUNE.ages - 1, Math.floor(w.t / TUNE.eraTime)), saved = !!tidySave(o.kind, age, o.save), G = newRun({ ...o, role: GUEST, seed: w.seed, trip: w.trip || 0, age: saved ? age : 0 }); catchUp(G, w);
+  const age = Math.min(TUNE.ages - 1, Math.floor(w.t / TUNE.eraTime)), saved = !!tidySave(o.kind, age, o.save), G = newRun({ ...o, role: GUEST, size: w.size, seed: w.seed, trip: w.trip || 0, age: saved ? age : 0 }); catchUp(G, w);
   if (saved) {
     if (w.t - (w.from || 0) < 3) return G; // everybody starts now
     for (const b of [G.p, ...G.brood]) { b.x += w.at[0]; b.y += w.at[1]; walk(G, b, 0, 0, b.r || 13); }
@@ -1944,17 +1956,17 @@ const PASSING = ["mutant", "pumpkin", "bones", "igor", "balloon", "cloud", "phoe
 const strong = (G, type) => kinHealth(G) * (KIN[type].speed ? 1 + 0.05 * (G.level - 1) : 1); // see addKin
 function snapshot(G) {
   const team = G.here.filter(q => Math.hypot(q.x - G.p.x, q.y - G.p.y) < 600), at = team.length ? team : [G.p], x = at.reduce((n, q) => n + q.x, 0) / at.length, y = at.reduce((n, q) => n + q.y, 0) / at.length; // places count from the middle of the group, so everybody's buildings fit together again
-  return { lv: G.level, gems: R0(G.gems), wait: G.waiting + (G.choices ? 1 : 0), lot: G.lotteries, bonus: G.bonus, rage: G.rage, skills: [...G.actives, ...G.passives].map(id => red(G, id) ? [id, rank(G, id), 1] : [id, rank(G, id)]),
+  return { lv: G.level, gifts: [...G.gifts], gems: R0(G.gems), wait: G.waiting + (G.choices ? 1 : 0), lot: G.lotteries, bonus: G.bonus, rage: G.rage, skills: [...G.actives, ...G.passives].map(id => red(G, id) ? [id, rank(G, id), 1] : [id, rank(G, id)]),
     kin: G.brood.filter(b => b.hp > 0 && !PASSING.includes(b.type)).map(b => [b.type, R0(b.x - x), R0(b.y - y), R2(b.size || 1), b.lv || 0, b.rank || 0, b.shoots ? 1 : 0, b.half || 0, R2(b.a || 0), R0(b.max / strong(G, b.type)), R2(b.hatch || 0), R0(Math.min(999, b.age))]) };
 }
 function tidySave(kind, age, s) { // only what this version of the game knows and allows. null = nothing we can use
   if (!s || typeof s !== "object" || !MONSTERS[kind] || !Array.isArray(s.skills)) return null;
-  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : lo)), seen = new Set(), room = { A: TUNE.slots + 1, P: TUNE.slots + 1 }, skills = [];
+  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : lo)), seen = new Set(), skills = [], gifts = [...new Set(Array.isArray(s.gifts) ? s.gifts : [])].filter(id => ["catapult", "wall", "crypt"].includes(id) && may(kind, id) && s.skills.some(q => Array.isArray(q) && q[0] === id)), room = { A: TUNE.slots + 1 + gifts.length, P: TUNE.slots + 1 };
   for (const q of s.skills) { const id = Array.isArray(q) ? String(q[0]) : "", k = Object.hasOwn(SKILLS, id) && SKILLS[id]; if (!k || !may(kind, id) || seen.has(id) || !room[k.kind]) continue; seen.add(id); room[k.kind]--; skills.push([id, Math.round(num(q[1], 1, TUNE.maxRank)), q[2] ? 1 : 0]); }
   if (!skills.some(q => SKILLS[q[0]].kind === "A")) return null;
   const kin = (Array.isArray(s.kin) ? s.kin : []).filter(b => Array.isArray(b) && KINDS.includes(b[0]) && !PASSING.includes(b[0]) && !(SKILLS[b[0]] && SKILLS[b[0]].not && !may(kind, b[0]))).slice(0, 60).map(([type, x, y, size, lv, rk, shoots, half, a, hp, hatch, old]) =>
     [type, num(x, -3000, 3000), num(y, -3000, 3000), num(size, 0.5, 4), Math.round(num(lv, 0, TUNE.crimsonTop)), Math.round(num(rk, 0, TUNE.maxRank)), shoots ? 1 : 0, num(half, 0, 90), num(a, -10, 10), num(hp, 1, 30000), num(hatch, 0, 60), num(old, 0, 999)]);
-  return { lv: Math.round(num(s.lv, 1, 300)), gems: num(s.gems, 0, 1e6), wait: Math.round(num(s.wait, 0, 300)), lot: Math.round(num(s.lot, 0, 1000)), bonus: Math.round(num(s.bonus, 0, 60)), rage: Math.round(num(s.rage, 0, 300)), skills, kin };
+  return { lv: Math.round(num(s.lv, 1, 300)), gifts, gems: num(s.gems, 0, 1e6), wait: Math.round(num(s.wait, 0, 300)), lot: Math.round(num(s.lot, 0, 1000)), bonus: Math.round(num(s.bonus, 0, 60)), rage: Math.round(num(s.rage, 0, 300)), skills, kin };
 }
 function wake(G, s) { // the level and the skills
   G.level = s.lv; G.gems = Math.min(s.gems, need(G, s.lv) - 1); G.waiting = s.wait; G.lotteries = s.lot; G.bonus = s.wait ? s.bonus : 0; G.rage = s.rage;
@@ -1994,12 +2006,15 @@ const nameNow = id => Rules.sup(G, id) ? Rules.title(G, id)[0] : SKILLS[id].name
 const TWINS = /[?&]twins\b/.test(location.search); // for testing: add ?twins to the address and up to 5 can play, even as the same monster. It has its own save
 const SAVE = TWINS ? "monsterSaveTest" : "monsterSave";
 const ROADS = ERAS.length - TUNE.ages + 1; // how many journeys there will be
+const FAIR = 1, FAIR_COINS = 350; // a one-time reset, so everybody in the test party starts journey 3 with the same. It empties the store of every player who had bought something. Raise FAIR to do it once more
+let fairNow = false; // did it just happen?
 const bank = (() => {
-  const b = { v: 2, coins: 0, up: {}, beaten: 0, best: [], trip: 0, wins: 0, runs: 0, kind: "dragon", music: true }; // beaten = how many journeys you have beaten, best = your longest run in each
+  const b = { v: 2, fair: FAIR, coins: 0, up: {}, beaten: 0, best: [], trip: 0, wins: 0, runs: 0, kind: "dragon", music: true }; // beaten = how many journeys you have beaten, best = your longest run in each
   try {
     const q = JSON.parse(localStorage.getItem(SAVE)); if (q) {
       b.coins = +q.coins || 0; b.wins = +q.wins || 0; b.runs = +q.runs || 0; b.music = q.music !== false; if (MONSTERS[q.kind]) b.kind = q.kind; for (const k in STORE) if (q.up && q.up[k]) b.up[k] = Math.min(PRICE.length, +q.up[k] || 0);
       if (q.v === 2) { b.beaten = Math.max(0, Math.min(ROADS, +q.beaten || 0)); if (Array.isArray(q.best)) b.best = q.best.slice(0, ROADS).map(t => +t || 0); b.trip = Math.max(0, Math.min(+q.trip || 0, b.beaten, TRIPS.length - 1)); }
+      if (!((+q.fair || 0) >= FAIR)) { if (Object.values(b.up).some(n => n > 0)) { localStorage.setItem(SAVE + "Before", JSON.stringify(q)); b.up = {}; b.coins = FAIR_COINS; fairNow = true; } localStorage.setItem(SAVE, JSON.stringify(b)); } // the old store stays under another name, just in case
     }
   } catch (e) { /* no save yet */ }
   return b;
@@ -2016,7 +2031,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 26; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 27; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -3424,10 +3439,10 @@ function drawTitle() {
   write(bank.beaten ? `Journeys beaten: ${bank.beaten} of ${ROADS}` : bestOf(0) ? `Longest run: ${clock(bestOf(0))}. The last boss comes at ${clock(THE_END)}` : "Pick a monster and see how long you last", mid, 602, 17, { col: SOFT });
   if (fresh.newer) drawUpdate(); else { button(fresh.busy ? "..." : "REFRESH", VW - 76, 34, 124, 42, () => refresh(), { size: 18 }); write(`Version ${RELEASE}`, VW - 150, 40, 14, { col: SOFT, align: "right" }); }
   musicButton(84, 34, 140, 42, 16);
-  if (fresh.sayT > 0) write(fresh.say, mid, 178, 19, { bold: true, col: RED });
+  if (fresh.sayT > 0) write(fresh.say, mid, 178, 19, { bold: true, col: RED }); else if (fairNow) write(`A fresh start for everybody: the store is empty again, and you have ${FAIR_COINS} coins to spend`, mid, 178, 19, { bold: true, col: "#a87408", max: VW - 60 });
 }
 let storeBack = "title", storePage = 0;
-function openStore(from) { storeBack = from; state = "store"; }
+function openStore(from) { fairNow = false; storeBack = from; state = "store"; }
 function drawStore() {
   g.fillStyle = GROUND[0]; g.fillRect(0, 0, VW, VH); const mid = VW / 2, ids = Object.keys(STORE).filter(id => STORE[id].page === storePage), tight = ids.length > 9, w = Math.min(330, (VW - 40) / 3 - 12), h = tight ? 104 : 126, u = tight ? 0.8 : 1;
   write("STORE", mid - 60, 52, 38, { bold: true }); stamp(coinPicture(), mid + 60, 40, 1, 1.2); write(String(bank.coins), mid + 84, 50, 28, { bold: true, align: "left" });
@@ -3567,7 +3582,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 18; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 19; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored
@@ -3679,7 +3694,7 @@ const goMsg = q => ({ t: "go", run: net.run, down: q.down, w: Rules.whole(G), sa
 function hostStart() {
   net.run = 1 + Math.floor(Math.random() * 1e9); net.phase = "play"; net.menu = false; net.players.forEach(q => { if (q) { q.row = null; q.last = -1; q.down = 0; } });
   const saves = net.players.map(q => q && q.on ? savedOf(q.kind, net.age, net.trip) : null), picks = Math.max(0, ...saves.map(s => s ? s.wait : 0));
-  begin(Rules.newRun({ up: bank.up, kind: net.players[0].kind, role: "host", trip: net.trip, age: net.age, save: saves[0], picks })); tellRoster(); net.players.forEach(q => { if (q && q.link && q.on) post(q.link, goMsg(q)); });
+  begin(Rules.newRun({ up: bank.up, kind: net.players[0].kind, role: "host", size: net.players.filter(q => q && q.on).length, trip: net.trip, age: net.age, save: saves[0], picks })); tellRoster(); net.players.forEach(q => { if (q && q.link && q.on) post(q.link, goMsg(q)); });
 }
 function sendOut(i) { const q = net.players[i]; if (!q || !i) return; net.banned.push(q.key); net.players[i] = null; post(q.link, { t: "no", why: "out" }); setTimeout(() => { try { q.link.close(); } catch (e) { /* gone */ } }, 400); tellRoster(); }
 

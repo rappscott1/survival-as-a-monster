@@ -10,6 +10,7 @@ You are the monster. Townsfolk pour in from every side, and they keep getting be
 - **Skills:** tap the buttons on screen
 - **Level up:** collect gems, then pick one of three cards
 - **Super versions:** get a skill and its partner both to rank 6. They turn gold. In the second journey the first one you finish turns red and does something new, from the third on the first two
+- **Small groups:** with 1 to 3 players everybody starts with one or two building skills and levels up faster
 - **Golden foes and bosses:** beat one to open its treasure chest; everybody in the group wins upgrades
 - **Win:** beat the last boss, which arrives at 20:00
 - **Store:** spend coins on upgrades you keep

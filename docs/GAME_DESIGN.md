@@ -93,6 +93,8 @@ You can only fill half of what's available, so two Dragons in two runs can play 
 
 The store sells one more of each (Extra Pocket) after the first journey.
 
+**Small groups start with building skills [You].** With 1 or 2 players everybody gets two for free at rank 1: Catapult and Barricade (Bone Crypt for the Necromancer). With 3 players everybody gets one, by turns a Catapult or a Barricade. The Dwarf, who builds already, gets just the Catapult. They have their own slots, so nobody gives up a choice, and each can have one building more than usual. The group's size counts when the run starts. The numbers are `small` in `TUNE`. **[Numbers proposed]**
+
 ### The lottery
 
 On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on the left, new skills on the right [You].** Normally that is two upgrades and one new skill; about one time in six it is one upgrade and two new ones **[Proposed]**. Not enough of one sort? Then more of the other.
@@ -106,6 +108,7 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 - Each monster's must-haves start higher up in the deck too, and don't go back in quite as deep **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp; the Vampire's Blood Feast, Claws, Sharp Fangs, Bats and Creatures of the Night; the Witch's Frog Curse, Hex Bolts, Full Moon, Bubbling Brew, Secret Spice, Black Cat and Nine Lives. The list is `CORE` in the rules.
 - **Everybody has a special [You]:** a big attack with a wait, so being ready sooner matters to every monster. Dragon Dive, Death Wail, Powder Keg, Dynamite, Ground Stomp, Blood Feast and Frog Curse **[Proposed]**. The card says "YOUR SPECIAL". It is in the first lottery. Refuse it, and it goes down the deck like any other card. It counts as a must-have, and so does Quick Recharge for everybody; once you have the special, a missing Quick Recharge is offered like a missing must-have partner. The list is `SPECIAL` in the rules.
 - **Partners come up soon [You]:** take a skill, and its missing partner (Brood Bond for the egg, for example) moves to the top of the deck of new skills. The other way round, a new active whose partner you already have often moves up too.
+- **A pair waits for you to spread out [You]:** from the second journey on, once a skill and its partner are both at rank 3, neither comes up as a card until you have 3 actives and 3 passives (free building skills don't count). They only do when there is nothing else to offer. Chests leave the pair alone too and give a bit more damage if they have nothing else to improve. This is `hold` in `TUNE`. Without it a well-equipped Dwarf had his crimson towers at 2:30, and the rest of the run was too easy.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
 **Fairness rules [Proposed]:**
@@ -119,6 +122,7 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 
 - Each level gives back 15% of your max health, and adds 3% of your starting max health and 3% damage **[You, numbers proposed]**
 - About 7 levels in the first 3.5 minutes, and about 35 in a full run
+- **Small groups level faster [You, numbers proposed]:** a level costs 60% of the gems alone, 68% with 2 players and 75% with 3, because they have more slots to fill
 - Ten full slots at rank 6 would take 59 picks. Even a winning run can't max everything.
 - Every active is **paired** with one passive. When both reach rank 6, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold. From the second journey on, the first ones you finish turn **crimson** and do something new instead: one for each player in the second journey, two in the third. The rest turn gold. **[You]**
 
@@ -528,6 +532,7 @@ The bot plays whole careers from an empty store. It first beats the King's Canno
 - **Each player has their own camera.**
 - **Going down:** a fallen monster leaves a grave. A teammate standing on it for 5 s revives them at half health. Each later fall takes 3 s longer. The run ends when everyone is down.
 - **Scaling:** each extra player adds 75% more foes, the same rate as the platformer, so 5 players face 4 times as many. Past 400 live foes, the rest becomes extra health.
+- **Foes fit the size of the group [You, numbers proposed]:** a big group covers for each other, so between 3:00 and 18:00 its foes slowly get tougher: up to 15% more health and 25% harder hits for 4 players, 30% and 50% for 5. For 1 to 3 players foes have 5% to 10% less health and hit 15% to 20% softer. The last boss is not affected. The numbers are `party` in `TUNE`.
 - **No pausing:** the pause button opens a small menu with the code and the players while the game goes on.
 - **Splitting up:** foes spawn around every player, so a scattered team is naturally in more danger.
 

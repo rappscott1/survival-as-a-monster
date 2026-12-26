@@ -128,6 +128,10 @@ From an empty store, the Necromancer needs 0.7 to 2.0 hours to beat him and 2 of
 
 Afterwards the Zeppelin got about a tenth more health and hits a tenth harder. With a store at level 4, bots that start in the last age beat the old one in 17 of 26 meetings, and a version a bit stronger than the present one in 13 of 26. Groups of three (Dragon, Evil Dwarf, Necromancer) with a store one level higher, tried once for each journey before the last changes, won all four fights in 1:25 to 3:45. Journeys 1 and 2 play exactly as before.
 
+**After the first group of five in journey 3 [You]:** nothing threatened them until the Zeppelin, which then beat them. Bot groups of five showed the same in that version: with a store worth 1,500 coins nobody fell once, and the first crimson came between 2:25 and 5:50. So crimsons now wait (see the lottery in GAME_DESIGN.md), foes get tougher for big groups, and the Zeppelin has 32,000 health instead of 42,000 and hits a fifth softer. Every last boss now starts to hit harder after 4 minutes instead of 3, and does so more slowly.
+
+**One fresh start for everybody [You]:** with this version, whoever had bought upgrades finds the store empty again and has 350 coins. Journeys beaten stay beaten. It happens once per device, and the old save is kept in the browser under the same name with `Before` at the end.
+
 In the tables for journey 2, hours are counted from its start. Won fights took 1 to 5 minutes. The Dwarf has it easiest, the Ogre takes longest.
 
 The bot dodges well, so players probably need a little longer. Groups have only been tried with a well-filled store (level 4 or 5): they won all 6 games, in about 1:05 to 1:25.
@@ -138,7 +142,7 @@ The bot dodges well, so players probably need a little longer. Groups have only 
 
 **Journeys 1 and 2: an age is equally hard in both**, except at the start (see below). Cavalry foes are as strong in journey 2 as in journey 1. What changes is you: you've had 8 minutes to grow by then, not 12.
 
-**From journey 3 on, a journey starts less than a whole age harder than the one before. [Proposed]** With a whole age each time, players in journeys 4 to 6 died in the first 5 minutes, whatever they had bought. The numbers are `later` in `TUNE`. In journeys 3 and 4 foes also hit softer at the start, by 40% and 45%, and reach full strength at 14:00 (`young`), because the Warlord's riders and the musketeers come before you have grown.
+**From journey 3 on, a journey starts less than a whole age harder than the one before. [Proposed]** With a whole age each time, players in journeys 4 to 6 died in the first 5 minutes, whatever they had bought. The numbers are `later` in `TUNE`. In journeys 3, 4 and 5 foes also hit softer at the start, by 55%, 52% and 20%, and reach full strength at 14:00 (`young`), because the Warlord's riders and the musketeers come before you have grown.
 
 I tried this on a copy of the game with 4-minute ages and starts from nothing. There were 4 to 6 bot runs for each monster, without the new bosses, so these are rough:
 

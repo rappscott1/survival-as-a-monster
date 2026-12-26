@@ -40,7 +40,7 @@ function steer(G) {
   const p = G.p, v = R.walkSpeed(G); let best = -1e9, go = { x: 0, y: 0 };
   const foes = G.foes.filter(f => !R.FOES[f.kind].pass && !(f.fall > 0) && Math.abs(f.x - p.x) < 260 && Math.abs(f.y - p.y) < 260);
   const boss = G.boss && Math.hypot(G.boss.x - p.x, G.boss.y - p.y) < 700 ? G.boss : null, prey = boss || R.closest(G, p.x, p.y), reach = REACH[G.kind]; // stay just close enough to hit them
-  const grave = G.mates.find(q => q.down), home = G.kind === "dwarf" ? G.brood.filter(b => b.type === "tower" || b.type === "flak").sort((a, b) => b.id - a.id)[0] : null; // stay close to your newest tower
+  const grave = G.mates.find(q => q.down), home = G.kind === "dwarf" ? G.brood.filter(b => b.type === "tower" || b.type === "flak").sort((a, b) => b.id - a.id)[0] : G.gifts && G.gifts.length && G.town && G.town.n > 1 ? { x: G.town.tx, y: G.town.ty } : null; // stay close to your newest tower, or in a small party to the town
   const loot = G.drops.map(d => [d, Math.hypot(d.x - p.x, d.y - p.y)]).filter(d => d[1] < 520);
   const gems = G.drops.reduce((n, d) => n + (d.kind === "gem" ? d.n : 0), 0), hurt = 1 - p.hp / p.max;
   const want = { coin: 30, heart: hurt > 0.15 ? 25 + hurt * 60 : 0, magnet: Math.min(50, gems * 0.6) }; // things to find, and how much it wants them now
@@ -81,7 +81,7 @@ function thumbs(G) { // which buttons to press
   return R.buttons(G).map(id => id === "egg" ? clear : id === "skel" || id === "golem" || id === "creature" ? true : id === "tower" ? some >= 2 && stays(id) : R.KIN[id] && R.KIN[id].base ? some >= 2 && stays(id) : id === "bones" || id === "traps" ? near >= 3 : id === "dyna" || id === "keg" ? some >= 5 : id === "wail" || id === "feast" || id === "frog" || id === "charm" ? near >= 3 || some >= 7 : id === "dive" ? G.foes.filter(f => Math.hypot(f.x - p.x - Math.cos(p.look) * 235, f.y - p.y - Math.sin(p.look) * 235) < 100).length >= 4 : id === "overload" ? some >= 6 : id === "pack" ? built.length > 1 && built.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 230) : near >= 4);
 }
 function playTeam(seed, up) { // every player has their own copy of the game, like on real devices
-  const all = [R.newRun({ seed, up, kind: team[0], role: "host", trip, age: from })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
+  const all = [R.newRun({ seed, up, kind: team[0], role: "host", size: team.length, trip, age: from })], line = []; let s = seed * 7919 + 1, seq = 0, now = 0;
   const rand = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, copy = o => o instanceof ArrayBuffer ? o : JSON.parse(JSON.stringify(o));
   const w = copy(R.whole(all[0])), lastAt = {}, bytes = { mail: 0, rows: 0, foes: 0 }, moves = team.map(() => ({ x: 0, y: 0 })), off = [];
   for (let i = 1; i < team.length; i++) all.push(R.joinRun(w, { up, kind: team[i], me: i }));
