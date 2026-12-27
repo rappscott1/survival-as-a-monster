@@ -11,6 +11,7 @@
 //   --from 2          start in a later age of that journey, 1 to 4. Times then count from the start of that age
 //   --beaten 1        the player has beaten so many journeys: more to buy
 //   --tune file.js    first run this file, which changes numbers: T.eraTime = 200 (T = TUNE, R = Rules)
+//   --wallet 1000     so many coins to buy skill slots with during a run
 //   --page other.html  test another copy,  --jobs 4  use fewer processor cores,  --limit 10  stop runs after 10 minutes
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -31,6 +32,7 @@ const LIKES = { dragon: ["balls", "breath", "dive", "power", "egg", "nest", "cat
   witch: ["hex", "frog", "power", "brew", "cat", "cauldron", "moon", "quick", "spice", "lives", "pumpkin", "warts", "health", "broom", "catapult", "walk", "regen", "balls"] };
 const REACH = { ogre: 62, necro: 66, dwarf: 62, sci: 82, dragon: 95, vamp: 62, witch: 120 }; // how close to a foe it likes to be
 function pick(G, rand) {
+  if (!R.SKILLS[G.choices[0]]) { const o = G.choices[0] === "slot" && R.slotOffer(G); if (G.wallet === undefined) G.wallet = +opt("wallet", 0); if (o && G.wallet >= o.price) { G.wallet -= o.price; return 0; } return G.choices.length - 1; } // everything is learned: buy a slot, or else a bit more damage
   if (picks === "random") return Math.floor(rand() * G.choices.length);
   const like = id => { const i = LIKES[G.kind].indexOf(id), mate = picks === "pairs" && (R.PAIRS[id] ? R.rank(G, R.PAIRS[id][0]) : Math.max(0, ...G.actives.filter(a => R.PAIRS[a][0] === id).map(a => R.rank(G, a)))); if (picks === "broad") return (i < 0 ? 60 : i) + R.rank(G, id) * 6; return (i < 0 ? 99 : i) - (mate ? 100 + mate + R.rank(G, id) : 0); };
   return G.choices.map((id, i) => [like(id), i]).sort((a, b) => a[0] - b[0])[0][1];

@@ -61,6 +61,8 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   siege: [0.5, 0.16, 105], // every blow of a golden foe or the boss of an age takes this part of a wall, and of another building, up to this far away
   lull: [12, 0.2, 3],  // then it's quiet for this many seconds: this many of the normal number of foes, and you build and repair this many times as fast
   fortHit: 0.04,       // each of those steps makes the buildings hit this much harder
+  home: { soup: 0.003, junior: 0.03, gap: [4, 20], boss: 0.5 }, // healing while you're in the town (camp, fort or castle), as a part of your max health every second: for each level of Hot Soup, and for a junior, who has far fewer store upgrades than the strongest friend. gap: it starts with more than so many levels behind, and is complete so many levels later. boss: only this part of it while a boss is alive
+  purse: 5, // coins you can take instead of a card, once everything you have is at full rank
   fortMend: [0.0025, 0.5], // while somebody is in the town, all of its buildings get this part of their health back every second, once more for each of those steps. More monsters: faster. The last number: only this part of it while a boss is alive
   raid: { first: 5, gap: [6, 5], each: 0.17, most: 4, far: 1500, hit: 9, boom: 58, r: 12, life: 1.7, rock: [0.32, 0.16], bomb: [0.045, 0.022], shot: [0.01, 0.005], blow: [0.3, 0.1], small: [0.45, 0.65, 0.8, 0.95, 1], trip: 0.6 }, // while the boss of an age or a last boss is alive, burning rocks fall on the town: seconds between two showers, rocks for each building, and what a rock, a bomb and a bullet of a last boss, and its own body take of a wall and of another building. Always the same part, so standing in the town to repair it is never what breaks it. Less for 1 to 4 players, and in the first journey
   fortMagnet: [0, 70, 120, 180], // and gems fly to you from this much further while you stand in it
@@ -450,6 +452,7 @@ const STORE = { // upgrades you keep forever. page: 0 = basic, 1 = advanced, 2 =
   haste:    { page: 0, name: "Haste", base: 8, say: "Skills are ready 4% sooner" },
   magnet:   { page: 0, name: "Magnet", base: 8, say: "Gems fly to you from 15% further" },
   shove:    { page: 0, name: "Shove", base: 8, say: "Hits push foes back 8% more" },
+  soup:     { page: 0, name: "Hot Soup", base: 8, say: "In your town, heal 0.3% of your health every second" },
   regen:    { page: 1, name: "Regeneration", base: 15, say: "Heal 0.3 health every second" },
   growth:   { page: 1, name: "Growth", base: 15, say: "Gems count for 4% more" },
   greed:    { page: 1, name: "Greed", base: 15, say: "5% more coins" },
@@ -471,7 +474,7 @@ const STORE = { // upgrades you keep forever. page: 0 = basic, 1 = advanced, 2 =
   m_witch:  { page: 2, name: "Witch Mastery", of: "witch", base: 30, say: "Hex Bolts and your cat hit 14% harder" },
   k_vamp:   { page: 3, name: "The Vampire", base: 150, most: 1, say: "A new monster to play: fast, hits hard, and cheats death" },
   k_witch:  { page: 3, name: "The Witch", base: 150, most: 1, say: "A new monster to play: frogs, a black cat and strong spells" },
-  pocket:   { page: 3, name: "Extra Pocket", base: 150, most: 2, say: "1 more place for a skill. The next level: for a passive" },
+  pocket:   { page: 3, name: "Extra Pocket", base: 150, most: 4, price: [150, 300, 450, 600], say: "1 more place: for an active, then a passive, and both once more" },
   slayer:   { page: 3, name: "Boss Slayer", base: 25, say: "Hit bosses and golden foes 8% harder" },
   nose:     { page: 3, name: "Treasure Nose", base: 25, say: "20% more coins in every chest" },
   bounty:   { page: 3, name: "Bounty", base: 60, most: 3, say: "1 more upgrade in the chests of bosses" },
@@ -479,7 +482,7 @@ const STORE = { // upgrades you keep forever. page: 0 = basic, 1 = advanced, 2 =
   entrance: { page: 3, name: "Big Entrance", base: 60, most: 3, say: "Start with your special attack, one rank higher per level" }
 };
 const mostOf = (id, beaten) => { const s = STORE[id]; return s.page < 2 ? 5 + 2 * beaten : s.page > 2 && !beaten ? 0 : s.most || 5; }; // how many levels you can buy after beating so many journeys
-const priceOf = (id, have, beaten = 0) => have >= Math.min(PRICE.length, mostOf(id, beaten)) ? null : STORE[id].base * PRICE[have];
+const priceOf = (id, have, beaten = 0) => have >= Math.min(PRICE.length, mostOf(id, beaten)) ? null : STORE[id].price ? STORE[id].price[have] : STORE[id].base * PRICE[have];
 
 /* ---- 1b. helpers ---- */
 function dice(seed) { // repeatable random numbers from 0 to 1
@@ -532,7 +535,7 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
     coins: 0, kills: 0, nextCoin: 0, toSpawn: 0, surge: 1, surgeAt: 0, scare: -99, // surge = how many times the normal number of foes come, because the group is strong
     nextMob: TUNE.mobGap,
     town: null, lull: 0, crew: 0, raid: 0, raidAt: 0, raidMost: 0, raidTold: false, fellAt: 0, towns: [], bellAt: 0, // from the second journey on: every camp, fort and castle
-    fort: 0, forts: 0, fortTold: 0, fortAt: 0, // the camp, fort or castle you stand in: 0 to 3, and how many buildings it has
+    cozy: 0, cozyAt: 0, cozyTold: false, fort: 0, forts: 0, fortTold: 0, fortAt: 0, // the camp, fort or castle you stand in: 0 to 3, and how many buildings it has
     breath: null, id: 1, over: false, rage: 0, bonus: 0, // bonus = chest upgrades you missed by starting later. You get them after your first cards
     by: "", mark: null, cloud: 0, noCloud: 0, again: null, base: {}, towers: 0, rerolls: 0, wind: 0, extra: 0, // by = who does the damage right now: you, "kin" (your helpers) or "friend"
     fx: [] // things that happened, for drawing and sound
@@ -564,10 +567,12 @@ const kinHit = G => damage(G) * (1 + 0.08 * up(G, "fury")), kinHealth = G => 1 +
 const last = G => 1 + 0.08 * up(G, "lasting");
 const heavy = G => 1 + 0.08 * rank(G, "hands");
 const area = G => (1 + (G.base.cauldron || 0)) * (1 + 0.05 * up(G, "reach")) * (1 + 0.04 * rank(G, "scope"));
-const slots = (G, kind) => TUNE.slots + (up(G, "pocket") > (kind === "A" ? 0 : 1) ? 1 : 0) + (kind === "A" ? G.gifts.length : 0), topLevel = G => G.trip > 0 ? TUNE.crimsonTop : TUNE.topLevel;
+const slots = (G, kind) => TUNE.slots + Math.floor((up(G, "pocket") + (kind === "A" ? 1 : 0)) / 2) + (kind === "A" ? G.gifts.length : 0), topLevel = G => G.trip > 0 ? TUNE.crimsonTop : TUNE.topLevel;
 const tough = f => !!(f.elite || FOES[f.kind].heavy || FOES[f.kind].air || f.kind === "robot"); // machines, flyers and golden foes
 const wait = G => (1 - (G.base.coil || 0)) * (1 - 0.04 * up(G, "haste")) * (1 - 0.05 * rank(G, "quick"));
 const walkSpeed = G => MONSTERS[G.kind].speed * (1 + 0.03 * up(G, "swift")) * (1 + 0.05 * rank(G, "walk"));
+const clout = G => Object.keys(G.up).reduce((n, id) => { const s = STORE[id]; return n + (s && s.page < 3 && (!s.of || s.of === G.kind) ? G.up[id] || 0 : 0); }, 0); // how many store upgrades you play with
+const junior = G => { const [from, all] = TUNE.home.gap; return Math.max(0, Math.min(1, (Math.max(0, ...G.mates.filter(q => !q.away).map(q => q.clout || 0)) - clout(G) - from) / all)); }; // 0 = as strong as your friends, 1 = far behind the strongest one
 const healing = G => (G.base.crypt || 0) + 0.3 * up(G, "regen") + 0.1 * rank(G, "regen");
 const magnet = G => TUNE.magnet * (1 + 0.15 * up(G, "magnet")) + TUNE.fortMagnet[G.fort];
 function madness(G) { // how many of the normal number of foes come right now
@@ -594,6 +599,11 @@ function goSuper(G, id) { // both halves of the pair are at full rank
   if (GIANT[id]) for (const b of G.brood) if (b.type === id) { const [size, hp] = GIANT[id]; b.size = size; b.r = KIN[id].r * size; b.hp *= hp; b.max *= hp; } // the one you have grows
 }
 const GIANT = { golem: [1.5, 2], creature: [1.35, 1.6], steamer: [1.35, 1.8], cat: [1.6, 2] }; // super version: how big, and how much more health
+function slotOffer(G) { // the next Extra Pocket, for sale in the middle of a run. null = you have them all, or nothing would fit in it
+  const have = up(G, "pocket"), price = priceOf("pocket", have, 1), kind = have % 2 ? "P" : "A"; if (price === null) return null;
+  const more = Object.keys(SKILLS).some(id => { const s = SKILLS[id]; return s.kind === kind && may(G.kind, id) && !rank(G, id) && !(s.button && buttons(G).length >= 5) && (!s.needs || [].concat(s.needs).some(q => rank(G, q) > 0)); });
+  return more ? { price, kind } : null;
+}
 function canLearn(G) {
   return Object.keys(SKILLS).filter(id => {
     const s = SKILLS[id], r = rank(G, id); if (!may(G.kind, id)) return false;
@@ -624,13 +634,13 @@ function deal(G, not = []) { // 3 cards: upgrades on the left, new skills on the
   if (!G.lotteries) for (const id of [SPECIAL[G.kind], ...pool.filter(id => SKILLS[id].first)]) if (pool.includes(id) && !rank(G, id) && !fresh.includes(id) && !not.includes(id) && fresh.length < 2) fresh.push(id); // your special, and the egg, the sword or the pickaxe are in your first lottery
   draw(D.up, up, Math.min(room(), G.rand() < TUNE.twoNew ? 1 : 2)); if (!up.length && room() > 0) draw(D.up, up, 1, false, true); draw(D.fresh, fresh, room()); draw(D.up, up, room()); // always an upgrade, if there is one. Not enough of one sort? Then more of the other
   draw(D.up, up, room(), false, true); if (not.length) { draw(D.fresh, fresh, room(), true); draw(D.up, up, room(), true, true); } // only when nothing else is left
-  const cards = [...up, ...fresh]; if (!cards.length) cards.push("rage"); // everything is learned
+  const cards = [...up, ...fresh]; if (!cards.length) cards.push(...(slotOffer(G) ? ["slot"] : []), "coins", "rage"); // everything is learned: buy one more place, take a few coins, or hit a bit harder
   G.lotteries++; G.waiting--; G.choices = cards;
   G.fx.push(["level", G.p.x, G.p.y]);
 }
 function shelve(G, cards, took) { // after a choice: where every card goes back in
   const D = G.deck; for (const id of cards) {
-    if (id === "rage") continue; const like = often(G, id) > 1 ? 0.15 : 0; // must-haves and pairs not quite as deep
+    if (!SKILLS[id]) continue; const like = often(G, id) > 1 ? 0.15 : 0; // must-haves and pairs not quite as deep
     if (id === took) { if (rank(G, id) < TUNE.maxRank) putBack(G, D.up, id, 0.8 - like, 1 - like); D.fresh = D.fresh.filter(q => q !== id); }
     else if (rank(G, id)) putBack(G, D.up, id, 0.15, 0.7); // an upgrade you didn't take may come back sooner
     else putBack(G, D.fresh, id, 0.85 - like, 1 - like); // you didn't want it: first you see most of the others
@@ -639,7 +649,7 @@ function shelve(G, cards, took) { // after a choice: where every card goes back 
   if (took && rank(G, took) === 1) for (const id of [...D.fresh]) if (PAIRS[took] && PAIRS[took][0] === id || took === SPECIAL[G.kind] && id === "quick" || PAIRS[id] && PAIRS[id][0] === took && G.rand() < 0.5) putBack(G, D.fresh, id, 0, 0.12); // its partner comes up soon
 }
 function reroll(G) { // Second Thoughts: three other cards
-  if (!G.choices || G.rerolls < 1) return false; const was = G.choices;
+  if (!G.choices || G.rerolls < 1 || !SKILLS[G.choices[0]]) return false; const was = G.choices;
   G.rerolls--; shelve(G, was); G.waiting++; deal(G, was); return true;
 }
 const chestUps = elites => { let n = 0; for (let i = 1; i <= elites; i++) n += TUNE.elite.ups[i % 3 ? 0 : 1]; return n; }; // what so many golden foes had in their chests
@@ -649,7 +659,8 @@ function giveBonus(G) {
 }
 function choose(G, i) {
   const id = G.choices && G.choices[i]; if (!id) return false;
-  const cards = G.choices; if (id === "rage") G.rage++; else learn(G, id); shelve(G, cards, id);
+  if (id === "slot") { G.up.pocket = up(G, "pocket") + 1; G.choices = null; G.waiting++; G.fx.push(["slot", G.p.x, G.p.y]); deal(G); return true; } // whoever calls this has taken the money. You choose the new skill right away
+  const cards = G.choices; if (id === "rage") G.rage++; else if (id === "coins") gainCoins(G, TUNE.purse, G.p.x, G.p.y); else learn(G, id); shelve(G, cards, id);
   G.choices = null; G.fx.push(["learn", G.p.x, G.p.y, id]);
   if (G.waiting > 0) deal(G); else if (G.bonus) giveBonus(G);
   return true;
@@ -1558,6 +1569,8 @@ function workTowns(G, dt) {
 function myFort(G) { // what the town does for you while you're in it. A Walking Fortress is a town around you
   const p = G.p, t = G.town, walking = sup(G, "pack") && !p.down ? fortAt(G, p.x, p.y) : 0; G.forts = walking; G.fort = fortStep(G, walking);
   if (t && !p.down && t.lv >= G.fort && Math.hypot(p.x - t.tx, p.y - t.ty) < TUNE.ring + 20) { G.fort = t.lv; G.forts = t.n; }
+  const T = TUNE.home, less = junior(G); G.cozy = G.fort && !p.down ? (T.soup * up(G, "soup") + T.junior * less) * (G.raid ? T.boss : 1) : 0;
+  if (G.cozy && p.hp < p.max - 1 && G.t >= G.cozyAt) { G.cozyAt = G.t + 1; G.fx.push(["cozy", p.x, p.y, less > 0.2 && !G.cozyTold ? 1 : 0]); if (less > 0.2) G.cozyTold = true; }
   const lv = Math.max(t ? t.lv : 0, G.fort); if (lv >= G.fortTold && lv) G.fortAt = G.t; if (lv > G.fortTold) { G.fortTold = lv; G.fx.push(["fort", p.x, p.y, lv]); } else if (lv < G.fortTold && G.t > G.fortAt + 20) G.fortTold = lv;
 }
 function helped(G, type, o) { // how much the best building of this sort helps this spot. Friends' buildings count, and two of a sort don't add up
@@ -1890,7 +1903,7 @@ function step(G, input) {
     let { x, y } = input; if (p.mist > 0) drift(G, dt); if (p.broom) { ride2(G, input, dt); x = y = 0; } else if (p.fly) { fly(G, input, dt); x = y = 0; } else if (p.rush) { charge(G, input, dt); x = y = 0; } const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
     p.moving = d > 0.08 || !!p.rush || !!p.fly || !!p.broom;
     if (d > 0.08) { const v = walkSpeed(G) * (p.mist > 0 ? 1.4 : 1); walk(G, p, x * v * dt, y * v * dt, 13); p.step += dt * 12; p.look = Math.atan2(y, x); if (Math.abs(x) > 0.1) p.face = x > 0 ? 1 : -1; }
-    p.hp = Math.min(p.max, p.hp + healing(G) * dt);
+    p.hp = Math.min(p.max, p.hp + (healing(G) + p.max * G.cozy) * dt);
   }
   moveMates(G, dt);
   G.here = [p, ...G.mates].filter(q => !q.down && !q.away); if (!G.here.length) G.here = [p];
@@ -1929,14 +1942,14 @@ function moveMates(G, dt) {
 function row(G) { // where I am and how I'm doing
   const p = G.p, v = p.fly ? HOP.speed : p.broom ? BROOM : p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
   return [G.me, R0(p.x), R0(p.y), R0(Math.cos(p.look) * v), R0(Math.sin(p.look) * v), R2(p.look), p.face, p.moving ? 1 : 0, Math.ceil(p.hp), R0(p.max), p.down ? 1 : 0, R2(p.rev), p.safe > 0 ? 1 : 0, p.brave > 0 ? 1 : 0, G.level,
-    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, (b.shoots ? 1 : 0) + (b.cr ? 2 : 0) + (b.in ? 4 : 0), b.rank || 0, b.lv || 1]), R0(G.cloud), p.fly || p.broom ? 1 : p.rush && p.rush.ball ? 1 + R2(p.rush.ball) : 0, p.mist > 0 ? 1 : 0];
+    G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, (b.shoots ? 1 : 0) + (b.cr ? 2 : 0) + (b.in ? 4 : 0), b.rank || 0, b.lv || 1]), R0(G.cloud), p.fly || p.broom ? 1 : p.rush && p.rush.ball ? 1 + R2(p.rush.ball) : 0, p.mist > 0 ? 1 : 0, clout(G)];
 }
 function hearRow(G, r) {
   const q = G.mates.find(q => q.slot === r[0]); if (!q) return;
   [, q.nx, q.ny, q.vx, q.vy, q.look, q.face, q.moving, q.hp, q.max, q.down, q.rev, q.safe, q.brave, q.level] = r; q.down = !!q.down; q.moving = !!q.moving;
   if (!q.seen || Math.hypot(q.nx - q.x, q.ny - q.y) > 220) { q.x = q.nx; q.y = q.ny; } q.seen = true; q.away = false; if (q.down) q.breath = null;
   const was = new Map(q.brood.map(b => [b.id, b]));
-  q.cloud = r[16] || 0; q.fly = r[17] === 1; q.ball = r[17] > 1 ? r[17] - 1 : 0; q.mist = r[18] ? 1 : 0;
+  q.cloud = r[16] || 0; q.fly = r[17] === 1; q.ball = r[17] > 1 ? r[17] - 1 : 0; q.mist = r[18] ? 1 : 0; q.clout = +r[19] || 0;
   q.brood = r[15].map(([id, kind, x, y, size, hp, face, a, k, shoots, rank, lv]) => {
     const type = KINDS[kind], wall = type === "wall" || type === "bones", b = was.get(id) || { id, x, y, step: 0, puff: 0, show: true, flash: 0, a: 0 };
     return Object.assign(b, { type, nx: x, ny: y, egg: type === "egg", age: type === "egg" ? k : 9, hatch: 1, size: wall ? 1 : size, half: wall ? size : 0, r: type === "baby" ? 10 * size : KIN[type].r * (wall ? 1 : size), hp, max: 1, face, on: k === 1, shoots: !!(shoots & 1), cr: !!(shoots & 2), in: !!(shoots & 4), rank, lv }, a < 9 ? { a, puff: 0.2 } : null, wall ? { a: k } : null);
@@ -2022,7 +2035,7 @@ function snapshot(G) {
 }
 function tidySave(kind, age, s) { // only what this version of the game knows and allows. null = nothing we can use
   if (!s || typeof s !== "object" || !MONSTERS[kind] || !Array.isArray(s.skills)) return null;
-  const old = !s.top, num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : lo)), seen = new Set(), skills = [], gifts = [...new Set(Array.isArray(s.gifts) ? s.gifts : [])].filter(id => ["catapult", "wall", "crypt"].includes(id) && may(kind, id) && s.skills.some(q => Array.isArray(q) && q[0] === id)), room = { A: TUNE.slots + 1 + gifts.length, P: TUNE.slots + 1 };
+  const old = !s.top, num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : lo)), seen = new Set(), skills = [], gifts = [...new Set(Array.isArray(s.gifts) ? s.gifts : [])].filter(id => ["catapult", "wall", "crypt"].includes(id) && may(kind, id) && s.skills.some(q => Array.isArray(q) && q[0] === id)), room = { A: TUNE.slots + 2 + gifts.length, P: TUNE.slots + 2 };
   for (const q of s.skills) { const id = Array.isArray(q) ? String(q[0]) : "", k = Object.hasOwn(SKILLS, id) && SKILLS[id]; if (!k || !may(kind, id) || seen.has(id) || !room[k.kind]) continue; seen.add(id); room[k.kind]--; skills.push([id, Math.round(num(old && q[1] >= 6 ? TUNE.maxRank : q[1], 1, TUNE.maxRank)), q[2] === 2 ? 2 : q[2] ? 1 : 0]); } // old = from when 6 was the highest rank
   if (old) for (const q of skills) { const has = id => id && skills.some(o => o[0] === id && o[1] >= TUNE.maxRank); if (!q[2] && PAIRS[q[0]] && has(q[0]) && has(BEFORE[q[0]])) q[2] = 2; }
   if (!skills.some(q => SKILLS[q[0]].kind === "A")) return null;
@@ -2043,7 +2056,7 @@ function settle(G, kin) { // the buildings and the helpers, all in good health
   }
 }
 
-return { menders, turnFrogs, isFrog, BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, redMost, redsLeft, willRed, titleOf, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { slotOffer, junior, menders, turnFrogs, isFrog, BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, redMost, redsLeft, willRed, titleOf, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -2097,7 +2110,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 31; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 32; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -2869,6 +2882,9 @@ const ICONS = { // small drawings about 40 wide, for cards, slots and buttons
   buffet: () => { pencil([[-17, 13], [-14, -13], [3, -17], [0, -5], [8, -5], [2, 3], [7, 7]], { close: true, fill: "#f3c46b", seed: 54 }); for (const y of [-10, 0, 10]) pencil([[11, y], [20, y - 3]], { w: 2.6, seed: 55 + y }); },
   balls: () => { for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; ring(Math.cos(a) * 13, Math.sin(a) * 13, 5.5, { fill: FIRE, col: RED, w: 2, seed: 56 + i }); } },
   health: () => pencil([[0, 15], [-16, -2], [-13, -13], [-5, -13], [0, -6], [5, -13], [13, -13], [16, -2]], { close: true, fill: "#e8604f", seed: 60 }),
+  soup: () => { for (const x of [-7, 1, 9]) pencil([[x, -7], [x - 3, -11], [x + 2, -15], [x - 1, -19]], { w: 2.2, col: SOFT, seed: 940 + x, amp: 0.6 }); pencil([[-17, -3], [17, -3], [13, 10], [6, 15], [-6, 15], [-13, 10]], { close: true, fill: "#c98d5b", seed: 944 }); pencil([[-14, -2], [14, -2], [9, 3], [-9, 3]], { close: true, w: 2, fill: "#e0913a", seed: 945 }); },
+  slot: () => ICONS.pocket(),
+  coins: () => { for (const [x, y] of [[-8, 8], [8, 8], [0, -6]]) { ring(x, y, 10, { fill: "#f6c945", col: "#8a6412", seed: 946 + x, w: 2.6 }); pencil([[x, y - 4], [x, y + 4]], { w: 2.6, col: "#8a6412", amp: 0.4 }); } },
   regen: () => { pencil([[0, 15], [-16, -2], [-13, -13], [-5, -13], [0, -6], [5, -13], [13, -13], [16, -2]], { close: true, fill: "#bfe0a3", seed: 61 }); pencil([[0, -5], [0, 8]], { w: 4, seed: 62, amp: 0.5 }); pencil([[-7, 1], [7, 1]], { w: 4, seed: 63, amp: 0.5 }); },
   walk: () => { pencil([[-9, -15], [2, -15], [3, 1], [16, 6], [16, 13], [-10, 13]], { close: true, fill: "#c98d5b", seed: 64 }); for (const y of [-6, 3]) pencil([[-21, y], [-13, y]], { w: 2.4, seed: 65 + y }); },
   power: () => pencil([[4, -18], [-12, 3], [-1, 3], [-5, 18], [13, -5], [1, -5]], { close: true, fill: "#f6c945", seed: 66 }),
@@ -3193,6 +3209,8 @@ function happen(e) { // the rules tell us what happened
   if (k === "titan") { bit({ k: "text", x, y: y - 90, vy: -20, life: 1.2, say: "IRON TITAN!", col: RED }); if (!farAway(x, y)) shake = 0.3; }
   if (k === "zap") bit({ k: "bolt", p: [x + rnd(x) * 60, y - 260, x, y], life: 0.25 });
   if (k === "chain") bit({ k: "bolt", p: e.slice(1), life: 0.45 });
+  if (k === "cozy") { bit({ k: "text", x: x + rnd(x + time) * 30, y: y - 40, vy: -30, life: 0.8, say: "+", col: "#4f8a35" }); if (a && !banner) banner = { t: 0.4, small: "Your town heals you faster, because your friends are stronger" }; }
+  if (k === "slot") for (let i = 0; i < 12; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.524) * 150, vy: Math.sin(i * 0.524) * 150, life: 0.7 });
   if (k === "mend") bit({ k: "text", x, y: y - 34, vy: -30, life: 0.5, say: "+", col: "#4f8a35" });
   if (k === "raise" || k === "build" || k === "fall") for (let i = 0; i < 6; i++) bit({ k: "smoke", dust: true, x, y: y + 12, vx: Math.cos(i) * 80, vy: Math.sin(i) * 50 - 10, life: 0.4 });
   if (k === "better") { bit({ k: "text", x, y: y - 58, vy: -26, life: 1.2, say: a >= Rules.topLevel(G) ? "Top level!" : "Level " + a, col: "#a87408" }); for (let i = 0; i < 8; i++) bit({ k: "star", x, y: y - 8, vx: Math.cos(i * 0.785) * 90, vy: Math.sin(i * 0.785) * 90, life: 0.5 }); }
@@ -3562,7 +3580,7 @@ function drawStore() {
     button("", x, y, w, h, () => { if (!can) return sound("nope"); bank.coins -= cost; bank.up[id] = have + 1; save(); sound("buy"); }, { fill: can ? undefined : "#ebe3d2" });
     icon(id, left + 32, y - 32 * u, 0.95 * u); write(s.name, left + 62, y - 28 * u, 19, { bold: true, align: "left", max: w - 74 }); wrap(s.say, x, y + 5 * u + (tight ? 2 : 0), 14, w - 24, { col: SOFT });
     for (let k = 0; k < most; k++) box(left + 16 + k * gap, y + 40 * u, gap - 6, 11, { fill: k < have ? GOLD : PAPER, w: 1.8, amp: 1, seed: 160 + k });
-    if (cost === null) write(s.page > 2 && !bank.beaten ? "LOCKED" : "ALL DONE", x + w / 2 - 14, y + 40 * u + 12, 16, { bold: true, align: "right", col: "#6d8f45" }); else { write(String(cost), x + w / 2 - 14, y + 40 * u + 13, 20, { bold: true, align: "right", col: can ? INK : RED }); stamp(coinPicture(), x + w / 2 - 66, y + 40 * u + 6, 1, 0.8); }
+    if (cost === null) write(s.page > 2 && !bank.beaten ? "LOCKED" : "ALL DONE", x + w / 2 - 14, y + 40 * u + 12, 16, { bold: true, align: "right", col: "#6d8f45" }); else { write(String(cost), x + w / 2 - 14, y + 40 * u + 13, 20, { bold: true, align: "right", col: can ? INK : RED }); stamp(coinPicture(), x + w / 2 - (cost > 99 ? 74 : 66), y + 40 * u + 6, 1, 0.8); }
   });
   if (net) button("BACK TO THE GROUP", mid, 596, 330, 52, () => { state = "group"; });
   else { button("BACK", mid - 125, 596, 200, 52, () => { state = storeBack; }); button("PLAY", mid + 125, 596, 200, 52, () => { state = "pick"; }); }
@@ -3579,16 +3597,23 @@ function drawPairs(y) { // on the pause screen: every active you have, its partn
     write("+", x, y, 22, { bold: true }); write(SKILLS[p].name, x, y + 42, 12, { col: SOFT, max: w - 18 }); write(S ? name + "!" : "= " + name, x, y + 60, 14, { bold: true, max: w - 18, col: S ? "#8a5a00" : Rules.willRed(G, a) ? RED : INK });
   });
 }
+const extraCard = id => { // the cards that aren't skills
+  if (id === "coins") return { name: `${TUNE.purse} Coins`, tag: "COINS", kind: "P", say: () => "Take them now, and save up" };
+  if (id !== "slot") return { name: "Ancient Rage", tag: "STRONGER", kind: "P", say: () => "+2% damage" };
+  const o = Rules.slotOffer(G) || { price: 0, kind: "A" }; return { name: o.kind === "A" ? "New Active Slot" : "New Passive Slot", tag: "YOURS FOREVER", kind: o.kind, price: o.price, poor: bank.coins < o.price, say: () => bank.coins < o.price ? `You have ${bank.coins} coins. Not enough yet` : `Then choose a new skill for it. You have ${bank.coins} coins` };
+};
+const canReroll = () => G.rerolls > 0 && !!SKILLS[G.choices[0]];
 function drawCards() {
   shade(); const mid = VW / 2, n = G.choices.length, w = 236, h = 322;
   write(`LEVEL ${G.level - G.waiting}!`, mid, 92, 40, { bold: true }); write(touch ? "Pick one" : "Pick one: click it, or press 1, 2 or 3", mid, 126, 18, { col: SOFT });
   G.choices.forEach((id, i) => {
-    const s = SKILLS[id] || { name: "Ancient Rage", kind: "P", say: () => "+2% damage" }, r = Rules.rank(G, id), x = mid + (i - (n - 1) / 2) * (w + 24), y = 316, A = s.kind === "A";
+    const s = SKILLS[id] || extraCard(id), r = Rules.rank(G, id), x = mid + (i - (n - 1) / 2) * (w + 24), y = 316, A = s.kind === "A";
     g.globalAlpha = guard > 0 ? 0.6 : 1;
     button("", x, y, w, h, () => pick(i)); g.fillStyle = A ? "#f6d9b0" : "#d6e5bf"; g.fillRect(x - w / 2 + 5, y - h / 2 + 5, w - 10, 28);
-    write(A ? id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL  (button)" : s.button ? "ACTIVE  (button)" : "ACTIVE" : "PASSIVE", x, y - h / 2 + 25, 14, { bold: true });
-    icon(id, x, y - 72, 1.7); write(s.name, x, y - 8, 23, { bold: true, max: w - 20 });
-    write(r ? `Rank ${r + 1} of ${TUNE.maxRank}` : "NEW! Takes a slot", x, y + 16, 15, { bold: true, col: r ? "#6d8f45" : RED }); if (id === "rage") return;
+    write(s.tag ? s.tag : A ? id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL  (button)" : s.button ? "ACTIVE  (button)" : "ACTIVE" : "PASSIVE", x, y - h / 2 + 25, 14, { bold: true });
+    if (s.poor) g.globalAlpha *= 0.55; icon(id, x, y - 72, 1.7); write(s.name, x, y - 8, 23, { bold: true, max: w - 20 });
+    if (s.tag) { wrap(s.say(1), x, y + (s.price ? 66 : 30), 16, w - 28); if (s.price) { stamp(coinPicture(), x - 24, y + 28, 1, 0.9); write(String(s.price), x - 6, y + 35, 22, { bold: true, align: "left", col: s.poor ? RED : INK }); } return; }
+    write(r ? `Rank ${r + 1} of ${TUNE.maxRank}` : "NEW! Takes a slot", x, y + 16, 15, { bold: true, col: r ? "#6d8f45" : RED });
     wrap(s.say(r + 1), x, y + 46, 16, w - 28);
     const q = SKILLS[id] ? Rules.fit(G, id) : 1; if (q !== 1) write(`${q > 1 ? "Strong" : "Weak"} for the ${MONSTERS[G.kind].name}${q > 1 ? "!" : ""}`, x, y + 146, 14, { bold: true, col: q > 1 ? "#a87408" : SOFT });
     const all = partners(id), best = all[0]; if (!best) return; if (best.own) { g.fillStyle = best.red ? "#f9c6ba" : "#ffe9a8"; g.fillRect(x - w / 2 + 6, y + 96, w - 12, 34); }
@@ -3597,23 +3622,24 @@ function drawCards() {
   });
   g.globalAlpha = 1;
   write(`Active slots used: ${G.actives.length} of ${Rules.slots(G, "A")}      Passive slots used: ${G.passives.length} of ${Rules.slots(G, "P")}`, mid, 520, 16, { col: SOFT });
-  if (G.rerolls > 0) button(`OTHER CARDS (${G.rerolls})`, mid, 566, 260, 50, () => pick(9), { size: 20 });
+  if (canReroll()) button(`OTHER CARDS (${G.rerolls})`, mid, 566, 260, 50, () => pick(9), { size: 20 });
 }
 const teamCards = () => { const w = Math.min(196, (VW - 470) / 3), n = G.choices.length; return G.choices.map((id, i) => ({ id, i, w, h: 118, x: VW / 2 - 28 + (i - (n - 1) / 2) * (w + 8), y: VH - 68 })); }; // in a group the game goes on, so the cards wait at the bottom
-const cardAt = (x, y) => { if (!net || !G || !G.choices || net.menu) return -1; if (G.rerolls > 0 && Math.abs(x - VW / 2 + 28) < 90 && Math.abs(y - VH + 178) < 21) return 9; const b = teamCards().find(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(y - b.y) < b.h / 2 + 3); return b ? b.i : -1; };
+const cardAt = (x, y) => { if (!net || !G || !G.choices || net.menu) return -1; if (canReroll() && Math.abs(x - VW / 2 + 28) < 90 && Math.abs(y - VH + 178) < 21) return 9; const b = teamCards().find(b => Math.abs(x - b.x) < b.w / 2 + 3 && Math.abs(y - b.y) < b.h / 2 + 3); return b ? b.i : -1; };
 function drawTeamCards() {
   g.globalAlpha = 0.85; g.fillStyle = PAPER; g.fillRect(VW / 2 - 228, VH - 157, 400, 26); g.globalAlpha = 1;
   write(`LEVEL ${G.level - G.waiting}! Pick one${touch ? "" : " (click, or press 4, 5 or 6)"}`, VW / 2 - 28, VH - 138, 17, { bold: true });
-  if (G.rerolls > 0) { box(VW / 2 - 112, VH - 196, 168, 34, { w: 2.6, seed: 176, fill: !touch && cardAt(mouse.x, mouse.y) === 9 ? "#ffe9a8" : PAPER }); write(`OTHER CARDS (${G.rerolls})`, VW / 2 - 28, VH - 174, 14, { bold: true }); }
+  if (canReroll()) { box(VW / 2 - 112, VH - 196, 168, 34, { w: 2.6, seed: 176, fill: !touch && cardAt(mouse.x, mouse.y) === 9 ? "#ffe9a8" : PAPER }); write(`OTHER CARDS (${G.rerolls})`, VW / 2 - 28, VH - 174, 14, { bold: true }); }
   for (const c of teamCards()) {
-    const s = SKILLS[c.id] || { name: "Ancient Rage", kind: "P", say: () => "+2% damage" }, r = Rules.rank(G, c.id), top = c.y - c.h / 2, over = !touch && cardAt(mouse.x, mouse.y) === c.i; g.globalAlpha = guard > 0 ? 0.5 : 0.95;
+    const s = SKILLS[c.id] || extraCard(c.id), r = Rules.rank(G, c.id), top = c.y - c.h / 2, over = !touch && cardAt(mouse.x, mouse.y) === c.i; g.globalAlpha = guard > 0 || s.poor ? 0.5 : 0.95;
     box(c.x - c.w / 2, top, c.w, c.h, { w: over ? 4 : 2.6, seed: 170 + c.i, fill: over ? "#ffe9a8" : PAPER }); g.fillStyle = s.kind === "A" ? "#f6d9b0" : "#d6e5bf"; g.fillRect(c.x - c.w / 2 + 4, top + 4, c.w - 8, 34);
-    icon(c.id, c.x - c.w / 2 + 22, top + 21, 0.7); write(s.name, c.x + 18, top + 19, 14, { bold: true, max: c.w - 50 }); write(r ? `Rank ${r + 1}` : c.id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL" : s.button ? "NEW button" : "NEW", c.x + 18, top + 34, 11, { bold: true, col: r ? "#5f7f43" : RED });
+    icon(c.id, c.x - c.w / 2 + 22, top + 21, 0.7); write(s.name, c.x + 18, top + 19, 14, { bold: true, max: c.w - 50 }); write(s.price ? `${s.price} coins` : s.tag ? s.tag : r ? `Rank ${r + 1}` : c.id === Rules.SPECIAL[G.kind] ? "YOUR SPECIAL" : s.button ? "NEW button" : "NEW", c.x + 18, top + 34, 11, { bold: true, col: r ? "#5f7f43" : RED });
     wrap(s.say(r + 1), c.x, top + 52, 12, c.w - 14); const best = partners(c.id)[0]; if (best) { if (best.own) { g.fillStyle = best.red ? "#f9c6ba" : "#ffe9a8"; g.fillRect(c.x - c.w / 2 + 4, top + c.h - 21, c.w - 8, 17); } write(`+ ${SKILLS[best.id].name} = ${best.name}`, c.x, top + c.h - 8, 11, { bold: !!best.own, max: c.w - 14, col: best.own ? INK : SOFT }); } g.globalAlpha = 1;
   }
 }
 function pick(i) { // 9 = deal other cards
   if (guard > 0) return; if (i === 9) { if (Rules.reroll(G)) { guard = 0.35; sound("level"); } return; }
+  if (G.choices && G.choices[i] === "slot") { const o = Rules.slotOffer(G); if (!o || bank.coins < o.price) return sound("nope"); bank.coins -= o.price; bank.up.pocket = Math.max(bank.up.pocket || 0, (G.up.pocket || 0) + 1); save(); sound("buy"); } // the same upgrade as in the store, so it's yours for good
   if (!Rules.choose(G, i)) return; guard = G.choices ? 0.35 : 0; behind = 0; }
 function drawPause() { shade(); drawPairs(548); write("PAUSED", VW / 2, 190, 48, { bold: true }); button("KEEP GOING", VW / 2, 280, 280, 64, () => { state = "play"; behind = 0; }); button(muted ? "SOUND: OFF" : "SOUND: ON", VW / 2 - 110, 360, 210, 64, () => { muted = !muted; }, { size: 20 }); musicButton(VW / 2 + 110, 360, 210, 64); button("GIVE UP", VW / 2, 440, 280, 64, () => { G.over = true; happen(["over", 0, 0]); }); }
 function drawOver() {
@@ -3691,7 +3717,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 22; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 23; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored

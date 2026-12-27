@@ -91,7 +91,15 @@ A **passive** improves you or your actives.
 
 You can only fill half of what's available, so two Dragons in two runs can play very differently.
 
-The store sells one more of each (Extra Pocket) after the first journey.
+The store sells two more of each (Extra Pocket) after the first journey, so 7 actives and 7 passives at most.
+
+**A new slot in the middle of a run [You].** When all your slots are full and everything in them is at the highest rank, a level offers three other cards:
+
+- **New Slot:** buys the next level of Extra Pocket with your saved coins, for the same price as in the store, also before you beat a journey. It's yours forever, and you choose a new skill for it right away. The card is pale when you can't pay for it.
+- **5 Coins:** take them instead.
+- **Ancient Rage:** +2% damage.
+
+Once you have all 7 of each, only the last two come.
 
 **Small groups start with building skills [You].** With 1 or 2 players everybody gets two for free at rank 1: Catapult and Barricade (Bone Crypt for the Necromancer). With 3 players everybody gets one, by turns a Catapult or a Barricade. The Dwarf, who builds already, gets just the Catapult. They have their own slots, so nobody gives up a choice, and each can have one building more than usual. The group's size counts when the run starts. The numbers are `small` in `TUNE`. **[Numbers proposed]**
 
@@ -225,6 +233,7 @@ Everybody can build, not just the Dwarf **[You]**. Each other monster has one bu
 
 - You can have 1 at a time, and 2 from rank 3.
 - **Improving:** once you have as many as you can, building again next to one makes it better, up to level 4, and repairs part of it. Each level adds 20% health, 10% damage, 6% reach and 12% more help for the base. The button then says "Improve" and a golden ring shows which one. Towers take longer for each next level. Barricades and Catapults improve by themselves while you stay close.
+- **Healing at home:** a junior heals faster in the town (a camp, fort or castle): up to 3% of max health every second. A junior has far fewer store upgrades than the strongest friend: it starts with more than 4 levels behind and is complete at 24. Trophies and other monsters' Masteries don't count. Hot Soup from the store adds to it, for everybody. While a boss is alive all of this is half as strong. The numbers are `home` in `TUNE`. **[You, numbers proposed]**
 - **The town keeps up with the times:** buildings get 15% more health and 5% more damage with each age. In the second journey they go up to level 6, and the town gets a wall, goblins, a campfire and a bell. **[You, numbers proposed]**
 - **Moving in [You]:** is one of your buildings outside the town while you stand in it? Then the button says "Move in": it comes down out there and goes up inside, and keeps its level. Buildings outside have a red "outside" under them.
 - **Moving away:** build far from the town and the button says "Move here". The farthest one comes down, and the new one loses one level. In a run that starts in a later age, buildings start at level 2.
@@ -486,6 +495,7 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 | Haste | −4% cooldowns |
 | Magnet | +15% pickup range |
 | Shove | +8% knockback |
+| Hot Soup | Heal 0.3% of your max health every second in your town **[You, numbers proposed]** |
 
 **Advanced, base price 15 coins (9)**
 
@@ -515,7 +525,7 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 | Upgrade | Base price | Per level |
 |---|---|---|
 | The Vampire, The Witch (1 each) | 150 | A new monster to play |
-| Extra Pocket (2 levels) | 150 | 1 more active slot, then 1 more passive slot |
+| Extra Pocket (4 levels) | 150, 300, 450, 600 | 1 more active slot, then 1 more passive slot, and both once more |
 | Boss Slayer | 25 | +8% damage to bosses and golden foes |
 | Treasure Nose | 25 | +20% coins in chests |
 | Bounty (3) | 60 | 1 more upgrade in the chests of bosses |
