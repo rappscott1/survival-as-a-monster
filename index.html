@@ -716,7 +716,7 @@ function sendPack(G, m, side, mobs) {
       addFoe(G, kind, p.x + Math.cos(b) * d - Math.sin(b) * s, p.y + Math.sin(b) * d + Math.cos(b) * s);
     }
   }
-  show(G, "pack", G.p.x, G.p.y, shape);
+  show(G, "horde", G.p.x, G.p.y, shape);
 }
 function swell(G) { // once a second: does the group beat its foes quickly? Then more of them come. More foes also means more gems and coins
   const T = TUNE.surge; if (G.t < G.surgeAt) return; G.surgeAt = G.t + 1;
@@ -2097,7 +2097,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 30; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 31; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -2226,6 +2226,7 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   build: [0, () => { beep(320, 200, 0.06, "square", 0.05); beep(360, 220, 0.06, "square", 0.05, 0.1); }],
   mend: [0.2, () => beep(620, 700, 0.05, "square", 0.025)],
   pack: [0, () => [300, 400, 520].forEach((f, i) => beep(f, f * 1.1, 0.08, "square", 0.04, i * 0.06))],
+  horde: [2, () => { beep(110, 104, 0.35, "sawtooth", 0.07); beep(110, 156, 0.45, "sawtooth", 0.07, 0.38); }], // a pack of foes is coming
   fall: [0.15, () => beep(260, 90, 0.18, "triangle", 0.05)],
   tick: [0.09, () => beep(480, 300, 0.04, "square", 0.014)],
   twice: [0, () => beep(500, 1500, 0.2, "triangle", 0.06)],
@@ -3200,7 +3201,7 @@ function happen(e) { // the rules tell us what happened
   if (k === "pack") bit({ k: "wave", x, y, r: a, life: 0.3, col: "#c98d5b" });
   if (k === "twice") bit({ k: "text", x, y: y - 60, vy: -30, life: 1, say: "Twice!", col: "#5f9f43" });
   if (k === "wind") { shake = 0.25; bit({ k: "wave", x, y, r: a, life: 0.5, col: GOLD }); bit({ k: "text", x, y: y - 60, vy: -24, life: 1.6, say: "Second Wind!", col: "#a87408" }); }
-  if (k === "pack" && !(banner && banner.gold)) banner = { t: 0.4, small: ["They are all around you! Find the gap", "They come from both sides!", "Here comes a charge!"][a] };
+  if (k === "horde" && !(banner && banner.gold)) banner = { t: 0.4, small: ["They are all around you! Find the gap", "They come from both sides!", "Here comes a charge!"][a] };
   if (k === "raid" && !(banner && banner.gold)) banner = { t: 0.4, small: "Fire on your town! Stand in it to repair it" };
   if (k === "fell") { if (!farAway(x, y)) shake = 0.5; banner = { t: 0, red: true, say: `THE ${FORT[a]} HAS FALLEN`, sub: "Repair and rebuild it before the boss breaks the rest" }; }
   if (k === "ram") { if (!farAway(x, y)) shake = 0.2; for (let i = 0; i < 9; i++) bit({ k: "smoke", dust: true, x, y: y + 6, vx: Math.cos(i * 0.7) * 130, vy: Math.sin(i * 0.7) * 95 - 30, life: 0.55 }); }
