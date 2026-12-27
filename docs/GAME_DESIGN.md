@@ -103,12 +103,12 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 - **Second Thoughts** (reroll) always shows three different cards, both upgrades and new skills **[You]**. Only when nothing else is left can an old one come back.
 
 - A new skill takes up a slot for the rest of the run **[You]**
-- A skill you already own can appear again. Picking it raises its rank, up to 6 **[You: 8 for the long game, Proposed: 6 for 20 minutes]**, and uses no extra slot.
+- A skill you already own can appear again. Picking it raises its rank, up to 7 **[You]** (it was 8 for the long game, then 6 for 20 minutes), and uses no extra slot.
 - Buildings start higher up in the deck of new skills than the others **[You]**.
 - Each monster's must-haves start higher up in the deck too, and don't go back in quite as deep **[You]**: Lay Egg and Brood Bond; Raise Skeleton, Undying Legion, Bone Archers and Corpse Burst; the Dwarf's Bolt Tower, Barricade, Catapult, Stonemason, Master Builder, Forge Fire and Flak Tower. For the others **[Proposed]**: Dynamite, Bigger Bang and The Creature; Club, Big Hands and Ground Stomp; the Vampire's Blood Feast, Claws, Sharp Fangs, Bats and Creatures of the Night; the Witch's Frog Curse, Hex Bolts, Full Moon, Bubbling Brew, Secret Spice, Black Cat and Nine Lives. The list is `CORE` in the rules.
 - **Everybody has a special [You]:** a big attack with a wait, so being ready sooner matters to every monster. Dragon Dive, Death Wail, Powder Keg, Dynamite, Ground Stomp, Blood Feast and Frog Curse **[Proposed]**. The card says "YOUR SPECIAL". It is in the first lottery. Refuse it, and it goes down the deck like any other card. It counts as a must-have, and so does Quick Recharge for everybody; once you have the special, a missing Quick Recharge is offered like a missing must-have partner. The list is `SPECIAL` in the rules.
 - **Partners come up soon [You]:** take a skill, and its missing partner (Brood Bond for the egg, for example) moves to the top of the deck of new skills. The other way round, a new active whose partner you already have often moves up too.
-- **The first crimson comes around 10 minutes [You]:** from the second journey on, once a skill and its partner are both at rank 4, they wait at the bottom of the deck until 7:30. After that, the cards of the pair closest to being finished stay near the top until your first crimson or gold. This is `hold` in `TUNE`. In a card test with 300 runs, an Evil Dwarf who goes for Rocket Towers has them at 8:00 to 9:10, and one who picks at random around 11:20. Without any rule it was 2:30, which made the rest too easy.
+- **The first crimson comes around 10 minutes [You]:** from the second journey on, once a skill and its partner are both at rank 4, they wait at the bottom of the deck until 8:00. After that, the cards of the pair closest to being finished stay near the top until your first crimson or gold. This is `hold` in `TUNE`. In a card test with 300 runs, somebody who goes for a crimson has it at 8:00 to 9:10, and somebody who picks at random around 11:20. Without any rule it was 2:30, which made the rest too easy.
 - **There is always something to improve [You]:** if everything else is full, the waiting pair does come up, and chests improve it too. Only the very last card, the one that would finish it, waits for its time. With the rule before this one, a Dwarf who went for his towers got no upgrade about once in every run, and some chests gave nothing.
 - Once your active slots are full, new actives stop appearing. The same goes for passives.
 
@@ -122,10 +122,11 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 ### Levelling [Proposed]
 
 - Each level gives back 15% of your max health, and adds 3% of your starting max health and 3% damage **[You, numbers proposed]**
-- About 7 levels in the first 3.5 minutes, and about 35 in a full run
+- About 7 levels in the first 3.5 minutes. A full run gives about 35 to 40 levels to an ordinary group and 50 to 60 to a strong one
+- **Many small levels instead of a few big ones [You]:** from level 16 on, a level costs a fixed amount more than the one before (45 gems), instead of growing faster and faster. So the gaps stay short in the second half of a run
 - **Small groups level faster [You, numbers proposed]:** a level costs 60% of the gems alone, 68% with 2 players and 75% with 3, because they have more slots to fill
-- Ten full slots at rank 6 would take 59 picks. Even a winning run can't max everything.
-- Every active is **paired** with one passive. When both reach rank 6, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold. From the second journey on, the first ones you finish turn **crimson** and do something new instead: one for each player in the second journey, two in the third. The rest turn gold. **[You]**
+- Ten full slots at rank 7 would take 69 picks. Even a winning run rarely maxes everything.
+- Every active is **paired** with one passive. When both reach rank 7, the active turns into its **super version** by itself. Both keep their slots, and one passive can serve several actives. Cards show the partner, the pause screen shows every pair, and super skills turn gold. From the second journey on, the first ones you finish turn **crimson** and do something new instead: one for each player in the second journey, two in the third. The rest turn gold. **[You]**
 
 | Monster | Active | Passive | Super version | What it does |
 |---|---|---|---|---|
@@ -144,24 +145,24 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 | Necromancer | Raise Skeleton | Undying Legion | Army of the Dead | 3 skeletons at a time, 5 more at once, and all are stronger |
 | Necromancer | Bone Shield | Health | Bone Fortress | A full circle of bone walls around you |
 | Necromancer | Summon Golem | Corpse Burst | Bone Colossus | A giant golem, twice as tough and twice as strong |
-| Necromancer | Death Wail | Quick Recharge | Banshee Choir | Twice as loud and much wider, and it heals you and your minions |
+| Necromancer | Death Wail | Dark Pact | Banshee Choir | Twice as loud and much wider, and it heals you and your minions |
 | Necromancer | Bone Crypt | Bone Archers | Necropolis | Raises two at a time, and you can have 4 more |
-| Dwarf | Sparking Pickaxe | Power | Thunder Pickaxe | Every swing throws lightning, and repairs twice as much from further away |
+| Dwarf | Sparking Pickaxe | Master Builder | Thunder Pickaxe | Every swing throws lightning, and repairs twice as much from further away |
 | Dwarf | Rivet Gun | Quick Recharge | Rivet Storm | Fires twice as fast, straight through foes |
 | Dwarf | Clockwork Mole | Walk Speed | Drill Army | Six bigger moles that stun for longer |
 | Dwarf | Bolt Tower | Flak Tower | Siege Towers | All towers shoot faster, and every other shot bursts |
-| Dwarf | Powder Keg | Quick Recharge | Rolling Thunder | Three bigger kegs at once |
+| Dwarf | Powder Keg | Overbuilt | Rolling Thunder | Three bigger kegs at once |
 | Dwarf | Trap Kit | Home Turf | Killing Field | Covers five times as much ground, for longer |
 | Dwarf | Pack Up | Forge Fire | Walking Fortress | Everything you built grows legs and follows you |
 | Scientist | Toxic Cloud | Mutagen | Plague | A much wider and stronger cloud |
 | Scientist | Storm Machine | Static Charge | Thunderstorm | Seven big lightning strikes at once |
 | Scientist | Igor | Walk Speed | Super Igor | Races across the whole screen and grabs everything near him |
 | Scientist | Dynamite | Bigger Bang | Doomsday Bomb | A gigantic explosion that leaves the ground burning |
-| Scientist | The Creature | Health | It's Alive! | Bigger, stronger, and heals itself all the time |
+| Scientist | The Creature | Regen | It's Alive! | Bigger, stronger, and heals itself all the time |
 | Scientist | Overload | Unstable Formula | Chain Reaction | Jumps to 12 more foes, and your cloud never stops |
-| Scientist | Tesla Coil | Quick Recharge | Storm Tower | Lightning jumps to 6 more foes and hits much harder |
+| Scientist | Tesla Coil | Lab Notes | Storm Tower | Lightning jumps to 6 more foes and hits much harder |
 | Ogre | Club | Big Hands | Whirlwind | The club never stops spinning |
-| Ogre | Boulder Toss | Power | Rockslide | Five heavier boulders at once |
+| Ogre | Boulder Toss | Quick Recharge | Rockslide | Five heavier boulders at once |
 | Ogre | Ground Stomp | Thick Hide | Earthquake | Shakes a huge area, hits much harder and stuns longer |
 | Ogre | Roar | Bad Temper | Rampage | Lasts 3 seconds longer, and you hit 50% harder during it |
 | Ogre | Spiked Chain | Bone Crusher | Chain Storm | Chains whip all around you and drag everybody in |
@@ -169,7 +170,7 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 | Ogre | War Drum | Regen | Thunder Drum | Beats faster, wider and much harder |
 | Vampire | Claws | Sharp Fangs | Claw Storm | Scratches all around you, and heals you twice as much |
 | Vampire | Bats | Creatures of the Night | Bat Cloud | Six more bats, and they fly through everybody |
-| Vampire | Blood Spikes | Power | Forest of Thorns | Rows of spikes in seven directions |
+| Vampire | Blood Spikes | Walk Speed | Forest of Thorns | Rows of spikes in seven directions |
 | Vampire | Blood Feast | Quick Recharge | Blood Moon | Reaches much further, and drinks twice as much |
 | Vampire | Mist Form | Shadow Cape | Midnight Fog | Longer, wider, and much worse for foes |
 | Vampire | Hypnotize | Endless Thirst | Dance of the Dead | Reaches much further, and the spell hurts them badly |
@@ -180,7 +181,9 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 | Witch | Frog Curse | Quick Recharge | Frog Rain | Reaches much further, and the spell hurts them badly |
 | Witch | Broom Ride | Walk Speed | Shooting Star | Longer and faster, and burns everybody you fly over |
 | Witch | Pumpkin Trick | Warts and All | Halloween | Three pumpkins at once |
-| Witch | Witch's Cauldron | Secret Spice | Cauldron of Doom | Splashes three times as much |
+| Witch | Witch's Cauldron | Regen | Cauldron of Doom | Splashes three times as much |
+
+**Almost every passive has a partner [You].** The Dragon, the Vampire and the Witch have one for each. The other four have more passives than actives, so one plain passive each is left without: Walk Speed (Necromancer), Regen (Dwarf), Quick Recharge (Scientist) and Walk Speed (Ogre).
 
 **Golden foes:** one minute and two minutes into each age, a bigger, golden foe walks in. Beating it opens a treasure chest: 3 coins and one rank on a random skill you already have. At three minutes comes the **boss of the age**, with 10 coins and three ranks on different skills. Chests never fill a new slot; ranks that have nowhere to go become a bit more damage. In a group everybody gets the coins and ranks up their own skills, and golden foes have more health the more players there are. A slot machine shows the prize while the game goes on: three the same for a golden foe, one prize per reel for a boss, with a strip below showing what your friends won.
 
@@ -350,7 +353,7 @@ The tables below list each monster's own skills, without its building from the s
 | Static Charge | Passive | Lightning stuns, and jumps to one more foe |
 | Lab Notes | Passive | Using one button skill shortens the others' cooldowns |
 
-**Best-known super version, It's Alive!:** The Creature + Health. Bigger, stronger, and heals itself all the time. All pairs are in the table above.
+**Best-known super version, It's Alive!:** The Creature + Regen. Bigger, stronger, and heals itself all the time. All pairs are in the table above.
 
 ### Ogre
 
@@ -435,6 +438,7 @@ Your technology order is kept, spread over 10 eras. A journey covers 5 of them, 
 - Older foes thin out as new ones arrive, and a few linger for comedy.
 - The map ages too: caves become a village, then a castle, a factory and a neon city.
 - **Beating the last boss of a journey wins the run and opens the next journey [You].** The bosses of all ten ages are built.
+- **Strong groups meet more foes [You].** The normal number is the least that ever comes, so a weak group can still be overrun. While a group beats its foes within 9 seconds of their coming and is nearly at full health, the number grows slowly, up to 1.8 times after about two minutes. It drops within seconds when somebody goes down, when the group's health falls below 72% or when foes last long, and then stays put for a minute. Mobs, packs and big waves grow by half as much, and the last boss comes with as many as ever. More foes also means more gems, so more levels, and more coins. The numbers are `surge` in `TUNE` **[Numbers proposed]**
 - **Each era starts calmer and builds up [You].** New foes hit harder, so from the Village on an era starts with half the normal number of foes, is back to normal after a minute, and reaches 1.2 times before the last wave. The tight mobs shrink the same way, and no golden foe comes in the first 45 seconds. The numbers are `build` and `eliteLate` in `TUNE`. **[Numbers proposed]**
 - **Packs between the bosses [You, shapes and numbers proposed]:** three times an age, at 0:32, 1:32 and 2:26, a big pack comes in a shape of its own: all around you with one way out, from both sides, or as one wide charge. A message says which. None comes in the first minute of a journey, while the town is quiet or during a boss fight, and in the first journey they are smaller. This is `pack` in `TUNE`.
 

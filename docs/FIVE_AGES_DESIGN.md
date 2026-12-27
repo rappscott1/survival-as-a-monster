@@ -160,7 +160,7 @@ I tried this on a copy of the game with 4-minute ages and starts from nothing. T
 Your idea holds: with the same store, a run that starts in age 2 ends 2 to 6 minutes sooner. The test also showed four things to change:
 
 1. **Fewer levels don't come by themselves.** Later foes drop bigger gems, so a party starting in age 2 was level 29 in Gunpowder, against 30 for one starting in age 1. Making each level cost 1.5 times as many gems in journey 2 brings that to 26. **[Proposed]**
-2. **Gold comes too late.** With 8 ranks, a typical run gets its first gold skill at minute 14 to 19, if at all, so the new top versions would hardly be seen. With 6 ranks it's minute 12 to 18, or minute 4 to 6 if you go for one pair from the start, and a run ends with 1 to 3 of them (3 or 4 if you go for them). So **6 ranks instead of 8**. **[Proposed]**
+2. **Gold comes too late.** With 8 ranks, a typical run gets its first gold skill at minute 14 to 19, if at all, so the new top versions would hardly be seen. With 6 ranks it's minute 12 to 18, or minute 4 to 6 if you go for one pair from the start, and a run ends with 1 to 3 of them (3 or 4 if you go for them). So **6 ranks instead of 8**. **[Proposed]** *Later: 7 ranks **[You]**, because levels now come faster in the second half of a run.*
 3. **The first age got easier,** because it now lasts a minute longer. The Mammoth Rider at 3:00 should bring an empty-store run back to about 4:30.
 4. **Journey 2 is close to the limit of today's store.** With 1.5 times the gem cost, everything bought still ended at 14:53 to 17:56. The new top skills will help, but later journeys need more. So each journey you beat **opens 2 more levels of every basic and advanced store upgrade**. **[Proposed]**
 

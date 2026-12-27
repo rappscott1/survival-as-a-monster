@@ -42,7 +42,7 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   eggSeen: 50,         // foes this close to an egg attack it
   babyHealth: 150,
   babySeen: 90,
-  ageLevel: [1, 9, 15, 20, 25], // a run that starts in a later age starts at this level: what a good run has by then
+  ageLevel: [1, 10, 17, 23, 29], // a run that starts in a later age starts at this level: what a good run has by then
   ageElites: [0, 3, 6, 9, 12], // and with the upgrades from this many golden foes
   calm: 2,             // and no foes come for this many seconds per level, so everybody can pick their skills
   calmSaved: 8,        // a run that starts from a checkpoint has little or nothing to pick: this many seconds, and 2 more for each card
@@ -69,10 +69,10 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   core: [3, 2],        // and so do the must-haves of each monster (CORE): [new ones, upgrades]
   pair: [3, 2],        // cards that fit a pair come up more often: [a new active whose partner you have, upgrades when you have both]
   slots: 5,            // active slots, and also passive slots. The store has one more of each: Extra Pocket
-  maxRank: 6,          // both halves of a pair need this for the super version
+  maxRank: 7,          // both halves of a pair need this for the super version
   small: [[2, 0.6], [2, 0.68], [1, 0.75]], // alone, with 2 and with 3 players: so many building skills as a gift, in places of their own and with room for one more building each, and levels cost this part of the gems. The dwarf builds enough, and gets only one gift
   party: { hp: [0.9, 0.95, 0.95, 1.15, 1.3], hit: [0.8, 0.85, 0.85, 1.25, 1.5], grow: [180, 1080], next: { hp: [0.85, 0.95, 1, 1.18, 1.3], hit: [0.75, 0.85, 0.9, 1.25, 1.45], grow: [180, 960] } }, // for 1 to 5 players: how much health foes have, how hard they hit (both until the last boss comes). A big party covers for each other, so its foes get tougher, bit by bit between these two seconds. "next" = the same from the second journey on
-  hold: [4, 450, 0.3], // from the second journey on: once both halves of a pair have this rank, their cards wait at the bottom until so many seconds into the journey. If nothing else is left to improve you do get them, but not the very last one. From then on, the cards of the pair closest to being finished stay in this top part of the deck, until your first crimson or gold
+  hold: [4, 480, 0.3], // from the second journey on: once both halves of a pair have this rank, their cards wait at the bottom until so many seconds into the journey. If nothing else is left to improve you do get them, but not the very last one. From then on, the cards of the pair closest to being finished stay in this top part of the deck, until your first crimson or gold
   twoNew: 0.18,        // normally you get 2 upgrades and 1 new skill. This often it's 1 upgrade and 2 new ones
   strong: 1.3,         // a shared skill that suits your monster
   weak: 0.75,          // a shared skill that doesn't
@@ -109,12 +109,13 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   foeHealth: m => (1.1 + Math.min(m, 4) * 0.3 + Math.max(0, m - 4) * 0.22 + Math.max(0, m - 8) * 0.2) * 1.18 ** Math.max(0, m - 14),     // foe health after m minutes
   foeDamage: m => (1.1 + Math.min(m, 4) * 0.1 + Math.max(0, m - 4) * 0.07) * 1.07 ** Math.max(0, m - 14), // from the engines on, better weapons every minute
   foeSpeed: m => 1.05 + Math.min(m, 4) * 0.035 + Math.min(0.2, Math.max(0, m - 4) * 0.015),
+  surge: { most: 1.8, from: 60, quick: 9, slow: 14, up: 0.007, down: 0.1, rest: 60, full: 300, well: 0.9, low: 0.72, part: 0.5 }, // a strong group meets more foes, up to so many times the normal number, and never fewer than normal. From so many seconds after the start, it grows by "up" a second while half of the foes were beaten within "quick" seconds of coming and the group has at least "well" of its health. It drops by "down" a second when foes last longer than "slow", when somebody is down or the group's health is below "low", and after such a scare it stays put for "rest" seconds. No growth with more than "full" foes around. Big waves, mobs and packs grow by only this part of it
   mobGap: 24,          // seconds between tight mobs that arrive from one side
   pack: { at: [32, 92, 146], size: 1.3, first: 0.6, late: 20, gap: 1.1 }, // three times an age, between the golden foes, a big pack comes in a shape of its own: all around you with one way out, from both sides, or as one wide charge. Seconds into the age, how many times a normal mob, this much of it in the first journey, skipped when it's this late, and how wide the way out is
   mobSize: m => Math.round(6 + Math.min(m, 4) * 4 + Math.max(0, m - 4)),
   more: 0.5,           // in a group, each extra player brings this many more foes. 2 players = 1.5 times as many, 5 = 3 times
   rescue: [5, 3],      // seconds to stand on a friend's grave, and how much longer it takes each time they fall again
-  need: level => Math.round(9 + (level - 1) * 9 + (level - 1) ** 2 * 1.6) // gems for the next level
+  need: level => Math.round(level < 16 ? 9 + (level - 1) * 9 + (level - 1) ** 2 * 1.6 : 504 + (level - 16) * 45) // gems for the next level. From 16 on it grows in a straight line, so the wait between levels stays short
 };
 
 const MONSTERS = { // the monsters you can be. start = the skill you always have, auto = it works by itself and is called this, tip = it is a button, and this is what it does. lock = you have to buy it on the trophies page first. Those hit harder (boost) and start with a second skill
@@ -343,7 +344,7 @@ const SKILLS = {
   moon:    { kind: "P", of: "witch", name: "Full Moon", say: r => r % 3 === 1 ? "One more hex bolt every time" : "Hex bolts hit 8% harder" },
   lives:   { kind: "P", of: "witch", name: "Nine Lives", needs: "cat", say: r => `Your cat has ${r * 12}% more health, hits ${r * 6}% harder and comes back sooner` },
   warts:   { kind: "P", of: "witch", name: "Warts and All", needs: ["frog", "pumpkin"], say: r => `Hits hurt frogs ${r * 6}% more, and pumpkins blow up ${r * 6}% harder` },
-  notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: "dyna", say: r => `Each button you use makes the others ready ${noteTime(r).toFixed(1)} s sooner` }
+  notes:   { kind: "P", of: "sci", name: "Lab Notes", needs: ["dyna", "coil"], say: r => `Each button you use makes the others ready ${noteTime(r).toFixed(1)} s sooner` }
 };
 
 const SPECIAL = { dragon: "dive", necro: "wail", dwarf: "keg", sci: "dyna", ogre: "stomp", vamp: "feast", witch: "frog" }; // everybody's big attack with a wait. It's in the first lottery, and in every other one until you take it
@@ -353,6 +354,7 @@ const CORE = { // what each monster is all about. These cards come up more often
   vamp: ["feast", "quick", "claws", "fangs", "bats", "night"], witch: ["frog", "quick", "hex", "moon", "brew", "spice", "cat", "lives"]
 };
 
+const BEFORE = { wail: "quick", pick: "power", keg: "quick", creature: "health", coil: "quick", boulder: "power", spikes: "power", cauldron: "spice" }; // their partner until release 29, for old checkpoints
 /* Every active has a partner: a passive. When both are at full rank, the active turns into its super version.
    active: [its partner, the super name, what's new]. Several actives can share a partner. */
 const PAIRS = {
@@ -371,24 +373,24 @@ const PAIRS = {
   skel:    ["legion", "Army of the Dead", "3 skeletons at a time, 5 more at once, and all are stronger"],
   bones:   ["health", "Bone Fortress", "A full circle of bone walls around you"],
   golem:   ["burst", "Bone Colossus", "A giant golem, twice as tough and twice as strong"],
-  wail:    ["quick", "Banshee Choir", "Twice as loud and much wider, and it heals you and your minions"],
+  wail:    ["pact", "Banshee Choir", "Twice as loud and much wider, and it heals you and your minions"],
   crypt:   ["archers", "Necropolis", "Raises two at a time, and you can have 4 more"],
-  pick:    ["power", "Thunder Pickaxe", "Every swing throws lightning, and repairs twice as much from further away"],
+  pick:    ["builder", "Thunder Pickaxe", "Every swing throws lightning, and repairs twice as much from further away"],
   rivet:   ["quick", "Rivet Storm", "Fires twice as fast, straight through foes"],
   mole:    ["walk", "Drill Army", "Six bigger moles that stun for longer"],
   tower:   ["flak", "Siege Towers", "All towers shoot faster, and every other shot bursts"],
-  keg:     ["quick", "Rolling Thunder", "Three bigger kegs at once"],
+  keg:     ["over", "Rolling Thunder", "Three bigger kegs at once"],
   traps:   ["turf", "Killing Field", "Covers five times as much ground, for longer"],
   pack:    ["forge", "Walking Fortress", "Everything you built grows legs and follows you"],
   aura:    ["mutagen", "Plague", "A much wider and stronger cloud"],
   storm:   ["static", "Thunderstorm", "Seven big lightning strikes at once"],
   igor:    ["walk", "Super Igor", "Races across the whole screen and grabs everything near him"],
   dyna:    ["bang", "Doomsday Bomb", "A gigantic explosion that leaves the ground burning"],
-  creature:["health", "It's Alive!", "Bigger, stronger, and heals itself all the time"],
+  creature:["regen", "It's Alive!", "Bigger, stronger, and heals itself all the time"],
   overload:["unstable", "Chain Reaction", "Jumps to 12 more foes, and your cloud never stops"],
-  coil:    ["quick", "Storm Tower", "Lightning jumps to 6 more foes and hits much harder"],
+  coil:    ["notes", "Storm Tower", "Lightning jumps to 6 more foes and hits much harder"],
   club:    ["hands", "Whirlwind", "The club never stops spinning"],
-  boulder: ["power", "Rockslide", "Five heavier boulders at once"],
+  boulder: ["quick", "Rockslide", "Five heavier boulders at once"],
   stomp:   ["hide", "Earthquake", "Shakes a huge area, hits much harder and stuns longer"],
   roar:    ["temper", "Rampage", "Lasts 3 seconds longer, and you hit 50% harder during it"],
   hook:    ["crusher", "Chain Storm", "Chains whip all around you and drag everybody in"],
@@ -396,7 +398,7 @@ const PAIRS = {
   drum:    ["regen", "Thunder Drum", "Beats faster, wider and much harder"],
   claws:   ["fangs", "Claw Storm", "Scratches all around you, and heals you twice as much"],
   bats:    ["night", "Bat Cloud", "Six more bats, and they fly through everybody"],
-  spikes:  ["power", "Forest of Thorns", "Rows of spikes in seven directions"],
+  spikes:  ["walk", "Forest of Thorns", "Rows of spikes in seven directions"],
   feast:   ["quick", "Blood Moon", "Reaches much further, and drinks twice as much"],
   mist:    ["cape", "Midnight Fog", "Longer, wider, and much worse for foes"],
   charm:   ["thirst", "Dance of the Dead", "Reaches much further, and the spell hurts them badly"],
@@ -407,7 +409,7 @@ const PAIRS = {
   frog:    ["quick", "Frog Rain", "Reaches much further, and the spell hurts them badly"],
   broom:   ["walk", "Shooting Star", "Longer and faster, and burns everybody you fly over"],
   pumpkin: ["warts", "Halloween", "Three pumpkins at once"],
-  cauldron:["spice", "Cauldron of Doom", "Splashes three times as much"]
+  cauldron:["regen", "Cauldron of Doom", "Splashes three times as much"]
 };
 
 const CRIMSON = { // from the second journey on, these pairs become something new: [name, what it does]
@@ -527,7 +529,8 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
     skills: {}, actives: [], passives: [],
     foes: [], byId: new Map(), foeId: 0, rails: [], shots: [], stones: [], flames: [], brood: [], drops: [], finds: [], nextFind: 0, elites: 0, packs: 0,
     gems: 0, level: 1, waiting: 0, lotteries: 0, choices: null, deck: { up: [], fresh: [] },
-    coins: 0, kills: 0, nextCoin: 0, toSpawn: 0, nextMob: TUNE.mobGap,
+    coins: 0, kills: 0, nextCoin: 0, toSpawn: 0, surge: 1, surgeAt: 0, scare: -99, // surge = how many times the normal number of foes come, because the group is strong
+    nextMob: TUNE.mobGap,
     town: null, lull: 0, crew: 0, raid: 0, raidAt: 0, raidMost: 0, raidTold: false, fellAt: 0, towns: [], bellAt: 0, // from the second journey on: every camp, fort and castle
     fort: 0, forts: 0, fortTold: 0, fortAt: 0, // the camp, fort or castle you stand in: 0 to 3, and how many buildings it has
     breath: null, id: 1, over: false, rage: 0, bonus: 0, // bonus = chest upgrades you missed by starting later. You get them after your first cards
@@ -551,7 +554,7 @@ function newRun(o = {}) { // seed, up (store upgrades), kind (which monster), me
 function giftsFor(kind, me, size) { // small parties start with something to build, so they can get to a fort and a castle too
   const n = (TUNE.small[size - 1] || [0])[0], all = kind === "necro" ? ["catapult", "crypt"] : ["catapult", "wall"]; if (n === 1 && me % 2) all.reverse(); return all.slice(0, kind === "dwarf" ? Math.min(1, n) : n);
 }
-const coinWait = G => (TUNE.coinGap[0] + G.rand() * (TUNE.coinGap[1] - TUNE.coinGap[0])) / TUNE.coinEra[G.era || 0];
+const coinWait = G => (TUNE.coinGap[0] + G.rand() * (TUNE.coinGap[1] - TUNE.coinGap[0])) / TUNE.coinEra[G.era || 0] / (G.surge || 1);
 const findWait = G => TUNE.findGap[0] + G.rand() * (TUNE.findGap[1] - TUNE.findGap[0]);
 const maxHealth = G => MONSTERS[G.kind].health * (1 + 0.15 * up(G, "vitality")) * (1 + 0.10 * rank(G, "health")) * (1 + TUNE.levelHealth * (G.level - 1));
 const damage = G => (MONSTERS[G.kind].boost || 1) * (1 + (G.base.nest || 0)) * (1 + TUNE.levelDamage * (G.level - 1)) * (1 + 0.1 * up(G, "might")) * (1 + 0.08 * rank(G, "power")) * (G.p.brave > 0 && sup(G, "roar") ? 1.5 : 1) * (1 + 0.02 * G.rage) * (1 + 0.12 * rank(G, "temper") * (1 - G.p.hp / G.p.max)) * (G.trip > 1 ? 1 + TUNE.redder * (G.trip - 1) * G.actives.filter(a => red(G, a)).length : 1);
@@ -680,7 +683,7 @@ function closest(G, x, y, r = 1e9) {
   return best;
 }
 function putFoe(G, id, kind, x, y, hp, quick, who, elite = 0) { // elite: 1 = a golden foe, 2 = the boss of an age, 3 = the last boss, 4 = the King's gold
-  const f = { id, kind, x, y, elite, size: elite ? TUNE.elite.size[elite - 1] : 1, r: FOES[kind].r * (elite ? TUNE.elite.size[elite - 1] : 1), hp, max: hp, kx: 0, ky: 0, ex: 0, ey: 0, mine: 0, sq: -1, who, roar: 0, stun: 0, cd: 0.2, aim: 0, rush: 0, ra: 0, dir: Math.atan2(G.p.y - y, G.p.x - x), clang: 0, fall: FOES[kind].fall || 0, hop: 2 + G.rand() * 3, shoot: 1 + G.rand() * 2, flash: 0, face: 1, step: G.rand() * 6, quick };
+  const f = { id, kind, x, y, elite, born: G.t, size: elite ? TUNE.elite.size[elite - 1] : 1, r: FOES[kind].r * (elite ? TUNE.elite.size[elite - 1] : 1), hp, max: hp, kx: 0, ky: 0, ex: 0, ey: 0, mine: 0, sq: -1, who, roar: 0, stun: 0, cd: 0.2, aim: 0, rush: 0, ra: 0, dir: Math.atan2(G.p.y - y, G.p.x - x), clang: 0, fall: FOES[kind].fall || 0, hop: 2 + G.rand() * 3, shoot: 1 + G.rand() * 2, flash: 0, face: 1, step: G.rand() * 6, quick };
   G.foes.push(f); G.byId.set(id, f); if (elite === 3) G.ended = true; if (elite) G.fx.push(["elite", G.p.x, G.p.y, elite]);
 }
 function addFoe(G, kind, x, y, elite = 0) {
@@ -702,12 +705,12 @@ function pickKind(G) {
   return list[0][0];
 }
 const packTime = n => Math.floor(n / 3) * TUNE.eraTime + TUNE.pack.at[n % 3];
-function sendPack(G, m, side) {
+function sendPack(G, m, side, mobs) {
   const E = ERAS[G.era], T = TUNE.pack, n = G.packs++; if (!n) return; // not in the very first minute
   const shape = (n + G.land) % 3, kind = shape === 2 && E.also ? E.also[Math.floor(G.rand() * E.also.length)] : E.mob, k = FOES[kind], far = k.fall ? 330 : TUNE.spawnRing;
   for (const p of G.here) {
     if (G.rand() > crowd(G) / G.here.length) continue;
-    const many = Math.max(4, Math.round(TUNE.mobSize(m) * T.size * (G.trip ? 1 : T.first) * (k.few || 1))), a = side(p);
+    const many = Math.max(4, Math.round(TUNE.mobSize(m) * mobs * T.size * (G.trip ? 1 : T.first) * (k.few || 1))), a = side(p);
     for (let i = 0; i < many; i++) {
       const u = (i + 0.5) / many, wide = shape === 2 ? (u - 0.5) * 900 : 0, b = shape === 0 ? a + T.gap / 2 + u * (6.283 - T.gap) : shape === 1 && i % 2 ? a + 3.1416 : a, d = far + (shape === 1 ? 40 + G.rand() * 60 : G.rand() * 50), s = shape === 1 ? (u - 0.5) * 420 : wide;
       addFoe(G, kind, p.x + Math.cos(b) * d - Math.sin(b) * s, p.y + Math.sin(b) * d + Math.cos(b) * s);
@@ -715,25 +718,31 @@ function sendPack(G, m, side) {
   }
   show(G, "pack", G.p.x, G.p.y, shape);
 }
+function swell(G) { // once a second: does the group beat its foes quickly? Then more of them come. More foes also means more gems and coins
+  const T = TUNE.surge; if (G.t < G.surgeAt) return; G.surgeAt = G.t + 1;
+  const ages = G.foes.filter(f => f.hp > 0 && !f.elite && !FOES[f.kind].rail).map(f => G.t - f.born).sort((a, b) => a - b), half = G.lasts = ages.length ? ages[ages.length >> 1] : 0;
+  const team = [G.p, ...G.mates.filter(q => !q.away)], fit = team.reduce((n, q) => n + (q.down || !q.max ? 0 : q.hp / q.max), 0) / team.length, bad = fit < T.low || team.some(q => q.down);
+  if (bad) G.scare = G.t; if (bad || half > T.slow) G.surge = Math.max(1, G.surge - T.down); else if (half < T.quick && fit >= T.well && G.t > G.from + T.from && G.t > G.scare + T.rest && ages.length < T.full) G.surge = Math.min(T.most, G.surge + T.up);
+}
 function spawn(G, dt) {
-  if (G.t < G.calm) return;
+  if (G.t < G.calm) return; swell(G); const more = G.ended ? 1 : G.surge, mobs = 1 + (more - 1) * TUNE.surge.part; // the last boss comes with as many as ever
   const m = pace(G);
   const side = p => p.moving && G.rand() < 0.5 ? p.look + (G.rand() - 0.5) * 2 : G.rand() * 6.283; // half of them cut you off, so running away forever doesn't work
   const at = (p, a, d) => [p.x + Math.cos(a) * d, p.y + Math.sin(a) * d];
-  G.toSpawn += TUNE.spawn(m) * madness(G) * crowd(G) * dt;
+  G.toSpawn += TUNE.spawn(m) * madness(G) * crowd(G) * (waveOn(G) ? mobs : more) * dt;
   while (G.toSpawn >= 1) { G.toSpawn--; const p = anyPlayer(G); const kind = pickKind(G), k = FOES[kind], a = k.fall ? G.rand() * 6.283 : side(p), [x, y] = at(p, a, k.fall ? 110 + G.rand() * 240 : TUNE.spawnRing); addFoe(G, kind, x, y); if (k.swarm) { G.toSpawn--; for (let i = k.swarm - 1; i--;) addFoe(G, kind, x + (G.rand() - 0.5) * 90, y + (G.rand() - 0.5) * 90); } }
   if (G.t >= THE_END) { if (!G.ended) { G.ended = true; const p = anyPlayer(G); addFoe(G, BOSS[G.era].kind, ...at(p, side(p), FOES[BOSS[G.era].kind].rail ? 820 : 560), 3); } }
   else if (G.t >= eliteTime(G.elites) && G.t > G.calm + 6) { // golden foes, and the boss of the age
     const p = anyPlayer(G), n = G.elites++ % 3, boss = n > 1 && ageOf(G) < TUNE.ages - 1; addFoe(G, boss ? BOSS[G.era].kind : TUNE.elite.kinds[G.era], ...at(p, side(p), TUNE.spawnRing - 120), boss ? 2 : n > 1 ? 4 : 1);
   }
   while (G.t > packTime(G.packs) + TUNE.pack.late) G.packs++;
-  if (G.t >= packTime(G.packs) && G.t >= G.lull && G.t > G.calm + 6 && !G.raid && !G.ended) sendPack(G, m, side);
+  if (G.t >= packTime(G.packs) && G.t >= G.lull && G.t > G.calm + 6 && !G.raid && !G.ended) sendPack(G, m, side, mobs);
   if (G.t >= G.nextMob && G.t >= G.lull) { // a tight mob from one side
     G.nextMob += TUNE.mobGap;
     for (const p of G.here) {
       if (G.rand() > crowd(G) / G.here.length) continue; // in a group, not everybody gets one every time
       const a = side(p), E = ERAS[G.era], kind = E.also && G.rand() < 0.4 ? E.also[Math.floor(G.rand() * E.also.length)] : E.mob, near = FOES[kind].fall;
-      for (let i = Math.round(TUNE.mobSize(m) * (waveOn(G) || G.boss ? 1 : madness(G)) * (FOES[kind].few || 1)); i--;) { const [x, y] = at(p, a, near ? 260 : TUNE.spawnRing + 40); addFoe(G, kind, x + (G.rand() - 0.5) * 180, y + (G.rand() - 0.5) * 180); }
+      for (let i = Math.round(TUNE.mobSize(m) * mobs * (waveOn(G) || G.boss ? 1 : madness(G)) * (FOES[kind].few || 1)); i--;) { const [x, y] = at(p, a, near ? 260 : TUNE.spawnRing + 40); addFoe(G, kind, x + (G.rand() - 0.5) * 180, y + (G.rand() - 0.5) * 180); }
     }
   }
 }
@@ -2008,22 +2017,23 @@ const PASSING = ["mutant", "pumpkin", "bones", "igor", "balloon", "cloud", "phoe
 const strong = (G, type) => kinHealth(G) * (KIN[type].speed ? 1 + 0.05 * (G.level - 1) : 1); // see addKin
 function snapshot(G) {
   const team = G.here.filter(q => Math.hypot(q.x - G.p.x, q.y - G.p.y) < 600), at = team.length ? team : [G.p], x = at.reduce((n, q) => n + q.x, 0) / at.length, y = at.reduce((n, q) => n + q.y, 0) / at.length; // places count from the middle of the group, so everybody's buildings fit together again
-  return { lv: G.level, gifts: [...G.gifts], gems: R0(G.gems), wait: G.waiting + (G.choices ? 1 : 0), lot: G.lotteries, bonus: G.bonus, rage: G.rage, skills: [...G.actives, ...G.passives].map(id => red(G, id) ? [id, rank(G, id), 1] : [id, rank(G, id)]),
+  return { lv: G.level, gifts: [...G.gifts], gems: R0(G.gems), wait: G.waiting + (G.choices ? 1 : 0), lot: G.lotteries, bonus: G.bonus, rage: G.rage, top: TUNE.maxRank, skills: [...G.actives, ...G.passives].map(id => sup(G, id) ? [id, rank(G, id), red(G, id) ? 1 : 2] : [id, rank(G, id)]),
     kin: G.brood.filter(b => b.hp > 0 && !PASSING.includes(b.type)).map(b => [b.type, R0(b.x - x), R0(b.y - y), R2(b.size || 1), b.lv || 0, b.rank || 0, b.shoots ? 1 : 0, b.half || 0, R2(b.a || 0), R0(b.max / strong(G, b.type)), R2(b.hatch || 0), R0(Math.min(999, b.age))]) };
 }
 function tidySave(kind, age, s) { // only what this version of the game knows and allows. null = nothing we can use
   if (!s || typeof s !== "object" || !MONSTERS[kind] || !Array.isArray(s.skills)) return null;
-  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : lo)), seen = new Set(), skills = [], gifts = [...new Set(Array.isArray(s.gifts) ? s.gifts : [])].filter(id => ["catapult", "wall", "crypt"].includes(id) && may(kind, id) && s.skills.some(q => Array.isArray(q) && q[0] === id)), room = { A: TUNE.slots + 1 + gifts.length, P: TUNE.slots + 1 };
-  for (const q of s.skills) { const id = Array.isArray(q) ? String(q[0]) : "", k = Object.hasOwn(SKILLS, id) && SKILLS[id]; if (!k || !may(kind, id) || seen.has(id) || !room[k.kind]) continue; seen.add(id); room[k.kind]--; skills.push([id, Math.round(num(q[1], 1, TUNE.maxRank)), q[2] ? 1 : 0]); }
+  const old = !s.top, num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : lo)), seen = new Set(), skills = [], gifts = [...new Set(Array.isArray(s.gifts) ? s.gifts : [])].filter(id => ["catapult", "wall", "crypt"].includes(id) && may(kind, id) && s.skills.some(q => Array.isArray(q) && q[0] === id)), room = { A: TUNE.slots + 1 + gifts.length, P: TUNE.slots + 1 };
+  for (const q of s.skills) { const id = Array.isArray(q) ? String(q[0]) : "", k = Object.hasOwn(SKILLS, id) && SKILLS[id]; if (!k || !may(kind, id) || seen.has(id) || !room[k.kind]) continue; seen.add(id); room[k.kind]--; skills.push([id, Math.round(num(old && q[1] >= 6 ? TUNE.maxRank : q[1], 1, TUNE.maxRank)), q[2] === 2 ? 2 : q[2] ? 1 : 0]); } // old = from when 6 was the highest rank
+  if (old) for (const q of skills) { const has = id => id && skills.some(o => o[0] === id && o[1] >= TUNE.maxRank); if (!q[2] && PAIRS[q[0]] && has(q[0]) && has(BEFORE[q[0]])) q[2] = 2; }
   if (!skills.some(q => SKILLS[q[0]].kind === "A")) return null;
   const kin = (Array.isArray(s.kin) ? s.kin : []).filter(b => Array.isArray(b) && KINDS.includes(b[0]) && !PASSING.includes(b[0]) && !(SKILLS[b[0]] && SKILLS[b[0]].not && !may(kind, b[0]))).slice(0, 60).map(([type, x, y, size, lv, rk, shoots, half, a, hp, hatch, old]) =>
     [type, num(x, -3000, 3000), num(y, -3000, 3000), num(size, 0.5, 4), Math.round(num(lv, 0, TUNE.crimsonTop)), Math.round(num(rk, 0, TUNE.maxRank)), shoots ? 1 : 0, num(half, 0, 90), num(a, -10, 10), num(hp, 1, 30000), num(hatch, 0, 60), num(old, 0, 999)]);
-  return { lv: Math.round(num(s.lv, 1, 300)), gifts, gems: num(s.gems, 0, 1e6), wait: Math.round(num(s.wait, 0, 300)), lot: Math.round(num(s.lot, 0, 1000)), bonus: Math.round(num(s.bonus, 0, 60)), rage: Math.round(num(s.rage, 0, 300)), skills, kin };
+  return { lv: Math.round(num(s.lv, 1, 300)), gifts, gems: num(s.gems, 0, 1e6), wait: Math.round(num(s.wait, 0, 300)), lot: Math.round(num(s.lot, 0, 1000)), bonus: Math.round(num(s.bonus, 0, 60)), rage: Math.round(num(s.rage, 0, 300)), top: TUNE.maxRank, skills, kin };
 }
 function wake(G, s) { // the level and the skills
   G.level = s.lv; G.gems = Math.min(s.gems, need(G, s.lv) - 1); G.waiting = s.wait; G.lotteries = s.lot; G.bonus = s.wait ? s.bonus : 0; G.rage = s.rage;
   for (const [id, r] of s.skills) { G.skills[id] = { id, rank: r, cd: SKILLS[id].button ? 0 : 0.6, full: 1 }; (SKILLS[id].kind === "A" ? G.actives : G.passives).push(id); }
-  const was = new Set(s.skills.filter(q => q[2]).map(q => q[0])), full = G.actives.filter(a => rank(G, a) >= TUNE.maxRank && rank(G, PAIRS[a][0]) >= TUNE.maxRank);
+  const was = new Set(s.skills.filter(q => q[2] === 1).map(q => q[0])), full = G.actives.filter(a => rank(G, a) >= TUNE.maxRank && (rank(G, PAIRS[a][0]) >= TUNE.maxRank || s.skills.some(q => q[0] === a && q[2])));
   for (const a of full.sort((a, b) => was.has(b) - was.has(a))) { G.skills[a].red = willRed(G, a); G.skills[a].sup = true; } // what was crimson stays crimson
 }
 function settle(G, kin) { // the buildings and the helpers, all in good health
@@ -2087,7 +2097,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 29; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 30; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -3680,7 +3690,7 @@ function readInput() {
    One device is the host. A free service (PeerJS) introduces the devices with a 2-digit code, then they talk directly.
    Every device runs its own monster. The host runs the foes. What they tell each other is made and read by the rules (1k).
    There are two lines to each friend: "link" for things that must arrive, "fast" for places, where only the newest counts. ---- */
-const GROUP_VER = 21; // raise this when the messages change, so old pages don't join new ones
+const GROUP_VER = 22; // raise this when the messages change, so old pages don't join new ones
 const ROOM = "survival-monster-room-", TICK = 1 / 15, PLACES = TWINS ? 5 : Math.min(5, Object.keys(MONSTERS).length); // one of each monster
 const CREW = [{ col: "#2f62b5", pale: "#d5e1f5" }, { col: "#cf6a12", pale: "#fbe2c8" }, { col: "#8138ab", pale: "#e8d6f3" }, { col: "#33803d", pale: "#d3ebd2" }, { col: "#d13f8a", pale: "#fad5e6" }];
 let net = null, groupMsg = "", typed = "", netTry = 0; // net = the group you're in, or null. netTry goes up when you give up on connecting, so late answers are ignored
