@@ -138,7 +138,7 @@ In the tables for journey 2, hours are counted from its start. Won fights took 1
 
 The bot dodges well, so players probably need a little longer. Groups have only been tried with a well-filled store (level 4 or 5): they won all 6 games, in about 1:05 to 1:25.
 
-**Beating a journey opens more store [You]:** 2 more levels of every basic and advanced upgrade each time, and with the first one a fourth page, TROPHIES: an extra slot, more coins and upgrades from chests, and a better start.
+**Beating a journey opens more store [You]:** 2 more levels of every basic and advanced upgrade each time, and with the first one a fourth page, TROPHIES: the Vampire and the Witch for 150 coins each **[You]**, an extra slot, more coins and upgrades from chests, and a better start.
 
 ## 4. How the difficulty works
 
@@ -180,13 +180,15 @@ The rule stays the same: an active and its partner both at full rank turn into t
 
 **Build first** marks each monster's most-used skills. Those 23 are live. The others stay gold until theirs is ready.
 
+**Balanced against each other [You]:** measured in a thick crowd and against one boss, some crimson skills did several times as much as others. The Bone Dragon, Exploding Toads, Falling Star, Avalanche, Canyon, Ghost Parade, Iron Titan, Bone Riders and Great Cannon are stronger now. In damage per second, the Bone Dragon went from 396 to about 3,350 in a crowd and from 187 to 230 against a boss. The Sky Brood does 2,640 and 143. Rocket Towers do 749 and 369: they are for bosses and flyers.
+
 ### Dragon
 
 | Skill | Crimson version | What's new | Build first |
 |---|---|---|---|
 | Lay Egg | **Sky Brood** | The young dragons take flight. They cross trees and walls, foes on foot can't reach them, and they swoop down breathing fire | ✔ |
 | Fire Breath | **Sunfire** | The flame bounces on to two more groups of foes | ✔ |
-| Dragon Dive | **Falling Star** ♻ | You stay up twice as long, and burning rocks fall along your path | ✔ |
+| Dragon Dive | **Falling Star** ♻ | You stay up twice as long, and burning rocks fall along your path, six more where you land | ✔ |
 | Fire Nest | **Living Volcano** | Lava flows from it towards the nearest crowd | |
 | Tail Sweep | **Spiked Tail** | Throws spikes in every direction | |
 | Wing Buffet | **Twister** | Leaves two tornadoes that wander and pick foes up | |
@@ -197,7 +199,7 @@ The rule stays the same: an active and its partner both at full rank turn into t
 |---|---|---|---|
 | Raise Skeleton | **Bone Riders** | Skeletons ride bone horses and charge through crowds | ✔ |
 | Death Wail | **Ghost Parade** ♻ | Every scream sends out ghosts that hunt foes | ✔ |
-| Summon Golem | **Bone Dragon** | The golem grows wings and spits bones | ✔ |
+| Summon Golem | **Bone Dragon** | Enormous, with wings. A wide sea of darkness under him hurts, stuns and drains whole crowds, he spits bones, and every 4 seconds a burst of night stuns them all **[You]** | ✔ |
 | Bone Crypt | **Cathedral** | A tower with a bell. Each ring raises everyone who fell nearby | |
 | Rusty Sword | **Soul Scythe** | The blade flies out and comes back | |
 | Death Mark | **Death Himself** | A reaper walks to the marked foe and finishes it. Golden foes and bosses take a heavy hit | |
@@ -233,7 +235,7 @@ The rule stays the same: an active and its partner both at full rank turn into t
 | Skill | Crimson version | What's new | Build first |
 |---|---|---|---|
 | Club | **Tree Trunk** ♻ | He swings a whole tree. Every fourth swing it flies through the crowd | ✔ |
-| Ground Stomp | **Canyon** | The ground splits in three directions, and foes fall in | ✔ |
+| Ground Stomp | **Canyon** | The ground splits in three directions, wide and deep, and foes fall in | ✔ |
 | Bull Rush | **Avalanche** | He turns into a rolling boulder that grows with each foe it hits | ✔ |
 | Roar | **Giant** | He grows to twice his size while it lasts | |
 | Boulder Toss | **Falling Moon** | One huge rock that rolls on after it lands | |
@@ -256,7 +258,7 @@ His other skills turn gold for now.
 |---|---|---|---|
 | Bubbling Brew | **Bottomless Swamp** | Huge puddles that hold foes and stay twice as long | ✔ |
 | Black Cat | **Pride of the Night** | Three panthers hunt for you | ✔ |
-| Frog Curse | **Exploding Toads** | Frogs blow up when they are beaten, and that sets off the next one | ✔ |
+| Frog Curse | **Exploding Toads** | Frogs blow up when they are beaten, and that sets off the next one. Bosses can't be frogs, so it bursts under them instead | ✔ |
 
 Her other skills turn gold for now.
 
@@ -265,7 +267,7 @@ Her other skills turn gold for now.
 | Skill | Crimson version | What's new | Build first |
 |---|---|---|---|
 | Fireballs | **Phoenix** | A burning bird circles you and dives at foes | ✔ |
-| Catapult | **Great Cannon** ♻ | Blasts the toughest foe, from far away | ✔ |
+| Catapult | **Great Cannon** ♻ | Three shells in a row at the toughest foe, from far away | ✔ |
 | Barricade | **Dragon's Teeth** | Walls with spikes that throw attackers back, and gates that open for monsters | |
 
 ## 6. The town by journey

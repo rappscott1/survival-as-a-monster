@@ -259,11 +259,18 @@ These last for one run and add to the permanent store upgrades. Everyone still s
 | Evil Dwarf | Builder | 110 | Slow | Strongest in a prepared spot | Being forced to move |
 | Evil Scientist | Burst and close-range aura | 70 | Medium | Huge single moments | Fragile, long cooldowns |
 | Ogre | Front-line fighter | 120 | Medium | Takes the most damage **[You]** | Short reach |
+| Vampire (150 coins) | Quick fighter who heals himself | 118 | Fastest | Hits hard, lives off crowds, cheats death | Little to drink when few foes are left |
+| Witch (150 coins) | Keeps her distance, tricks crowds | 116 | Fast | Turns whole crowds into frogs | Weaker up close |
 
-| Vampire | Quick fighter who heals himself | 84 | Fastest | Lives off crowds | Little to drink when few foes are left |
-| Witch | Keeps her distance, tricks crowds | 86 | Medium | Turns whole crowds into frogs | Fragile up close |
+**The Vampire and the Witch are trophies [You]:** each costs 150 coins on the TROPHIES page, which opens with the first journey you beat. Until then you see them greyed out. As a reward they are clearly stronger than before **[Proposed]**:
 
-**Why the Necromancer is the strongest [You]:** his minions always take 25% of every hit meant for him, and Dark Pact adds to that. He commands 4 skeletons from the start.
+- Both do 35% more damage, have about a third more health, and start with two skills: Claws and Bats, or Hex Bolts and the Black Cat.
+- The Vampire cheats death: instead of falling he gets 40% of his health back, turns to mist for 2 seconds, and ten bats hunt for him. That needs 150 seconds to come back.
+- One in five of the Witch's bolts turns its foe into a frog for 2.5 seconds.
+
+Whoever played them before this change has to buy them too.
+
+**Why the Necromancer is the strongest of the first five [You]:** his minions always take 25% of every hit meant for him, and Dark Pact adds to that. He commands 4 skeletons from the start.
 
 The Ogre was planned at 180 health. The bot showed that this lasted well past the 3 to 4 minute wall, so he has 120, and his Roar and Thick Hide make him tougher during a run.
 
@@ -499,10 +506,11 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 | Head Start | Begin each run with +1 level |
 | Seven masteries, one per monster | Improves that monster's starting skills |
 
-**Trophies, from the first journey you beat (6)**
+**Trophies, from the first journey you beat (8)**
 
 | Upgrade | Base price | Per level |
 |---|---|---|
+| The Vampire, The Witch (1 each) | 150 | A new monster to play |
 | Extra Pocket (2 levels) | 150 | 1 more active slot, then 1 more passive slot |
 | Boss Slayer | 25 | +8% damage to bosses and golden foes |
 | Treasure Nose | 25 | +20% coins in chests |
