@@ -161,7 +161,7 @@ On each level-up you see 3 cards and pick 1 **[You]**. **Upgrades are always on 
 | Dwarf | Bolt Tower | Flak Tower | Siege Towers | All towers shoot faster, and every other shot bursts |
 | Dwarf | Powder Keg | Overbuilt | Rolling Thunder | Three bigger kegs at once |
 | Dwarf | Trap Kit | Home Turf | Killing Field | Covers five times as much ground, for longer |
-| Dwarf | Pack Up | Forge Fire | Walking Fortress | Everything you built grows legs and follows you |
+| Dwarf | Pack Up | Forge Fire | Walking Castle | The button makes the whole castle stand up and walk with you, or sit down |
 | Scientist | Toxic Cloud | Mutagen | Plague | A much wider and stronger cloud |
 | Scientist | Storm Machine | Static Charge | Thunderstorm | Seven big lightning strikes at once |
 | Scientist | Igor | Walk Speed | Super Igor | Races across the whole screen and grabs everything near him |
@@ -271,10 +271,15 @@ These last for one run and add to the permanent store upgrades. Everyone still s
 | Evil Dwarf | Builder | 110 | Slow | Strongest in a prepared spot | Being forced to move |
 | Evil Scientist | Burst and close-range aura | 70 | Medium | Huge single moments | Fragile, long cooldowns |
 | Ogre | Front-line fighter | 120 | Medium | Takes the most damage **[You]** | Short reach |
-| Vampire (150 coins) | Quick fighter who heals himself | 118 | Fastest | Hits hard, lives off crowds, cheats death | Little to drink when few foes are left |
-| Witch (150 coins) | Keeps her distance, tricks crowds | 116 | Fast | Turns whole crowds into frogs | Weaker up close |
+| Vampire (trophy on the map) | Quick fighter who heals himself | 118 | Fastest | Hits hard, lives off crowds, cheats death | Little to drink when few foes are left |
+| Witch (trophy on the map) | Keeps her distance, tricks crowds | 116 | Fast | Turns whole crowds into frogs | Weaker up close |
 
-**The Vampire and the Witch are trophies [You]:** each costs 150 coins on the TROPHIES page, which opens with the first journey you beat. Until then you see them greyed out. As a reward they are clearly stronger than before **[Proposed]**:
+**The Vampire and the Witch are trophies on the map [You]:** they are not for sale. From journey 3 on, a trophy that somebody in the group is missing appears far away, about 30 seconds of walking, 90 seconds into a run and again later. An arrow shows the way and the distance. A boss guards it and wakes up, with a mob, when somebody comes close: **the Vampire Lord** for the Vampire and **the Witch Queen** for the Witch **[You]**. Beat the boss and everybody in the group gets the monster. Whoever has it already gets 40 coins. If everybody runs far away, the boss goes back to sleep. If it is pulled too far from its trophy, it walks back and heals. The boss of an age waits up to 45 seconds for such a fight to end. **[Proposed]**: how they fight:
+
+- **Vampire Lord:** three quick dashes, then he is out of breath for a moment. He sends out rings of bats and appears next to you for a slam that heals him if it hits. The first time he is beaten he stands up again with 35% of his health.
+- **Witch Queen:** throws fans of hexes and lets potions rain. She rides her broom across the screen and drops potions on the way, then she rests: that is the time to hit her. Below half of her health she adds turning green beams.
+
+Whoever bought one before keeps it. **[Proposed]**: the distances and times (`trophy` in `TUNE`). They are clearly stronger than the other monsters **[Proposed]**:
 
 - Both do 35% more damage, have about a third more health, and start with two skills: Claws and Bats, or Hex Bolts and the Black Cat.
 - The Vampire cheats death: instead of falling he gets 40% of his health back, turns to mist for 2 seconds, and ten bats hunt for him. That needs 150 seconds to come back.
@@ -335,14 +340,14 @@ The tables below list each monster's own skills, without its building from the s
 | ★ Bolt Tower | Button | Long-range tower. Hits air at reduced damage. Cap of 2, rising to 4 (6 made the Dwarf far too strong once upgrades came up more often). **[You]** |
 | Powder Keg | Button, special | Rolls over foes to the thickest part of the crowd and blows up. Ready in 8 to 5 s |
 | Trap Kit | Button | Lays spikes. Higher ranks add snares, then tar. **[You]** |
-| Pack Up | Button | Pulls all your structures to your position |
+| Pack Up | Button | Moves the whole town to you, also what your friends built, and repairs it a bit |
 | Flak Tower | Passive | Every third tower built is a flak tower, strong against air |
 | Forge Fire | Passive | Structures close together attack faster |
 | Overbuilt | Passive | Structures gain health and explode when destroyed |
 | Master Builder | Passive | More structures at once, built faster |
 | Home Turf | Passive | You take less damage near your structures |
 
-**Best-known super version, Walking Fortress:** Pack Up + Forge Fire. Everything you built grows legs and follows you. All pairs are in the table above.
+**Best-known super version, Walking Castle [You]:** Pack Up + Forge Fire. All buildings of the whole group join into one giant that walks with the Dwarf, stamps on foes and shoots. It is the town while it walks: everybody close to it gets its healing and bonuses. The same button sets the town down again, just as it was. In crimson it is the Iron Titan: bigger, tougher, and it hits twice as hard. If it is destroyed, the town stands where it fell, and it takes 25 seconds before it can stand up again **[Proposed]**. All pairs are in the table above.
 
 *Pack Up exists because a pure builder is miserable in a game about moving. It lets him relocate a base instead of abandoning it.*
 
@@ -447,7 +452,8 @@ Your technology order is kept, spread over 10 eras. A journey covers 5 of them, 
 - Older foes thin out as new ones arrive, and a few linger for comedy.
 - The map ages too: caves become a village, then a castle, a factory and a neon city.
 - **Beating the last boss of a journey wins the run and opens the next journey [You].** The bosses of all ten ages are built.
-- **Strong groups meet more foes [You].** The normal number is the least that ever comes, so a weak group can still be overrun. While a group beats its foes within 9 seconds of their coming and is nearly at full health, the number grows slowly, up to 1.8 times after about two minutes. It drops within seconds when somebody goes down, when the group's health falls below 72% or when foes last long, and then stays put for a minute. Mobs, packs and big waves grow by half as much, and the last boss comes with as many as ever. More foes also means more gems, so more levels, and more coins. The numbers are `surge` in `TUNE` **[Numbers proposed]**
+- **Strong groups meet more foes, and time flies [You].** The normal number is the least that ever comes, so a weak group can still be overrun. While a group beats its foes within 9 seconds of their coming and is nearly at full health, the number of foes, mobs and packs grows up to 4 times, in a bit less than two minutes. The clock of the journey speeds up along with it, up to 2.5 times, and shows it ("x2.5"). It runs at normal speed during a boss and in the quiet moments after one. Everything that waits or lasts, like buttons and healing, stays in real seconds. The number drops within seconds when somebody goes down, when the group's health falls below 72% or when foes last long, and then stays put for 40 seconds, and longer after every further scare. A new age starts with half of the extra foes. The clock only starts to speed up from 1.7 times the foes on. The big wave before a boss grows by half as much, and never more than 400 foes are around: the rest makes the others tougher.
+- **Later ages keep up with you [You].** Foes get extra health and hit harder from the helicopters on (1.45 to 1.7 times the health), and in the later ages of every journey after the first (up to 1.75 times). More helicopters, tanks, shield drones and saucers come too. The second journey gets only 40% of the extra in its later ages. The start of a later journey is a bit softer. The numbers are `late` in `TUNE` **[Proposed]**.
 - **Each era starts calmer and builds up [You].** New foes hit harder, so from the Village on an era starts with half the normal number of foes, is back to normal after a minute, and reaches 1.2 times before the last wave. The tight mobs shrink the same way, and no golden foe comes in the first 45 seconds. The numbers are `build` and `eliteLate` in `TUNE`. **[Numbers proposed]**
 - **Packs between the bosses [You, shapes and numbers proposed]:** three times an age, at 0:32, 1:32 and 2:26, a big pack comes in a shape of its own: all around you with one way out, from both sides, or as one wide charge. A message says which. None comes in the first minute of a journey, while the town is quiet or during a boss fight, and in the first journey they are smaller. This is `pack` in `TUNE`.
 
@@ -524,7 +530,7 @@ Each level costs 1×, 2×, 4×, 7×, then 12× the base price.
 
 | Upgrade | Base price | Per level |
 |---|---|---|
-| The Vampire, The Witch (1 each) | 150 | A new monster to play |
+| The Vampire, The Witch | not for sale | A new monster to play. Found on the map from journey 3 on |
 | Extra Pocket (4 levels) | 150, 300, 450, 600 | 1 more active slot, then 1 more passive slot, and both once more |
 | Boss Slayer | 25 | +8% damage to bosses and golden foes |
 | Treasure Nose | 25 | +20% coins in chests |

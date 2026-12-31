@@ -138,7 +138,7 @@ In the tables for journey 2, hours are counted from its start. Won fights took 1
 
 The bot dodges well, so players probably need a little longer. Groups have only been tried with a well-filled store (level 4 or 5): they won all 6 games, in about 1:05 to 1:25.
 
-**Beating a journey opens more store [You]:** 2 more levels of every basic and advanced upgrade each time, and with the first one a fourth page, TROPHIES: the Vampire and the Witch for 150 coins each **[You]**, an extra slot, more coins and upgrades from chests, and a better start.
+**Beating a journey opens more store [You]:** 2 more levels of every basic and advanced upgrade each time, and with the first one a fourth page, TROPHIES: an extra slot, more coins and upgrades from chests, and a better start. The Vampire and the Witch are on that page too, but you find them on the map from journey 3 on **[You]**.
 
 ## 4. How the difficulty works
 
@@ -164,7 +164,7 @@ Your idea holds: with the same store, a run that starts in age 2 ends 2 to 6 min
 3. **The first age got easier,** because it now lasts a minute longer. The Mammoth Rider at 3:00 should bring an empty-store run back to about 4:30.
 4. **Journey 2 is close to the limit of today's store.** With 1.5 times the gem cost, everything bought still ended at 14:53 to 17:56. The new top skills will help, but later journeys need more. So each journey you beat **opens 2 more levels of every basic and advanced store upgrade**. **[Proposed]**
 
-**The start of a later journey is gentler. [Proposed]** With nothing but your first skill, the real Village killed most monsters in one or two minutes, even with the store of someone who had just won journey 1. So a later journey starts at a fifth of its extra difficulty and has all of it after 7 minutes, and levels get to their full price by level 12. From journey 3 on, the gentle start lasts 100 seconds longer for each journey. The numbers are `gentle` in `TUNE`.
+**The start of a later journey is gentler. [Proposed]** With nothing but your first skill, the real Village killed most monsters in one or two minutes, even with the store of someone who had just won journey 1. So a later journey starts at 15% of its extra difficulty and has all of it after 7 minutes, and levels get to their full price by level 12. From journey 3 on, the gentle start lasts 100 seconds longer for each journey. The numbers are `gentle` in `TUNE`.
 
 ## 5. Maxed skills by journey
 
@@ -212,7 +212,7 @@ The rule stays the same: an active and its partner both at full rank turn into t
 |---|---|---|---|
 | Bolt Tower | **Rocket Towers** ♻ | Towers shoot rockets that chase foes, flyers first **[You]** | ✔ |
 | Powder Keg | **Fire Kegs** | Each keg bursts into smaller kegs that burst again | ✔ |
-| Pack Up | **Iron Titan** ♻ | Your buildings join into one walking fortress for 12 seconds | ✔ |
+| Pack Up | **Iron Titan** ♻ | The walking castle is an iron giant: bigger, tougher, and it hits twice as hard. The button makes it stand up or sit down | ✔ |
 | Trap Kit | **Minefield** | Traps spread by themselves and fling foes into the air | |
 | Sparking Pickaxe | **Storm Hammer** | Thrown at a crowd, comes back, repairs what it flies over | |
 | Rivet Gun | **Gatling Gun** | Never stops, and swings from foe to foe | |
