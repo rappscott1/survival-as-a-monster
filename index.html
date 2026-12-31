@@ -49,7 +49,7 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   baseReach: 170,      // buildings help everybody this close
   mend: [75, 0.015, 0.5], // a monster this close to a building repairs this part of its health every second. Every other one there adds this part of that
   topLevel: 4,         // how far a building can be improved
-  town: { heal: 0.008, fire: 120, slow: [1, 1, 0.45, 0.25], gate: 34, toss: 1.3, throw: 9, see: 300, bell: 20, stun: 1.8, rise: 15 }, // the better town of the later journeys: healing at the campfire, how fast foes climb over the wall, the goblins' stones, the bell of the castle, and how long until a fallen friend rises there
+  town: { heal: 0.008, fire: 120, slow: [1, 1, 0.45, 0.25], gate: 34, toss: 1.3, throw: 9, see: 300, bell: 20, stun: 1.8, rise: 15 }, // the better town of the later journeys: healing at the campfire, how fast foes climb over the wall, the goblins' stones, the bell of the castle, and how long until somebody who fell there rises
   crimsonTop: 6,       // and from the second journey on
   reds: [0, 1, 2],     // how many of your finished pairs turn crimson in each journey: the first ones. The rest turn gold. Later journeys: as many as in the last one here
   modern: { hp: 0.15, hit: 0.05 }, // with every new age, all buildings get this much more health and damage
@@ -118,7 +118,7 @@ const TUNE = { // m = how hard it is, in "minutes": see pace. It gets hard fast 
   pack: { at: [32, 92, 146], size: 1.3, first: 0.6, late: 20, gap: 1.1 }, // three times an age, between the golden foes, a big pack comes in a shape of its own: all around you with one way out, from both sides, or as one wide charge. Seconds into the age, how many times a normal mob, this much of it in the first journey, skipped when it's this late, and how wide the way out is
   mobSize: m => Math.round(6 + Math.min(m, 4) * 4 + Math.max(0, m - 4)),
   more: 0.5,           // in a group, each extra player brings this many more foes. 2 players = 1.5 times as many, 5 = 3 times
-  rescue: [5, 3],      // seconds to stand on a friend's grave, and how much longer it takes each time they fall again
+  ghost: { wait: 5, fast: 1.3, reach: 46 }, // a fallen monster rises from its grave as a ghost after so many seconds, floats so many times as fast as it walks, and is back as soon as it's this close to a living friend
   need: level => Math.round(level < 16 ? 9 + (level - 1) * 9 + (level - 1) ** 2 * 1.6 : 504 + (level - 16) * 45) // gems for the next level. From 16 on it grows in a straight line, so the wait between levels stays short
 };
 
@@ -811,7 +811,7 @@ function hurtFoe(G, f, hit, kx = 0, ky = 0, stun = 0) {
   }
   if (G.role !== GUEST) beaten(G, f);
 }
-function rise(G, f) { f.rose = true; f.hp = f.max * TUNE.trophy.rise; f.act = null; f.weak = 0; f.shoot = 1; G.fx.push(["rise", f.x, f.y]); } // the Vampire Lord cheats death
+function rise(G, f) { f.rose = true; f.hp = f.max * TUNE.trophy.rise; f.act = null; f.weak = 0; f.shoot = 1; G.fx.push(["cheat", f.x, f.y]); } // the Vampire Lord cheats death
 function beaten(G, f) { // only the host decides what drops
   G.kills++; if (G.role !== ALONE) G.tell.push(["ko", f.id]);
   if (f.elite === 3) { if (G.role !== ALONE) G.tell.push(["win"]); return win(G); }
@@ -859,14 +859,18 @@ function hurtMe(G, hit, close) {
   }
   p.hp = 0; G.breath = null;
   if (G.role === ALONE) { G.over = true; G.fx.push(["over", p.x, p.y]); return; }
-  p.down = true; p.falls++; p.rev = 0; p.moving = false; p.brave = 0; show(G, "down", p.x, p.y, G.me);
+  p.down = true; p.falls++; p.rev = 0; p.grave = null; p.moving = false; p.brave = 0; show(G, "down", p.x, p.y, G.me);
 }
-const rescueTime = p => TUNE.rescue[0] + TUNE.rescue[1] * Math.max(0, p.falls - 1);
-function waitForHelp(G, dt) { // you're a grave. A friend who stands on it brings you back
-  const p = G.p, friend = G.mates.some(q => !q.down && !q.away && Math.hypot(q.x - p.x, q.y - p.y) < 46), home = inTown(G, p, 3); // inside a castle you rise by yourself
-  p.rev = Math.max(0, p.rev + (friend ? dt / rescueTime(p) : home ? dt / TUNE.town.rise : -dt * 0.5 / rescueTime(p))); if (p.rev < 1) return;
-  p.down = false; p.rev = 0; p.hp = p.max / 2; p.safe = 2.5; show(G, "rise", p.x, p.y);
+const isGhost = q => !!q.down && q.rev >= 1; // rev = how far it is from grave to ghost
+const ghostSpeed = G => walkSpeed(G) * TUNE.ghost.fast;
+function beGone(G, dt, input) { // first you're a grave, then a ghost: foes don't see you, nothing stops you, and a living friend brings you back
+  const p = G.p, T = TUNE.ghost; p.grave = p.grave || { x: p.x, y: p.y, t: 0 }; p.moving = false;
+  if (inTown(G, p.grave, 3) && (p.grave.t += dt) >= TUNE.town.rise) return comeBack(G); // whoever fell inside a castle also rises without help
+  if (!isGhost(p)) { p.rev = Math.min(1, p.rev + dt / T.wait); if (isGhost(p)) show(G, "ghost", p.x, p.y, G.me); return; }
+  const d = Math.hypot(input.x, input.y), v = ghostSpeed(G) * dt / Math.max(1, d); if (d > 0.08) { p.x += input.x * v; p.y += input.y * v; p.moving = true; p.step += dt * 12; p.look = Math.atan2(input.y, input.x); if (Math.abs(input.x) > 0.1) p.face = input.x > 0 ? 1 : -1; }
+  if (G.mates.some(q => q.seen && !q.down && !q.away && Math.hypot(q.x - p.x, q.y - p.y) < T.reach)) comeBack(G);
 }
+function comeBack(G) { const p = G.p; p.down = p.moving = false; p.rev = 0; p.grave = null; p.hp = p.max / 2; p.safe = 2.5; walk(G, p, 0, 0, 13); show(G, "rise", p.x, p.y); }
 function volley(G, q, n = 1, from = 0) { // one shot, or several in a row that sweep across. from = who shoots
   if (n < 2) return void G.stones.push(q);
   const s = FOES[q.kind].shot, a0 = Math.atan2(q.vy, q.vx), v = Math.hypot(q.vx, q.vy), way = from % 2 ? 1 : -1;
@@ -1962,8 +1966,8 @@ function step(G, input) {
   if (G.tide && !p.down && (G.tide.t -= dt) <= 0) { feast(G, 1 + 0.25 * ++G.tide.n); if (G.tide.n > 1) G.tide = null; else G.tide.t = 0.55; }
   const era = eraAt(G, G.t);
   if (era > G.era) { const was = newer(G, TUNE.modern.hp); G.era = era; G.fx.push(["era", p.x, p.y, era]); modernize(G, was); }
-  const boss = !G.rallied && G.foes.find(f => f.elite === 3); if (boss) { G.rallied = true; if (p.down && boss.hp > boss.max * 0.9) p.rev = 2; } // everybody gets up for the last fight
-  if (p.down) waitForHelp(G, dt);
+  const boss = !G.rallied && G.foes.find(f => f.elite === 3); if (boss) { G.rallied = true; if (p.down && boss.hp > boss.max * 0.9) comeBack(G); } // everybody gets up for the last fight
+  if (p.down) beGone(G, dt, input);
   else {
     const r = rank(G, "momentum"); if (r) p.pow = p.moving ? Math.min(1, p.pow + dt / 2.5) : Math.max(0, p.pow - dt / 1.5);
     let { x, y } = input; if (p.mist > 0) drift(G, dt); if (p.broom) { ride2(G, input, dt); x = y = 0; } else if (p.fly) { fly(G, input, dt); x = y = 0; } else if (p.rush) { charge(G, input, dt); x = y = 0; } const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
@@ -2006,7 +2010,7 @@ function moveMates(G, dt) {
   }
 }
 function row(G) { // where I am and how I'm doing
-  const p = G.p, v = p.fly ? HOP.speed : p.broom ? BROOM : p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
+  const p = G.p, v = p.down ? p.moving ? ghostSpeed(G) : 0 : p.fly ? HOP.speed : p.broom ? BROOM : p.rush ? RUSH : p.moving ? walkSpeed(G) : 0;
   return [G.me, R0(p.x), R0(p.y), R0(Math.cos(p.look) * v), R0(Math.sin(p.look) * v), R2(p.look), p.face, p.moving ? 1 : 0, Math.ceil(p.hp), R0(p.max), p.down ? 1 : 0, R2(p.rev), p.safe > 0 ? 1 : 0, p.brave > 0 ? 1 : 0, G.level,
     G.brood.map(b => [b.id, KINDS.indexOf(b.type), R0(b.x), R0(b.y), R2(b.half || b.size || 1), R2(b.hp / b.max), b.face, b.puff > 0 ? R2(b.a) : 9, b.egg ? R2(b.age / b.hatch) : b.half ? R2(b.a) : b.on ? 1 : 0, (b.shoots ? 1 : 0) + (b.cr ? 2 : 0) + (b.in ? 4 : 0), b.rank || 0, b.lv || 1]), R0(G.cloud), p.fly || p.broom ? 1 : p.rush && p.rush.ball ? 1 + R2(p.rush.ball) : 0, p.mist > 0 ? 1 : 0, clout(G), TROPHIES.reduce((n, id, i) => n + (up(G, id) ? 1 << i : 0), 0)];
 }
@@ -2125,7 +2129,7 @@ function settle(G, kin) { // the buildings and the helpers, all in good health
   }
 }
 
-return { TROPHIES, KEEPERS, titanOf, clockRate, slotOffer, junior, menders, turnFrogs, isFrog, BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, rescueTime, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, redMost, redsLeft, willRed, titleOf, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
+return { TROPHIES, KEEPERS, titanOf, clockRate, slotOffer, junior, menders, turnFrogs, isFrog, BOSS, TRIPS, ageOf, pace, need, mostOf, may, madness, snapshot, tidySave, FOE_KINDS, KIN, LOBS, slots, topLevel, isFull, toImprove, plan, outside, widthOf, sideOf, fortStep, fortNeed, inTown, towerAt, TOWERS, eachBuilding, reroll, MONSTERS, fit, playerAt, crowd, isGhost, finish, addMate, dropMate, row, hearRow, mail, hear, packFoes, readFoes, setClock, whole, catchUp, joinRun, TUNE, ERAS, THE_END, FOES, flying, SKILLS, PAIRS, CRIMSON, red, redMost, redsLeft, willRed, titleOf, title, sup, STORE, SPECIAL, PRICE, priceOf, newRun, step, choose, buttons, rank, closest, walkSpeed, healing, waveOn, LAND, solidIn, walk };
 })();
 </script>
 <!-- PeerJS 1.5.5, MIT license, https://peerjs.com - introduces devices to each other for playing as a group -->
@@ -2179,7 +2183,7 @@ function keepSave(kind, age, trip, s) { s = Rules.tidySave(kind, age, s); if (!s
 function checkpoint(age) { const s = Rules.snapshot(G); if (!net || net.host) keepSave(G.kind, age, G.trip, s); else if (net.link && !net.lost) post(net.link, { t: "save", run: net.run, age, s }); }
 
 /* ---- 2a2. NEW RELEASES: the page asks the website if there is a newer one, and never interrupts a run ---- */
-const RELEASE = 33; // tools/publish.js raises this by itself: don't change it by hand
+const RELEASE = 34; // tools/publish.js raises this by itself: don't change it by hand
 const fresh = { newer: 0, busy: false, say: "", sayT: 0, wait: 0, touched: -1e9 }; // newer = the release we could update to, wait = seconds until the next look
 const note = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 async function lookForNew() { // "no-cache" = always ask the website. If nothing changed it answers with a few bytes; if it did, the new page is stored, ready for the reload
@@ -2258,6 +2262,8 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
   crash: [0.1, () => beep(110, 45, 0.25, "square", 0.07)],
   ram: [0.2, () => { beep(95, 38, 0.3, "square", 0.08); beep(210, 90, 0.12, "sawtooth", 0.04, 0.05); }],
   down: [0, () => [330, 247, 165].forEach((f, i) => beep(f, f * 0.97, 0.3, "triangle", 0.1, i * 0.16))],
+  ghost: [0, () => [330, 495].forEach((f, i) => beep(f, f * 1.5, 0.35, "sine", 0.07, i * 0.12))],
+  cheat: [0, () => [392, 311, 262, 196].forEach((f, i) => beep(f, f * 0.98, 0.2, "sawtooth", 0.07, i * 0.1))],
   rise: [0, () => [262, 392, 523, 784].forEach((f, i) => beep(f, f * 1.01, 0.16, "triangle", 0.1, i * 0.08))],
   level: [0, () => [523, 659, 784].forEach((f, i) => beep(f, f * 1.01, 0.14, "triangle", 0.09, i * 0.07))],
   learn: [0, () => beep(784, 1047, 0.18, "triangle", 0.09)],
@@ -2317,129 +2323,114 @@ const SOUNDS = { // name: [shortest time between two of them, what to play]
 };
 function sound(k) { const s = SOUNDS[k]; if (!s || time - (lastBeep[k] ?? -9) < s[0]) return; lastBeep[k] = time; s[1](); }
 
-/* ---- 2c2. MUSIC: our own tunes, played note by note, no files needed ----
-   A tune has three parts of 4 bars, played in the order A B A C. Every bar: the chord, then 8 notes ("." = silence, "-" = hold the last one).
-   len: 12 = a bar in three, with 6 notes and 12 steps. lead, low = who plays the melody and the bass (VOICES), up = the melody this much higher.
-   comp = how the chords are played, on = when. kit = which drums (KITS). loud = makes all tunes equally loud.
-   bass: 16 steps, 0 = the chord's lowest note, 5 = five notes up, 8 = eight up. riff = the same for the restless strings, 3 = the chord's third, 1 and 6 = the notes that clash.
-   under = who plays the melody along, an octave lower. The ages are battles: fast, in minor, with a crash every 4 bars and a drum roll before it. kick, snare, hat: 16 steps, x = hit. */
+/* ---- 2c2. MUSIC: our own chip tunes, played note by note, no files needed. The band is the one from The Beast ----
+   The voices are those of an old handheld (pulse waves, a rough 4-bit bass, noise drums), with what it never had: a deep kick, echo left and right, and a filter that opens.
+   Each row is one bar of 16 steps. A number is a note (0 = the home note, 12 = one octave up), "-" holds it, "." is silence.
+   chords: one for each bar. gallop: when the bass plays (x = low, o = an octave higher). extra: more drums of its own (t = a tom, s = a soft snare). loud = makes all tunes equally loud.
+   play: the parts in order, 8 bars each. A and B are the strong ones, "calm" takes a breath, "build" climbs back up ---- */
+const EVEN = ["A", "B", "calm", "build", "A", "B", "build"], HUNT = ["A", "B", "build", "A", "B", "calm", "build"];
 const TUNES = {
-  title: { bpm: 104, len: 12, loud: 1, lead: "bell", up: 12, low: "soft", bass: "0...........", comp: "strum", on: "....x...x...", kit: "drums", kick: "............", snare: "............", hat: "............", // the menus: a spooky music box, in three
-    A: ["Am A4 - C5 - E5 -", "E G#4 - B4 - E5 -", "Am C5 - B4 C5 A4 -", "E B4 - - - . ."], B: ["F A4 - C5 - F5 -", "C G4 - C5 - E5 -", "Dm F5 - D5 - A4 -", "E G#4 - B4 - D5 -"], C: ["Dm F5 E5 D5 - A4 -", "Am E5 D5 C5 - A4 -", "E B4 - G#4 - B4 -", "Am A4 - - - . ."] },
-  era0: { bpm: 138, loud: 0.76, lead: "horn", up: 0, low: "saw", bass: "0.....0.0.....0.", riff: "0..0..0.0..0..3.", comp: "drone", on: "x...............", kit: "skins", kick: "x..x..x.x..x..x.", snare: "....x..x....x.xx", hat: "..x...x...x...x.", // Stone Age: war drums and a horn that calls the hunt
-    A: ["Dm D4 - D4 F4 - D4 A4 -", "Dm G4 - F4 D4 - - . .", "A# D4 - D4 F4 - D4 A#4 -", "A A4 - G4 E4 - C#4 - ."], B: ["Gm D5 - C5 A#4 - G4 A#4 -", "Dm A4 - - F4 - D4 F4 A4", "A# D5 - C5 A#4 - F4 A#4 -", "A C#5 - - A4 - - E4 -"], C: ["Gm D5 - D5 C5 A#4 - G4 -", "A E5 - E5 C#5 A4 - E4 -", "Dm F5 - E5 D5 - A4 F4 A4", "Dm D5 - - - D4 D4 D4 ."] },
-  era1: { bpm: 178, len: 12, loud: 0.8, lead: "fiddle", under: "horn", up: 0, low: "saw", bass: "0..0..0..0.5", riff: "0.05.00.05.0", comp: "strum", on: "....x.....x.", kit: "skins", kick: "x..x..x..x.x", snare: "....x.....xx", hat: "x.x.x.x.x.x.", // the village: an angry mob with torches, a wild fiddle over running drums
-    A: ["Em E5 F#5 G5 F#5 E5 B4", "C E5 G5 E5 C5 E5 G5", "D F#5 A5 F#5 D5 F#5 A5", "B B5 A5 F#5 D#5 - B4"], B: ["Am A5 - E5 C5 E5 A5", "Em G5 - E5 B4 E5 G5", "C G5 A5 G5 E5 C5 E5", "B F#5 G5 F#5 D#5 B4 D#5"], C: ["C G5 - G5 E5 G5 C6", "D A5 - A5 F#5 A5 D6", "B B5 A5 G5 F#5 D#5 F#5", "Em E5 - E5 E4 - ."] },
-  era2: { bpm: 146, loud: 0.7, lead: "brass", under: "horn", up: 0, low: "saw", bass: "0.0.0.0.0.0.0.0.", riff: "0050308050305030", comp: "pad", on: "x...............", kit: "skins", kick: "x.....x.x..x..x.", snare: "....x.......x.xx", hat: "..x...x...x...x.", // the knights: trumpets and a choir charge over restless strings
-    A: ["Dm D5 - - A4 D5 E5 F5 -", "A# F5 - - D5 A#4 - D5 -", "C E5 - - C5 E5 F5 G5 -", "A E5 - - C#5 A4 - - -"], B: ["Dm A5 - - F5 D5 - F5 -", "C G5 - - E5 C5 - E5 -", "A# F5 - G5 F5 D5 - A#4 -", "A E5 - F5 E5 C#5 - A4 -"], C: ["Gm A#5 - A5 G5 D5 - G5 -", "A A5 - G5 E5 C#5 - E5 -", "Dm F5 - E5 D5 A4 - F5 E5", "Dm D5 - - - D5 D5 D5 ."] },
-  era3: { bpm: 166, loud: 0.66, lead: "fiddle", under: "brass", up: 0, low: "saw", bass: "0.000.000.000.55", riff: "0.880.880.550.33", comp: "pad", on: "x...............", kit: "skins", kick: "x.xxx.xxx.xxx.xx", snare: "....x.......x...", hat: "..x...x...x...x.", // the cavalry: hooves at full gallop, with strings and horns racing over them
-    A: ["Em E5 - B4 E5 G5 - F#5 E5", "C G5 - E5 C5 E5 - G5 -", "D A5 - F#5 D5 F#5 - A5 -", "B B5 - A5 F#5 D#5 - B4 -"], B: ["G B5 - - G5 D5 - G5 B5", "D A5 - - F#5 D5 - F#5 A5", "Am C6 - - A5 E5 - A5 C6", "B B5 - F#5 - D#5 - F#5 -"], C: ["C G5 - C6 - B5 - G5 -", "D A5 - D6 - C6 - A5 -", "Em B5 - G5 - E5 - G5 F#5", "Em E5 - - - E5 E5 E5 ."] },
-  era4: { bpm: 152, loud: 0.78, lead: "brass", under: "horn", up: 0, low: "saw", bass: "0.0.0.0.0.0.0.5.", riff: "0.000.030.000.53", comp: "power", on: "x.......x.......", kit: "drums", kick: "x...x...x...x.x.", snare: "x.xxx.x.x.xxxxxx", hat: "....x.......x...", // gunpowder: snare drums roll and the whole line marches at you
-    A: ["Am A4 - A4 C5 E5 - E5 -", "F F5 - E5 C5 A4 - C5 -", "Dm D5 - D5 F5 A5 - F5 -", "E E5 - D5 B4 G#4 - B4 -"], B: ["C G5 - G5 E5 C5 - G5 -", "G D5 - D5 B4 G4 - D5 -", "F C5 - F5 - A5 - F5 -", "E G#5 - B5 - G#5 - E5 -"], C: ["F A5 - A5 G5 F5 - C5 -", "E B5 - B5 A5 G#5 - E5 -", "Am C6 - B5 A5 E5 - C5 E5", "Am A5 - - - A4 A4 A4 ."] },
-  era5: { bpm: 170, loud: 0.67, lead: "guitar", up: 0, low: "saw", bass: "0.000.000.000.00", riff: "0000300050006050", comp: "power", on: "x..x..x.x..x..x.", kit: "drums", kick: "x.xxx.x.x.xxx.x.", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", // rapid fire: heavy guitars that hammer like machine guns
-    A: ["Em E4 E4 . G4 E4 . A#4 A4", "Em E4 E4 . G4 E4 . B4 -", "C E4 E4 . G4 C5 . B4 G4", "B F#4 F#4 . A4 B4 . D#5 -"], B: ["Em B5 - - A5 G5 - E5 -", "C G5 - - E5 C5 - E5 -", "Am A5 - - E5 C5 - A4 -", "B F#5 - - D#5 B4 - D#5 F#5"], C: ["C G5 - E5 - G5 - C6 -", "D A5 - F#5 - A5 - D6 -", "B B5 - A5 - F#5 - D#5 -", "Em E5 - - - E4 E4 E4 ."] },
-  era6: { bpm: 174, loud: 0.72, lead: "brass", under: "fiddle", up: 0, low: "saw", bass: "0.0.0.0.0.0.0.0.", riff: "0358535803585358", comp: "pad", on: "x...............", kit: "drums", kick: "x...x...x...x...", snare: "..x...x...x...xx", hat: "x.xxx.xxx.xxx.xx", // biplanes: a dogfight, with strings that climb and dive
-    A: ["Gm D5 - - G5 A#5 - A5 G5", "D# G5 - - D#5 A#4 - D#5 -", "Cm C5 - - D#5 G5 - F5 D#5", "D F#5 - - D5 A4 - D5 -"], B: ["A# F5 - - A#5 D6 - A#5 -", "F C6 - - A5 F5 - A5 -", "D# A#5 - - G5 D#5 - G5 -", "D A5 - - F#5 D5 - F#5 A5"], C: ["Cm G5 - D#5 - C5 - D#5 -", "D A5 - F#5 - D5 - F#5 -", "Gm A#5 - A5 - G5 - D5 -", "Gm G5 - - - G4 G4 G4 ."] },
-  era7: { bpm: 154, loud: 0.64, lead: "guitar", under: "brass", up: 0, low: "saw", bass: "0.0000.80.0000.5", riff: "0.0.3.0.5.0.3.0.", comp: "power", on: "x.....x...x.....", kit: "skins", kick: "x..x..x.x..x..x.", snare: "....x..x....x.xx", hat: "xxxxxxxxxxxxxxxx", // helicopters: jungle war drums, and the rotors never stop
-    A: ["Cm C5 - . D#5 - C5 G5 -", "Cm F5 - D#5 C5 - A#4 C5 -", "G# C5 - . D#5 - C5 G#5 -", "G G5 - F5 D5 - B4 D5 -"], B: ["Fm G#5 - - F5 C5 - F5 -", "Cm G5 - - D#5 C5 - D#5 -", "G# G#5 - G5 D#5 C5 - D#5 -", "G B5 - G5 - D5 - B4 -"], C: ["G# G#5 - - G5 D#5 - C5 -", "A# A#5 - - G#5 F5 - D5 -", "G B5 - - G5 F5 - D5 -", "Cm C5 - - - C5 C5 C5 ."] },
-  era8: { bpm: 156, loud: 0.88, lead: "chip", under: "brass", up: 0, low: "saw", bass: "00.000.000.000.8", riff: "0.8.5.8.0.8.3.8.", comp: "arp", on: "xxxxxxxxxxxxxxxx", kit: "machine", kick: "x...x...x...x.x.", snare: "....x.......x..x", hat: "..x...x...x...x.", // drones: cold machines on the hunt, one beat that never lets go
-    A: ["Fm F5 - C5 F5 G#5 - G5 F5", "C# F5 - C#5 F5 G#5 - F5 -", "A#m F5 - C#5 F5 A#5 - G#5 F5", "C G5 - E5 G5 C6 - G5 -"], B: ["Fm C6 - - G#5 F5 - G#5 -", "D# A#5 - - G5 D#5 - G5 -", "C# G#5 - - F5 C#5 - F5 -", "C G5 - - E5 C5 - E5 G5"], C: ["A#m A#5 - F5 - C#5 - F5 -", "C C6 - G5 - E5 - G5 -", "Fm G#5 - G5 - F5 - C5 -", "Fm F5 - - - F4 F4 F4 ."] },
-  era9: { bpm: 148, loud: 0.36, lead: "saucer", under: "horn", up: 0, low: "saw", bass: "0.00.00.0.00.00.", riff: "0.6.5.3.0.6.5.3.", comp: "pad", on: "x...............", kit: "machine", kick: "x..x..x.x..x..x.", snare: "....x.......x.xx", hat: "..x...x...x...x.", // saucers: the sky itself attacks, a wailing whistle over pounding drums
-    A: ["Am E5 - - C5 A4 - C5 -", "F C6 - - A5 F5 - A5 -", "Dm D5 - F5 - A5 - G#5 -", "E B5 - - G#5 E5 - - -"], B: ["A# F5 - - A#5 D6 - A#5 -", "A E5 - - A5 C#6 - A5 -", "D# G5 - - D#5 A#5 - G5 -", "E G#5 - - B5 E6 - B5 -"], C: ["F A5 - C6 - A5 - F5 -", "D# G5 - A#5 - G5 - D#5 -", "E G#5 - B5 - D6 - B5 -", "Am A5 - - - A4 A4 A4 ."] },
-  final: { bpm: 176, loud: 0.6, lead: "organ", under: "brass", up: 0, riff: "0358035803580385", low: "saw", bass: "0.00.00.8.00.050", comp: "pad", on: "x...............", kit: "drums", kick: "x...x...x...x.x.", snare: "....x..x....x.xx", hat: "xxx.xxx.xxx.xxx.", // the Mothership: a huge, fast church organ
-    A: ["Am A5 . E5 . A5 . B5 C6", "F C6 . A5 . F5 . A5 .", "D# G5 . D#5 . A#5 . G5 .", "E B5 - G#5 . E5 . G#5 ."], B: ["Dm F5 . A5 . D6 . C6 A5", "Am E5 . A5 . C6 . B5 A5", "A# D5 . F5 . A#5 . F5 .", "E E5 . G#5 . B5 . D6 ."], C: ["F C6 . A5 . C6 . A5 .", "G D6 . B5 . D6 . B5 .", "E E6 . D6 . B5 . G#5 .", "Am A5 - - - A4 - . ."] },
-  boss: { bpm: 166, loud: 0.82, lead: "brass", under: "horn", up: 0, riff: "0.001.000.006.50", low: "saw", bass: "0.00.00.0.00.050", comp: "power", on: "x.......x.......", kit: "skins", kick: "x...x...x...x.x.", snare: "....x.x.....x.xx", hat: "................", // a boss
-    A: ["Dm D5 D5 . D5 D#5 . D5 .", "D# D#5 D#5 . G5 A#4 . D#5 .", "Dm A5 . G#5 . A5 . F5 .", "A E5 . C#5 . A4 - . ."], B: ["Gm A#5 . G5 . D5 . G5 .", "Dm A5 . F5 . D5 . F5 .", "D# G5 . D#5 . A#4 . D#5 .", "A C#5 . E5 . G5 . E5 ."], C: ["A# D5 . F5 . A#5 . F5 .", "A C#5 . E5 . A5 . E5 .", "Dm F5 . E5 . D5 . A4 .", "Dm D5 - - . A4 . . ."] }
+  title: { bpm: 108, loud: 1.4, root: 110, soft: true, play: ["A", "B"], gallop: "x.....x...x.....", // the menus: slow and spooky
+    A: { chords: [[0, 3, 7, 12], [-4, 0, 3, 8], [5, 8, 12, 17], [-5, -1, 2, 7]], tune: ["12 - - . 7 - - . 15 - - . 14 - 12 .", "20 - - . 15 - - . 12 - - . 15 - . .", "17 - - . 12 - - . 20 - 19 - 17 - 15 .", "19 - - - - - . . 11 - . . 14 - . ."] },
+    B: { chords: [[5, 8, 12, 17], [0, 3, 7, 12], [-4, 0, 3, 8], [-5, -1, 2, 7]], tune: ["20 - - . 17 - - . 12 - - . 17 - 20 .", "19 - - . 15 - - . 12 - . . 7 - . .", "15 - - . 20 - - . 24 - 23 - 20 - 15 .", "19 - - - 23 - - - 26 - . . 23 - . ."] } },
+  era0: { bpm: 138, root: 146.83, play: EVEN, gallop: "x..x..x.x..x..xo", extra: "t..t..t.....t.t.", // Stone Age: toms like war drums, and a call to the hunt
+    A: { chords: [[0, 3, 7], [0, 3, 7], [-4, 0, 3], [-2, 2, 5]], tune: ["12 - . 12 - . 15 . 12 . 10 . 7 - . .", "12 - . 12 - . 15 . 17 . 15 . 12 - . .", "20 - . 20 - . 15 . 12 . 15 . 8 - . .", "17 - . 17 - . 14 . 10 . 14 . 17 - 19 ."] },
+    B: { chords: [[5, 8, 12], [0, 3, 7], [-4, 0, 3], [-2, 2, 5]], tune: ["24 - - - 20 - 17 - 20 - - - 17 - 12 .", "19 - - - 15 - 12 - 15 - - - 12 - 7 .", "20 - - - 24 - 20 - 15 - - - 20 - 24 .", "22 - - - 17 - 14 - 17 - 19 - 22 - . ."] } },
+  era1: { bpm: 150, loud: 0.83, root: 164.81, play: HUNT, gallop: "x.ox.ox.x.ox.ox.", // the village: an angry mob, and a dance that runs away with itself
+    A: { chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]], tune: ["12 . 14 15 . 12 19 . 15 . 14 12 . 7 12 .", "15 . 12 8 . 12 20 . 15 . 12 15 . 20 15 .", "17 . 14 10 . 14 22 . 17 . 14 17 . 22 17 .", "19 . 14 11 . 14 23 . 19 . 14 11 . 14 19 ."] },
+    B: { chords: [[5, 8, 12], [0, 3, 7], [-4, 0, 3], [-5, -1, 2]], tune: ["24 . 20 17 . 20 24 . 29 - . 24 . 20 17 .", "24 . 19 15 . 19 24 . 27 - . 24 . 19 15 .", "24 . 20 15 . 20 24 . 27 - . 24 . 20 15 .", "23 . 19 14 . 19 23 . 26 - . 23 . 26 23 ."] } },
+  era2: { bpm: 142, loud: 0.92, root: 155.56, play: EVEN, gallop: "x.x.xox.x.x.xoxo", // the knights: proud and high, a charge with banners
+    A: { chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], tune: ["12 - - - 7 - 12 - 15 - - - 14 - 12 .", "20 - - - 15 - 12 - 15 - 20 - 19 - 15 .", "19 - - - 15 - 19 - 22 - - - 19 - 15 .", "17 - - - 14 - 17 - 22 - 19 - 17 - 14 ."] },
+    B: { chords: [[5, 8, 12], [-2, 2, 5], [0, 3, 7], [-5, -1, 2]], tune: ["20 - - 24 - - 20 - 17 - 20 - 24 - . .", "22 - - 26 - - 22 - 17 - 22 - 26 - . .", "24 - - 27 - - 24 - 19 - 24 - 27 - . .", "26 - - 23 - - 19 - 23 - 26 - 31 - - ."] } },
+  era3: { bpm: 160, loud: 0.89, root: 164.81, play: HUNT, gallop: "x.xxx.xxo.xxx.xo", // the cavalry: hooves at full gallop
+    A: { chords: [[0, 3, 7], [3, 7, 10], [-2, 2, 5], [-5, -1, 2]], tune: ["12 . 12 12 15 . 12 . 19 . 15 . 12 . 7 .", "15 . 15 15 19 . 15 . 22 . 19 . 15 . 10 .", "14 . 14 14 17 . 14 . 22 . 17 . 14 . 10 .", "11 . 11 11 14 . 11 . 19 . 14 . 11 . 14 ."] },
+    B: { chords: [[-4, 0, 3], [-2, 2, 5], [0, 3, 7], [0, 3, 7]], tune: ["20 - - . 20 - 24 . 27 - - . 24 - 20 .", "22 - - . 22 - 26 . 29 - - . 26 - 22 .", "24 - - . 24 - 27 . 31 - - . 27 - 24 .", "24 - 22 - 19 - 15 - 19 - 15 - 12 - . ."] } },
+  era4: { bpm: 144, root: 123.47, play: EVEN, gallop: "x...x.o.x...x.oo", extra: "s.ss..s.s.ss.sss", // gunpowder: the snares roll and the whole line marches at you
+    A: { chords: [[0, 3, 7], [-4, 0, 3], [5, 8, 12], [-5, -1, 2]], tune: ["12 . 12 . 15 - 19 - 24 - . . 19 - 15 .", "12 . 12 . 15 - 20 - 24 - . . 20 - 15 .", "17 . 17 . 20 - 24 - 29 - . . 24 - 20 .", "19 . 19 . 23 - 26 - 23 - . . 19 - 14 ."] },
+    B: { chords: [[3, 7, 10], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], tune: ["27 - - - 22 - 19 - 22 - 27 - 22 - . .", "26 - - - 22 - 17 - 22 - 26 - 22 - . .", "24 - - - 20 - 15 - 20 - 24 - 27 - . .", "26 - 23 - 19 - 23 - 26 - - - 23 - 19 ."] } },
+  era5: { bpm: 156, root: 130.81, play: HUNT, gallop: "xxx.xxx.xxx.xoxo", // rapid fire: notes that hammer like machine guns
+    A: { chords: [[0, 3, 7], [0, 3, 7], [-4, 0, 3], [-5, -1, 2]], tune: ["0 0 12 . 0 0 15 . 0 0 18 . 17 . 15 .", "0 0 12 . 0 0 15 . 19 . 18 . 15 . 12 .", "8 8 20 . 8 8 15 . 8 8 24 . 20 . 15 .", "7 7 19 . 7 7 23 . 19 . 14 . 11 . 14 ."] },
+    B: { chords: [[5, 8, 12], [-4, 0, 3], [0, 3, 7], [-5, -1, 2]], tune: ["24 24 . 24 24 . 20 . 17 - - . 20 - 24 .", "24 24 . 24 24 . 20 . 15 - - . 20 - 24 .", "27 27 . 27 27 . 24 . 19 - - . 24 - 27 .", "26 26 . 26 26 . 23 . 19 - 23 - 26 - - ."] } },
+  era6: { bpm: 158, loud: 1.1, root: 138.59, play: EVEN, gallop: "x.xox.xox.xox.xo", // biplanes: a dogfight that climbs and dives
+    A: { chords: [[0, 3, 7], [-4, 0, 3], [5, 8, 12], [-5, -1, 2]], tune: ["7 . 12 . 15 . 19 . 24 - - . 19 . 15 .", "8 . 12 . 15 . 20 . 24 - - . 20 . 15 .", "29 - - . 24 . 20 . 17 . 20 . 24 . 29 .", "26 - - . 23 . 19 . 14 . 19 . 23 . 26 ."] },
+    B: { chords: [[3, 7, 10], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], tune: ["27 - - 22 - - 19 - - 22 - - 27 - 31 -", "26 - - 22 - - 17 - - 22 - - 26 - 29 -", "24 - - 20 - - 15 - - 20 - - 24 - 27 -", "23 - - 19 - - 14 - - 19 - 23 - 26 - ."] } },
+  era7: { bpm: 148, root: 130.81, play: HUNT, gallop: "xxoxxoxxoxxoxoxo", extra: "..t..t....t..t.t", // helicopters: the rotors never stop, with drums from the jungle
+    A: { chords: [[0, 3, 7], [0, 3, 7], [-4, 0, 3], [-2, 2, 5]], tune: ["12 - . 15 . . 12 . 19 - . 17 . 15 . .", "12 - . 15 . . 12 . 22 - . 19 . 15 . .", "12 - . 15 . . 20 . 24 - . 20 . 15 . .", "14 - . 17 . . 22 . 26 - . 22 . 17 . ."] },
+    B: { chords: [[5, 8, 12], [0, 3, 7], [-4, 0, 3], [-5, -1, 2]], tune: ["20 . 24 - - . 20 . 17 . 20 - - . 24 .", "19 . 24 - - . 19 . 15 . 19 - - . 24 .", "20 . 27 - - . 24 . 20 . 24 - - . 27 .", "19 . 26 - - . 23 . 19 . 23 - - - - ."] } },
+  era8: { bpm: 150, root: 116.54, play: EVEN, gallop: "x..x..x.x..x..xo", // drones: cold machines, one signal that never lets go
+    A: { chords: [[0, 3, 7], [1, 5, 8], [-4, 0, 3], [-2, 2, 5]], tune: ["12 . . 12 . . 19 . 12 . . 12 . 20 19 .", "13 . . 13 . . 20 . 13 . . 13 . 17 20 .", "12 . . 12 . . 20 . 15 . . 15 . 24 20 .", "14 . . 14 . . 22 . 17 . . 17 . 26 22 ."] },
+    B: { chords: [[0, 3, 7], [-4, 0, 3], [1, 5, 8], [-5, -1, 2]], tune: ["24 - . 19 - . 15 . 24 - . 19 - . 27 .", "24 - . 20 - . 15 . 24 - . 20 - . 27 .", "25 - . 20 - . 17 . 25 - . 20 - . 29 .", "26 - . 23 - . 19 . 26 - . 23 - . 31 ."] } },
+  era9: { bpm: 146, root: 138.59, play: HUNT, gallop: "x.ox..ox.x.ox.oo", // saucers: long wails from the sky
+    A: { chords: [[0, 3, 7], [-4, 0, 3], [1, 5, 8], [-5, -1, 2]], tune: ["24 - - - - - 18 - 19 - - - 15 - - .", "20 - - - - - 24 - 27 - - - 24 - - .", "25 - - - - - 20 - 17 - - - 20 - 25 .", "26 - - - - - 23 - 19 - - - 18 - 19 ."] },
+    B: { chords: [[5, 8, 12], [3, 7, 10], [1, 5, 8], [-5, -1, 2]], tune: ["17 . 20 . 24 . 29 - - - 24 . 20 . 17 .", "15 . 19 . 22 . 27 - - - 22 . 19 . 15 .", "13 . 17 . 20 . 25 - - - 20 . 17 . 13 .", "14 . 19 . 23 . 26 - - - 31 - - - . ."] } },
+  boss: { bpm: 162, root: 123.47, play: ["A", "B", "A", "build"], gallop: "xxoxxoxxoxxoxxox", // a boss
+    A: { chords: [[0, 3, 7], [1, 5, 8], [0, 3, 7], [-5, -1, 2]], tune: ["12 0 . 12 0 . 13 - 12 0 . 10 . 7 . .", "13 1 . 13 1 . 15 - 13 1 . 12 . 8 . .", "12 0 . 12 0 . 18 - 19 0 . 15 . 12 . .", "19 7 . 19 7 . 20 - 19 . 17 . 14 . 11 ."] },
+    B: { chords: [[-4, 0, 3], [1, 5, 8], [0, 3, 7], [-5, -1, 2]], tune: ["20 - - - 19 - 15 - 20 - - - 24 - 20 .", "20 - - - 17 - 13 - 20 - - - 25 - 20 .", "19 - - - 15 - 12 - 19 - - - 24 - 27 .", "26 - - - 23 - 19 - 23 - - - 26 - - ."] } },
+  final: { bpm: 168, loud: 1.1, root: 146.83, play: ["A", "B", "build", "A", "B"], gallop: "xxoxx.oxxxoxx.ox", // the last boss: the fastest of all
+    A: { chords: [[0, 3, 7], [-4, 0, 3], [5, 8, 12], [-5, -1, 2]], tune: ["24 . 19 . 15 . 19 . 24 . 26 . 27 . 24 .", "27 . 24 . 20 . 24 . 15 . 20 . 24 . 20 .", "29 . 24 . 20 . 24 . 17 . 20 . 24 . 29 .", "26 . 23 . 19 . 23 . 26 . 29 . 31 - - ."] },
+    B: { chords: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], tune: ["27 - - - 24 - 19 - 24 - 27 - 31 - - .", "26 - - - 22 - 17 - 22 - 26 - 29 - - .", "24 - - - 20 - 15 - 20 - 24 - 27 - - .", "23 - - - 19 - 14 - 19 - 23 - 26 - 23 ."] } }
 };
-const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], LOUD = 0.75; // LOUD = how loud the music is next to the other sounds
-const pitch = n => 440 * 2 ** ((n - 69) / 12), noteNumber = t => NOTES.indexOf(t.slice(0, -1)) + 12 * (+t.slice(-1) + 1);
-for (const t of Object.values(TUNES)) t.bars = [...t.A, ...t.B, ...t.A, ...t.C].map(b => { // work out every bar once
-  const [chord, ...l] = b.split(" "), minor = chord.endsWith("m"), low = 36 + NOTES.indexOf(minor ? chord.slice(0, -1) : chord), notes = []; // low = the bass note
-  l.forEach((n, i) => { if (n !== "." && n !== "-") { let long = 1; while (l[i + long] === "-") long++; notes[i] = [noteNumber(n), long]; } });
-  return { low, third: minor ? 3 : 4, chord: [0, minor ? 3 : 4, 7].map(n => { n += low + 24; return n > 67 ? n - 12 : n; }), notes };
-});
-const band = { out: null, hiss: null, tune: "", next: 0, step: 0, vol: -1, last: 0 }; // next = when the next step sounds
-function tone(f, at, long, type, vol, f1 = f) {
-  const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (f1 !== f) o.frequency.exponentialRampToValueAtTime(f1, at + long);
-  v.gain.setValueAtTime(0.0001, at); v.gain.linearRampToValueAtTime(vol, at + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, at + long); o.connect(v).connect(band.out); o.start(at); o.stop(at + long + 0.02);
+const LOUD = 0.14; // how loud the music is next to the other sounds
+for (const s of Object.values(TUNES)) for (const p of [s.A, s.B]) p.tune = p.tune.map(r => { const t = r.split(" "); return t.map((n, i) => { if (n === "." || n === "-") return null; let k = i + 1; while (t[k] === "-") k++; return [+n, k - i]; }); }); // each note with its length in steps
+function makeBand(c) {
+  const wave = shape => { const N = 64, re = new Float32Array(33), im = new Float32Array(33); for (let k = 1; k < 33; k++) for (let i = 0; i < N; i++) { const v = shape(i / N) * 2 / N; re[k] += v * Math.cos(6.28319 * k * i / N); im[k] += v * Math.sin(6.28319 * k * i / N); } return c.createPeriodicWave(re, im, { disableNormalization: true }); }; // one turn of a wave, as the browser wants it
+  const knob = (v, to) => { const k = c.createGain(); k.gain.value = v; if (to) k.connect(to); return k; };
+  const out = knob(0, c.destination), press = c.createDynamicsCompressor(), tone = c.createBiquadFilter(); press.threshold.value = -12; press.ratio.value = 5; press.attack.value = 0.004; press.release.value = 0.12;
+  tone.type = "lowpass"; tone.frequency.value = 18000; tone.Q.value = 0.8; press.connect(tone).connect(out); const drums = knob(1, press), pump = knob(1, press); // everything but the drums dips at each kick
+  const pan = v => { const p = c.createStereoPanner(); p.pan.value = v; p.connect(pump); return p; }, left = pan(-0.8), right = pan(0.8), echo = knob(0.3), e1 = c.createDelay(1), e2 = c.createDelay(1), back = knob(0.4, e1); echo.connect(e1).connect(e2).connect(back); e1.connect(left); e2.connect(right); // the echo jumps from side to side
+  const len = Math.floor(c.sampleRate * 0.6), noise = c.createBuffer(1, len, c.sampleRate), d = noise.getChannelData(0); let bits = 1, v = 0; for (let i = 0; i < len; i++) { if (i % 3 === 0) { bits = bits >> 1 | ((bits ^ bits >> 1) & 1) << 14; v = bits & 1 ? 0.8 : -0.8; } d[i] = v; } // the way the old chips made noise
+  return { c, out, tone, press, drums, pump, left, right, echo, delays: [e1, e2], noise, thin: wave(u => u < 0.125 ? 1 : -0.14), pulse: wave(u => u < 0.25 ? 1 : -0.33), square: wave(u => u < 0.5 ? 0.8 : -0.8), rough: wave(u => Math.round((u < 0.5 ? u * 4 - 1 : 3 - u * 4) * 4) / 4 + (u < 0.25 ? 0.25 : -0.08)) };
 }
-function shh(at, long, vol, from) { // drums that hiss: snare and hat
-  const s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = band.hiss; f.type = "highpass"; f.frequency.value = from;
-  v.gain.setValueAtTime(vol, at); v.gain.exponentialRampToValueAtTime(0.0001, at + long); s.connect(f).connect(v).connect(band.out); s.start(at, Math.random() * 0.5, long + 0.02);
-}
-/* parts: [wave, how many times as high, how loud]. in = how slowly it starts, hold = keeps sounding (else it dies away), ring = at least this long,
-   cut = only the low part gets through: from, to (times the note), shake = wobbles, slide = glides from the last note */
-const VOICES = {
-  bell:   { vol: 0.06, parts: [["sine", 1, 1], ["sine", 3.01, 0.22], ["sine", 5.4, 0.08]], ring: 1.3 },
-  flute:  { vol: 0.07, parts: [["sine", 1, 1], ["triangle", 2, 0.12]], in: 0.05, hold: true, shake: 0.008 },
-  fiddle: { vol: 0.045, parts: [["sawtooth", 1, 0.6], ["sawtooth", 1.006, 0.5]], in: 0.03, hold: true, cut: [5, 4] },
-  brass:  { vol: 0.05, parts: [["sawtooth", 1, 0.7], ["sawtooth", 0.996, 0.5]], in: 0.04, hold: true, cut: [2, 6] },
-  pluck:  { vol: 0.07, parts: [["sawtooth", 1, 0.7], ["square", 1, 0.3]], ring: 0.35, cut: [9, 1.2] },
-  piano:  { vol: 0.07, parts: [["triangle", 1, 1], ["square", 2.004, 0.1], ["triangle", 1.004, 0.5]], ring: 0.3 },
-  guitar: { vol: 0.045, parts: [["square", 1, 0.5], ["sawtooth", 1.007, 0.5], ["sawtooth", 1.5, 0.3]], hold: true, cut: [7, 4] },
-  organ:  { vol: 0.045, parts: [["sine", 1, 1], ["sine", 2, 0.6], ["sine", 3, 0.35], ["square", 0.5, 0.15]], hold: true },
-  chip:   { vol: 0.03, parts: [["square", 1, 1]], cut: [10, 2] },
-  saucer: { vol: 0.08, parts: [["sine", 1, 1], ["sine", 2, 0.08]], in: 0.09, hold: true, shake: 0.018, slide: true },
-  horn:   { vol: 0.055, parts: [["sawtooth", 1, 0.7], ["square", 1.003, 0.25], ["sawtooth", 0.5, 0.3]], in: 0.03, hold: true, cut: [1.8, 4] },
-  strings: { vol: 0.045, parts: [["sawtooth", 1, 0.6], ["sawtooth", 1.008, 0.5]], ring: 0.13, cut: [8, 1.5] },
-  choir:  { vol: 0.02, parts: [["sawtooth", 1, 0.5], ["sawtooth", 1.008, 0.5]], in: 0.2, hold: true, cut: [3, 3] },
-  soft:   { vol: 0.11, parts: [["triangle", 1, 1], ["square", 2, 0.11]] }, // basses. The second part is for small speakers
-  saw:    { vol: 0.09, parts: [["sawtooth", 1, 0.8], ["square", 2, 0.12]], cut: [9, 3] }
-};
-function play(name, note, at, long, vol = 1) {
-  const o = VOICES[name], f = pitch(note), v = ac.createGain(), oscs = []; if (o.ring) long = Math.max(long, o.ring); const end = at + long, top = o.vol * vol;
-  v.gain.setValueAtTime(0.0001, at); v.gain.linearRampToValueAtTime(top, at + Math.min(o.in || 0.008, long / 3)); if (o.hold) v.gain.setValueAtTime(top, end - Math.min(0.05, long / 3)); v.gain.exponentialRampToValueAtTime(0.0001, end);
-  if (o.cut) { const c = ac.createBiquadFilter(); c.type = "lowpass"; c.frequency.setValueAtTime(Math.min(12000, f * o.cut[0]), at); c.frequency.exponentialRampToValueAtTime(Math.min(12000, f * o.cut[1]), end); v.connect(c).connect(band.out); } else v.connect(band.out);
-  let wobble = null; if (o.shake) { const w = ac.createOscillator(); wobble = ac.createGain(); w.frequency.value = 5.5; wobble.gain.value = f * o.shake; w.connect(wobble); oscs.push(w); }
-  for (const [type, times, loud] of o.parts) {
-    const s = ac.createOscillator(), l = ac.createGain(); s.type = type; l.gain.value = loud; s.frequency.setValueAtTime((o.slide && band.last || f) * times, at); if (o.slide) s.frequency.exponentialRampToValueAtTime(f * times, at + Math.min(0.14, long / 2));
-    if (wobble) wobble.connect(s.frequency); s.connect(l).connect(v); oscs.push(s);
+function voice(B, wave, hz, t, len, vol, o = {}) { // o: to, cut (the filter, from and to), wide (two voices a little out of tune), run (notes it races through: the chord of an old chip), shiver, echo
+  const c = B.c, v = c.createGain(), end = t + len; let into = v; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + 0.004); v.gain.setValueAtTime(vol, t + 0.02); v.gain.linearRampToValueAtTime(vol * (o.keep ?? 0.55), t + len * 0.8); v.gain.linearRampToValueAtTime(0, end);
+  if (o.cut) { const f = c.createBiquadFilter(); f.type = "lowpass"; f.Q.value = 3; f.frequency.setValueAtTime(o.cut[0], t); f.frequency.exponentialRampToValueAtTime(o.cut[1], end); f.connect(v); into = f; }
+  for (const cents of o.wide ? [-o.wide, o.wide] : [0]) {
+    const w = c.createOscillator(); w.setPeriodicWave(wave); w.detune.value = cents; w.frequency.setValueAtTime(hz, t); if (o.run) for (let i = 1, at = t + 0.02; at < end; i++, at += 0.02) w.frequency.setValueAtTime(hz * Math.pow(2, o.run[i % o.run.length] / 12), at);
+    if (o.shiver && len > 0.25) for (let at = t + 0.16, i = 0; at < end; at += 0.045, i++) w.detune.linearRampToValueAtTime(cents + (i % 2 ? 14 : -14), at);
+    w.connect(into); w.start(t); w.stop(end + 0.01);
   }
-  if (o.slide) band.last = f; for (const s of oscs) { s.start(at); s.stop(end + 0.03); }
+  v.connect(o.to || B.pump); if (o.echo) v.connect(B.echo);
 }
-const KITS = { // [kick, snare, hat]. main = the snare is on the beat
-  drums:   [at => tone(130, at, 0.16, "sine", 0.17, 42), (at, main) => shh(at, 0.1, main ? 0.05 : 0.025, 1500), at => shh(at, 0.035, 0.022, 6500)],
-  skins:   [at => { tone(105, at, 0.32, "sine", 0.2, 48); tone(210, at, 0.06, "triangle", 0.05, 90); }, (at, main) => tone(main ? 210 : 165, at, 0.17, "triangle", main ? 0.13 : 0.09, 95), at => tone(980, at, 0.04, "triangle", 0.03, 760)],
-  hands:   [at => tone(150, at, 0.11, "sine", 0.14, 70), (at, main) => { shh(at, 0.05, 0.05, 1900); tone(main ? 420 : 340, at, 0.05, "sine", 0.05, 260); }, at => tone(1250, at, 0.022, "triangle", 0.026, 900)],
-  machine: [at => tone(170, at, 0.22, "sine", 0.22, 38), at => { shh(at, 0.14, 0.05, 1100); shh(at + 0.018, 0.09, 0.035, 2200); }, at => shh(at, 0.06, 0.026, 8500)]
-};
-const barOf = t => t && t.len || 16; // steps in a bar
-function playStep(t, n, at, wild) { // one sixteenth note of a tune. wild = a golden foe or a big wave: more drums
-  const len = barOf(t), i = n % len, bar = t.bars[Math.floor(n / len) % 16], round = Math.floor(n / len / 16), beat = 15 / t.bpm, kit = KITS[t.kit]; if (t.swing && i % 4 === 2) at += beat * t.swing;
-  const b = t.bass[i]; if (b !== "." && t.low !== "none") play(t.low, bar.low + (b === "5" ? 7 : b === "8" ? 12 : 0), at, beat * 1.9);
-  const s = t.riff ? t.riff[i] : "."; if (s !== ".") play("strings", bar.low + 12 + ({ 1: 1, 3: bar.third, 5: 7, 6: 6, 8: 12 }[s] || 0), at, beat * 0.9, i % 4 ? 0.7 : 1.1);
-  if (t.riff && !i && Math.floor(n / len) % 4 === 0) { shh(at, 1.1, 0.05, 3500); tone(80, at, 0.5, "sine", 0.16, 34); } // a crash
-  if (t.riff && i >= len - 4 && Math.floor(n / len) % 4 === 3) KITS.skins[1](at, i % 2 === 0); // a roll into the next part
-  if (t.on[i] === "x") {
-    if (t.comp === "strum") for (const c of bar.chord) play("piano", c, at, beat * 1.4, 0.28);
-    else if (t.comp === "arp") play("chip", bar.chord[i % 3] + (i % 4 === 3 ? 12 : 0), at, beat * 0.9, 0.5);
-    else if (t.comp === "power") play("guitar", bar.low + 12, at, beat * 1.7, 0.8);
-    else if (t.comp === "pad") for (const c of bar.chord) play("choir", c, at, beat * len * 0.97);
-    else if (t.comp === "drone") for (const c of [0, 7]) play("choir", bar.low + 12 + c, at, beat * len * 0.97);
-  }
-  const q = i % 2 ? null : bar.notes[i / 2]; if (q && !(round % 3 === 2 && Math.floor(n / len / 4) % 4 === 0)) { play(t.lead, q[0] + t.up, at, beat * 2 * q[1] * 0.95); if (t.under) play(t.under, q[0] + t.up - 12, at, beat * 2 * q[1] * 0.9, 0.6); else if (round % 3 === 1) play("piano", q[0] + t.up - 12, at, beat * 2 * q[1] * 0.9, 0.4); } // later rounds sound a bit different
-  if (t.kick[i] === "x") kit[0](at);
-  if (t.snare[i] === "x") kit[1](at, i % 4 === 0);
-  if (t.hat[i] === "x") kit[2](at); if (wild && i % 2 === 0) shh(at, 0.035, 0.034, 6500);
-  if (wild && i % 8 === 4) tone(190, at, 0.12, "sine", 0.1, 90);
+function hiss(B, t, len, vol, cut, kind = "highpass") { const c = B.c, s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = B.noise; s.loop = true; f.type = kind; f.frequency.value = cut; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0005, t + len); s.connect(f).connect(v).connect(B.drums); s.start(t, Math.random() * 0.3); s.stop(t + len); }
+function thump(B, t, f0, f1, len, vol) { const c = B.c, o = c.createOscillator(), v = c.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len * 0.45); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0005, t + len); o.connect(v).connect(B.drums); o.start(t); o.stop(t + len); }
+function kick(B, t, vol = 0.8) { thump(B, t, 210, 47, 0.24, vol); hiss(B, t, 0.012, 0.25, 3000); B.pump.gain.setValueAtTime(0.4, t); B.pump.gain.linearRampToValueAtTime(1, t + 0.17); }
+const snare = (B, t, vol) => { hiss(B, t, 0.15, vol, 1600); thump(B, t, 260, 150, 0.09, vol * 0.8); };
+function playStep(B, song, n, t, step, hot) { // hot: a golden foe or a big wave
+  let part = song.play[Math.floor(n / 128) % song.play.length]; if (hot && part === "calm") part = "A"; // no rest in a big fight
+  const bar = Math.floor(n / 16) % 8, s = n % 16, P = song[part] || song.A, chord = P.chords[bar % 4], note = P.tune[bar % P.tune.length][s], hz = k => song.root * Math.pow(2, k / 12);
+  const drop = !song.soft && part.length === 1, build = part === "build", calm = part === "calm", lift = build ? (bar * 16 + s) / 127 : drop ? 0.7 : 0.25, roll = build && bar === 7;
+  // drums
+  if (song.soft ? s === 0 || s === 10 : drop ? s % 4 === 0 : build ? s % 4 === 0 && !(roll && s > 11) : s === 0) kick(B, t, song.soft ? 0.36 : 0.58);
+  if ((drop || song.soft) && s % 8 === 4) snare(B, t, song.soft ? 0.1 : 0.26); if (drop && bar % 4 === 3 && (s === 13 || s === 15)) snare(B, t, 0.16);
+  if (roll || build && bar > 3 && s % (bar > 5 ? 2 : 4) === 0) snare(B, t, 0.06 + lift * 0.13); if (drop && !bar && !s) hiss(B, t, 0.9, 0.2, 5000);
+  if (drop || build && bar > 1 || song.soft) { if (s % 4 === 2) hiss(B, t, 0.14, song.soft ? 0.09 : 0.3, 7000); else if (drop && (s % 2 || hot)) hiss(B, t, hot ? 0.09 : 0.05, hot ? 0.3 : 0.14, 8500); }
+  const x = song.extra && (drop || build) && !roll ? song.extra[s] : "."; if (x === "t") thump(B, t, s % 4 ? 150 : 190, s % 4 ? 75 : 95, 0.2, 0.3); else if (x === "s") hiss(B, t, 0.07, s % 4 ? 0.09 : 0.15, 2200);
+  // bass: a rough one you hear on a tablet, and a smooth deep one below it
+  const g = song.gallop[s]; if (g !== "." && !calm && !roll) { const f = hz(chord[0] - (g === "o" ? 12 : 24)), open = 500 + lift * 1800 + (hot ? 1500 : 0); voice(B, B.rough, f, t, step * (song.soft ? 2.6 : 0.92), song.soft ? 0.2 : 0.23, { cut: [open, 260] }); }
+  if (calm && !s) voice(B, B.rough, hz(chord[0] - 24), t, step * 14, 0.2, { cut: [700, 260] });
+  // chords: one voice racing through the notes, on the off-beats
+  if (drop && (s === 3 || s === 6 || s === 11 || s === 14)) voice(B, B.pulse, hz(chord[0] + 12), t, step * 1.8, 0.19, { run: chord.map(k => k - chord[0]), cut: [7000, 2500], to: s % 2 ? B.left : B.right });
+  if ((calm || song.soft) && !s) chord.slice(0, 3).forEach((k, i) => voice(B, B.pulse, hz(k), t, step * 15.5, 0.045, { wide: 8, keep: 0.8, cut: [500, 1500], to: [B.left, B.pump, B.right][i] }));
+  // sparks: the chord up and down, left and right
+  if (build || calm || song.soft ? !(song.soft || calm) || s % 2 === 0 : bar > 3 || hot) voice(B, B.thin, hz(chord[[0, 1, 2, 1][(s >> (song.soft || calm ? 1 : 0)) % 4]] + (s % 8 > 3 ? 24 : 12) + (hot ? 12 : 0)), t, step * 0.9, build ? 0.1 + lift * 0.14 : hot ? 0.26 : 0.15, { cut: [1200 + lift * 8000, 1200], to: s % 4 > 1 ? B.right : B.left, echo: true });
+  // the tune
+  if (note && (drop || song.soft || calm)) { const long = step * note[1] * 0.95, f = hz(note[0] + (drop || song.soft ? 0 : 12)); voice(B, song.soft || calm ? B.pulse : B.square, f, t, long, drop ? 0.2 : 0.13, { wide: 5, shiver: true, echo: true, cut: drop ? [9000, 4000] : [3600, 1600] }); if (drop && part === "B" && bar > 3) voice(B, B.thin, f * 2, t, long, 0.055, { echo: true }); }
 }
 function wantedTune() {
   if (!bank.music || document.hidden || state === "over") return ""; if (state !== "play" && state !== "pause" || !G) return "title";
   if (G.foes.some(f => f.elite === 3 && f.hp > 0)) return "final"; return G.foes.some(f => f.elite > 1 && f.hp > 0) ? "boss" : "era" + G.era;
 }
-function newOut() { // what is still sounding fades away quickly, and the next tune starts clean
-  if (band.out) { const was = band.out; was.gain.cancelScheduledValues(ac.currentTime); was.gain.setTargetAtTime(0, ac.currentTime, 0.05); setTimeout(() => was.disconnect(), 600); }
-  band.out = ac.createGain(); band.out.gain.value = 0; band.out.connect(ac.destination); band.vol = -1;
-}
+let band = null, tape = null; // tape = what's playing: { name, of: the run, n: step, at: when }
 function musicTick() { // called every picture: plans the notes of the next moment
-  if (!ac || ac.state !== "running") return;
-  if (!band.out) { newOut(); band.hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = band.hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const want = wantedTune(), now = ac.currentTime, game = t => t.startsWith("era") || t === "boss" || t === "final";
-  if (want !== band.tune && !(game(want) && game(band.tune) && band.step % barOf(TUNES[band.tune]))) { if (!(game(want) && game(band.tune))) newOut(); band.tune = want; band.step = band.last = 0; if (band.next < now) band.next = now + 0.08; } // inside a run the bar is finished first
-  const vol = (!want ? 0 : state === "pause" || state === "play" && G.choices && !net ? LOUD * 0.4 : loot ? LOUD * 0.55 : LOUD) * (TUNES[band.tune] ? TUNES[band.tune].loud : 1); if (vol !== band.vol) { band.vol = vol; band.out.gain.setTargetAtTime(vol, now, 0.05); }
-  const t = TUNES[band.tune]; if (!t) return; if (band.next < now - 0.05) band.next = now + 0.05; // we were away for a moment
-  const wild = state === "play" && (Rules.waveOn(G) || G.foes.some(f => f.elite && f.hp > 0));
-  while (band.next < now + 0.2) { playStep(t, band.step, Math.max(band.next, now), wild); band.step++; band.next += 15 / t.bpm / (wild ? 1.07 : 1); if (game(band.tune) && band.step % barOf(t) === 0) break; }
+  if (!ac || ac.state !== "running") return; const now = ac.currentTime, name = wantedTune(), song = TUNES[name]; if (!band) { if (!song) return; band = makeBand(ac); }
+  const inRun = name !== "title", far = state === "pause" || inRun && (state === "play" && G.choices && !net || !!loot || !!net && (net.menu || hostAway())), gone = inRun && !!G && G.p.down; // as if the music came from another room
+  band.out.gain.setTargetAtTime(song && !muted ? LOUD * (song.loud || 1) * (far ? 0.6 : 1) : 0, now, 0.05); band.tone.frequency.setTargetAtTime(far ? 480 : gone ? 700 : 18000, now, far || gone ? 0.03 : 0.25); if (!song) { tape = null; return; }
+  const hot = inRun && state === "play" && (Rules.waveOn(G) || G.foes.some(f => f.elite && f.hp > 0)), of = inRun ? G : null;
+  if (!tape || tape.of !== of || tape.name !== name && tape.n % 16 === 0) { // inside a run the bar is finished first. Every start is another strong part, so you hear all of it
+    const strong = song.play.map((p, i) => p.length === 1 ? i : -1).filter(i => i >= 0), on = tape && tape.of === of; tape = { name, of, n: inRun ? 128 * strong[Math.floor(Math.random() * strong.length)] : 0, at: on ? tape.at : now + 0.06 };
+  }
+  const t = TUNES[tape.name], step = 15 / t.bpm / (hot ? 1.06 : 1); for (const d of band.delays) d.delayTime.setTargetAtTime(step * 3, now, 0.05); if (tape.at < now) tape.at = now + 0.03; // after a hiccup: go on, don't catch up
+  while (tape.at < now + 0.2) { playStep(band, t, tape.n++, tape.at, step, hot); tape.at += step; if (tape.name !== name && tape.n % 16 === 0) break; }
 }
 function setMusic(on) { bank.music = on; save(); }
 function musicButton(x, y, w, h, size = 20) { button(bank.music ? "MUSIC: ON" : "MUSIC: OFF", x, y, w, h, () => setMusic(!bank.music), { size }); }
@@ -3284,7 +3275,7 @@ function happen(e) { // the rules tell us what happened
   if (k === "toad") { Rules.turnFrogs(G, x, y, 4, a); bit({ k: "star", x, y: y - 10, vy: -40, life: 0.4 }); }
   if (k === "map") banner = { t: 0, say: "A TROPHY!", sub: `${STORE[a].name} is waiting far away. Follow the arrow!`, gold: true }, sound("jackpot");
   if (k === "guards") { const K = Rules.KEEPERS[a]; if (!farAway(x, y)) { banner = { t: 0, say: K.name + "!", sub: K.say, boss: true }; shake = 0.35; } sound("growl"); }
-  if (k === "rise") { bit({ k: "wave", x, y, r: 150, life: 0.6, col: RED }); for (let i = 0; i < 12; i++) bit({ k: "smoke", x, y: y - 20, vx: Math.cos(i * 0.52) * 170, vy: Math.sin(i * 0.52) * 130, life: 0.7 }); if (!farAway(x, y)) { shake = 0.4; banner = { t: 0.4, small: "He cheats death! Beat him once more" }; } sound("growl"); }
+  if (k === "cheat") { bit({ k: "wave", x, y, r: 150, life: 0.6, col: RED }); for (let i = 0; i < 12; i++) bit({ k: "smoke", x, y: y - 20, vx: Math.cos(i * 0.52) * 170, vy: Math.sin(i * 0.52) * 130, life: 0.7 }); if (!farAway(x, y)) { shake = 0.4; banner = { t: 0.4, small: "He cheats death! Beat him once more" }; } sound("growl"); }
   if (k === "trophy") { const had = e[4]; if (!had) { bank.up[a] = 1; save(); } bit({ k: "wave", x, y, r: 260, life: 0.8, col: GOLD }); banner = { t: 0, say: had ? "TROPHY FOUND!" : STORE[a].name.toUpperCase() + " IS YOURS!", sub: had ? `You have it already, so you get ${TUNE.trophy.coins} coins` : "You can choose this monster from the next run on", gold: true }; sound("jackpot"); }
   if (k === "titan") { bit({ k: "text", x, y: y - 90, vy: -20, life: 1.2, say: a ? "IRON TITAN!" : "The castle walks!", col: RED }); if (!farAway(x, y)) shake = 0.3; }
   if (k === "zap") bit({ k: "bolt", p: [x + rnd(x) * 60, y - 260, x, y], life: 0.25 });
@@ -3312,7 +3303,7 @@ function happen(e) { // the rules tell us what happened
   if (k === "crunch") bit({ k: "text", x, y: y - 16, vy: -40, life: 0.5, say: "Crunch!", col: "#5f7f43" });
   if (k === "roar") { bit({ k: "wave", x, y: y - 16, r: a, life: 0.6, col: "#c9774e" }); bit({ k: "text", x, y: y - 62, vy: -24, life: 1, say: "ROAAAR!", col: RED }); }
   if (k === "crash") { bit({ k: "wave", x, y, r: a, life: 0.25, col: "#a59d92" }); for (let i = 0; i < 6; i++) bit({ k: "smoke", dust: true, x, y, vx: Math.cos(i) * 120, vy: Math.sin(i) * 90, life: 0.4 }); }
-  if (k === "down") { bit({ k: "pop", x, y, life: 0.5 }); if (net && a !== net.me) banner = { t: 0, say: `${nameOf(a)} is down!`, sub: "Stand on the grave to help" }; }
+  if (k === "down") { bit({ k: "pop", x, y, life: 0.5 }); if (net && a !== net.me) banner = { t: 0, say: `${nameOf(a)} is down!`, sub: "Soon a ghost will look for you" }; }
   if (k === "rise") { bit({ k: "text", x, y: y - 46, vy: -30, life: 1.3, say: "Back again!", col: "#4f8a35" }); for (let i = 0; i < 9; i++) bit({ k: "star", x, y, vx: Math.cos(i * 0.7) * 130, vy: Math.sin(i * 0.7) * 130, life: 0.7 }); }
   if (k === "dive") for (let i = 0; i < 7; i++) bit({ k: "smoke", dust: true, x, y: y + 14, vx: Math.cos(i * 0.9) * 110, vy: Math.sin(i * 0.9) * 60, life: 0.4 });
   if (k === "wail") { bit({ k: "wave", x, y, r: a, life: 0.5, col: "#5a9aa5" }); for (let i = 5; i + 1 < Math.min(e.length, 17); i += 2) bit({ k: "wave", x: e[i], y: e[i + 1], r: b, life: 0.45, col: "#8fc0b4" }); }
@@ -3352,11 +3343,8 @@ function drawBits() {
 }
 
 /* ---- 2h. THE FIELD ---- */
-const eye = { x: 0, y: 0, free: 0 }; // what the screen looks at: you, or a friend when you're down
-function look(dt) {
-  const p = G.p, at = p.down ? G.here.find(q => !q.down) || p : p; if (p.down) eye.free = 1.2; else eye.free -= dt;
-  const k = eye.free > 0 ? Math.min(1, dt * (p.down ? 4 : 9)) : 1; eye.x += (at.x - eye.x) * k; eye.y += (at.y - eye.y) * k;
-}
+const eye = { x: 0, y: 0 }; // what the screen looks at: you, also as a ghost
+function look() { eye.x = G.p.x; eye.y = G.p.y; }
 const boomLife = s => s.full || (s.full = s.life);
 const dartPicture = k => picture("dart-" + k, 40, 24, () => { // things that fly straight, pointing right
   if (k === "pebble") return ring(0, 0, 6, { fill: "#a9a39a", w: 2.2, seed: 641 }); if (k === "rivet") return ring(0, 0, 4.4, { fill: "#a5713f", w: 2, seed: 642 }); if (k === "flak") return ring(0, 0, 7, { fill: "#6d6a68", w: 2.4, seed: 643 });
@@ -3535,6 +3523,10 @@ const flame3 = (i, col) => () => flameShape(0, 4, 1, 130 + i, col);
 function lifeBar(o, y) { if (o.hp >= o.max) return; const w = 26; g.fillStyle = "#fff"; g.fillRect(o.x - w / 2, o.y - y, w, 4); g.fillStyle = RED; g.fillRect(o.x - w / 2, o.y - y, w * o.hp / o.max, 4); }
 function drawPlayer(p) { // you, or one of your friends
   const mine = p === G.p, b = mine ? G.breath : p.breath, face = b ? (Math.cos(b.a) >= 0 ? 1 : -1) : p.face, c = CREW[p.slot], w = 44;
+  if (Rules.isGhost(p)) { // floats back to a living friend
+    const y = p.y - 8 + Math.sin(time * 4 + p.slot) * 5; g.save(); g.globalAlpha = 0.18; g.fillStyle = c.col; g.beginPath(); g.ellipse(p.x, p.y + 22, 19, 6, 0, 0, 6.3); g.fill(); g.restore();
+    g.save(); g.globalAlpha = p.away ? 0.3 : 0.8; stamp(picture("ghost", 40, 44, ghostShape), p.x, y, p.face, 1.9); g.restore(); write(mine ? "YOU" : nameOf(p.slot), p.x, p.y + 42, 14, { bold: true, col: c.col }); return;
+  }
   if (p.down) {
     graveShape(p.x, p.y, c.col); if (p.rev > 0) { g.strokeStyle = GOLD; g.lineWidth = 6; g.beginPath(); g.arc(p.x, p.y - 4, 36, -1.57, -1.57 + 6.283 * p.rev); g.stroke(); }
     write(mine ? "YOU" : nameOf(p.slot), p.x, p.y + 42, 14, { bold: true, col: c.col }); return;
@@ -3610,7 +3602,7 @@ function button(t, x, y, w, h, go, o = {}) { // middle at x, y
   hot.push({ x, y, w, h, go });
 }
 const shade = () => { g.fillStyle = "rgba(239,230,210,.78)"; g.fillRect(0, 0, VW, VH); };
-function begin(run) { G = run; state = "play"; bits = []; loot = null; chests.length = later.length = 0; won.clear(); eye.x = G.p.x; eye.y = G.p.y; eye.free = 0; banner = { t: 0, say: ERAS[G.era].name, sub: G.waiting > 2 ? "Quick, pick your skills!" : G.from ? "Practice" : `${BOSS[G.trip + TUNE.ages - 1].name} comes at ${clock(THE_END)}` }; opened = false; fingers.clear(); stick = null; shake = redFlash = 0; behind = 0; save(); }
+function begin(run) { G = run; state = "play"; bits = []; loot = null; chests.length = later.length = 0; won.clear(); eye.x = G.p.x; eye.y = G.p.y; banner = { t: 0, say: ERAS[G.era].name, sub: G.waiting > 2 ? "Quick, pick your skills!" : G.from ? "Practice" : `${BOSS[G.trip + TUNE.ages - 1].name} comes at ${clock(THE_END)}` }; opened = false; fingers.clear(); stick = null; shake = redFlash = 0; behind = 0; save(); }
 let soloAge = 0, soloTrip = bank.trip; // alone: the age and the journey your next run starts in
 function start(kind = bank.kind, age = soloAge, trip = soloTrip) { if (net) return; if (!owned(kind)) { sound("nope"); storePage = 3; return openStore("pick"); } bank.kind = kind; bank.trip = soloTrip = trip; soloAge = age; begin(Rules.newRun({ up: bank.up, kind, trip, age, save: savedOf(kind, age, trip) })); }
 function setTrip(i) { bank.trip = soloTrip = i; soloAge = 0; save(); if (net) { net.trip = i; net.age = 0; tellRoster(); } }
@@ -4002,12 +3994,14 @@ function drawGroupMenu() { // the pause button in a group
 }
 function groupHud() { // how your friends are doing, your cards, and what's going on
   if (net.menu) return; let y = 176;
-  for (const q of G.mates) { const c = CREW[q.slot]; g.globalAlpha = q.away ? 0.4 : 0.9; g.fillStyle = c.pale; g.fillRect(12, y - 14, 160, 26); g.globalAlpha = 1; write(nameOf(q.slot), 18, y + 4, 14, { bold: true, align: "left", col: c.col }); write("Lv " + q.level, 166, y + 4, 12, { align: "right" }); g.fillStyle = "#fff"; g.fillRect(16, y + 7, 152, 4); g.fillStyle = q.down ? SOFT : c.col; g.fillRect(16, y + 7, 152 * (q.down ? q.rev : q.hp / q.max), 4); y += 32; }
+  for (const q of G.mates) { const c = CREW[q.slot]; g.globalAlpha = q.away ? 0.4 : 0.9; g.fillStyle = c.pale; g.fillRect(12, y - 14, 160, 26); g.globalAlpha = 1; write(nameOf(q.slot), 18, y + 4, 14, { bold: true, align: "left", col: c.col }); write(Rules.isGhost(q) ? "Ghost" : q.down ? "Down" : "Lv " + q.level, 166, y + 4, 12, { align: "right" }); g.fillStyle = "#fff"; g.fillRect(16, y + 7, 152, 4); g.fillStyle = q.down ? SOFT : c.col; g.fillRect(16, y + 7, 152 * (q.down ? q.rev : q.hp / q.max), 4); y += 32; }
   write(`Code ${net.code}`, VW - 14, 102, 15, { bold: true, align: "right", col: SOFT }); if (G.choices) drawTeamCards();
   const say = (a, b) => { g.globalAlpha = 0.92; box(VW / 2 - 230, 104, 460, 74, { seed: 195 }); g.globalAlpha = 1; write(a, VW / 2, 136, 25, { bold: true, col: RED }); write(b, VW / 2, 162, 16); };
   if (hostAway()) say(net.lost ? "Getting back in..." : "Waiting for the host...", "The game goes on when the host is back");
-  else if (G.p.down && Rules.inTown(G, G.p, 3)) say("The castle protects you", `You rise in ${Math.ceil(TUNE.town.rise * (1 - G.p.rev))} seconds, or sooner if a friend helps`);
-  else if (G.p.down) say(G.p.rev > 0 ? "A friend is helping you!" : "You're down!", `A friend has to stand on your grave for ${Math.ceil(Rules.rescueTime(G.p) * (1 - G.p.rev))} seconds`);
+  else if (G.p.down) {
+    const p = G.p, w = p.grave, home = w && Rules.inTown(G, w, 3) ? `, or wait ${Math.ceil(TUNE.town.rise - w.t)} seconds` : ""; // the castle protects you
+    if (Rules.isGhost(p)) { /* no box: a ghost has to see where its friends are */ write("You're a ghost!", VW / 2, 136, 25, { bold: true, col: RED }); write(`Float to a living friend to come back${home}`, VW / 2, 162, 17, { bold: true }); } else say("You're down!", `You turn into a ghost in ${Math.ceil(TUNE.ghost.wait * (1 - p.rev))} seconds`);
+  }
 }
 
 /* ---- 2m. THE LOOP ---- */
@@ -4022,7 +4016,7 @@ function update(dt) {
       const list = G.fx; G.fx = []; list.forEach(happen);
     }
     if (G.fx.length) { const list = G.fx; G.fx = []; list.forEach(happen); }
-    look(dt); tapped = tapped.map(t => t - dt); if (banner && !loot && (banner.t += dt) > 3.4) banner = null; if (net || !G.choices) lootTick(dt);
+    look(); tapped = tapped.map(t => t - dt); if (banner && !loot && (banner.t += dt) > 3.4) banner = null; if (net || !G.choices) lootTick(dt);
   }
   if (state === "play" && (net || !G.choices) || state === "over") { for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.k === "hat") b.vy += 420 * dt; } bits = bits.filter(b => b.t < b.life); }
 }

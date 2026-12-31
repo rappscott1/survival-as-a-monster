@@ -39,10 +39,11 @@ function pick(G, rand) {
 }
 // Look a moment ahead in 16 directions, and go where it's safest with the most to pick up.
 function steer(G) {
+  if (G.p.down) { const q = G.mates.filter(q => !q.down && !q.away).sort((a, b) => Math.hypot(a.x - G.p.x, a.y - G.p.y) - Math.hypot(b.x - G.p.x, b.y - G.p.y))[0], a = q ? Math.atan2(q.y - G.p.y, q.x - G.p.x) : 0; return q ? { x: Math.cos(a), y: Math.sin(a) } : { x: 0, y: 0 }; } // a ghost goes to the closest friend
   const p = G.p, v = R.walkSpeed(G); let best = -1e9, go = { x: 0, y: 0 };
   const foes = G.foes.filter(f => !R.FOES[f.kind].pass && !(f.fall > 0) && Math.abs(f.x - p.x) < 260 && Math.abs(f.y - p.y) < 260);
   const boss = G.boss && Math.hypot(G.boss.x - p.x, G.boss.y - p.y) < 700 ? G.boss : null, prey = boss || R.closest(G, p.x, p.y), reach = REACH[G.kind]; // stay just close enough to hit them
-  const grave = G.mates.find(q => q.down), home = G.kind === "dwarf" ? G.brood.filter(b => b.type === "tower" || b.type === "flak").sort((a, b) => b.id - a.id)[0] : G.gifts && G.gifts.length && G.town && G.town.n > 1 ? { x: G.town.tx, y: G.town.ty } : null; // stay close to your newest tower, or in a small party to the town
+  const home = G.kind === "dwarf" ? G.brood.filter(b => b.type === "tower" || b.type === "flak").sort((a, b) => b.id - a.id)[0] : G.gifts && G.gifts.length && G.town && G.town.n > 1 ? { x: G.town.tx, y: G.town.ty } : null; // stay close to your newest tower, or in a small party to the town
   const loot = G.drops.map(d => [d, Math.hypot(d.x - p.x, d.y - p.y)]).filter(d => d[1] < 520);
   const gems = G.drops.reduce((n, d) => n + (d.kind === "gem" ? d.n : 0), 0), hurt = 1 - p.hp / p.max;
   const want = { coin: 30, heart: hurt > 0.15 ? 25 + hurt * 60 : 0, magnet: Math.min(50, gems * 0.6), k_vamp: hurt < (G.boss ? 0.7 : 0.4) && !(G.boss && G.boss.elite !== 5) ? 700 : 0, k_witch: hurt < (G.boss ? 0.7 : 0.4) && !(G.boss && G.boss.elite !== 5) ? 700 : 0 }; // things to find, and how much it wants them now
@@ -68,7 +69,6 @@ function steer(G) {
     }
     const [, px, py] = spots[1];
     for (const [d, was, like] of loot) if (like !== undefined) s += (Math.hypot(p.x - d.x, p.y - d.y) - Math.hypot(px - d.x, py - d.y)) * like / (was + 40); else s += (was - Math.hypot(px - d.x, py - d.y)) * (d.kind === "coin" ? 30 : 6 * d.n) / (was + 40);
-    if (grave) s -= Math.max(0, Math.hypot(px - grave.x, py - grave.y) - 30) * 1.2; // go and help
     if (home) s -= Math.max(0, Math.hypot(px - home.x, py - home.y) - 90) * 0.5;
     if (prey) s -= Math.abs(Math.hypot(px - prey.x, py - prey.y) - reach - (boss ? boss.r - 8 : 0)) * 0.25;
     if (s > best) { best = s; go = { x, y }; }
